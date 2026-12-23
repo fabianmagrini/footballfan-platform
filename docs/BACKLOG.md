@@ -155,3 +155,10 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-03 Automate public scans and retain review evidence. Rehearse failure paths.
 
 - [ ] RC-04 Build web, API and worker deployment images from a reviewed commit, publish to an approved registry, verify provenance and collect actual candidate scans for every deployment platform. Rehearse promotion and rollback by digest in staging.
+
+### RC-04 • Candidate delivery
+
+- [x] RC-04a Build separate non-root web, API and worker images using frozen production dependencies. Local ARM64 scans returned no high or critical findings.
+- [x] RC-04b Exercise production entrypoints with disposable synthetic data.
+- [ ] RC-04c Publish by platform, attest, verify, scan and exercise registry digests.
+- [ ] RC-04d Rehearse staging promotion and rollback to a compatible previous lock.

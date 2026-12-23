@@ -8,6 +8,10 @@ Use the candidate procedure below for application releases. The single-image sec
 
 Run `bash infra/verify-postgres.sh` before the database drills. It builds without cache, scans and smoke-tests the local image. Check Alpine support and review upstream advisories for source-built components. See [database scan evidence](../adr/0011-postgres-runtime.md). No application deployment image has been supplied. No exceptions were added.
 
+## Publishing candidates
+
+After CI passes for the reviewed main commit, manually dispatch **Release candidates**. Each native Linux runner tests and scans its own build before pushing unique GHCR tags. The workflow records the registry digests, generates GitHub provenance for each, rescans by digest, verifies the signer workflow and commit, and replays the synthetic test against pulled artifacts. Download both platform artifacts within seven days. Reject the set if either job fails, including after partial publication. Do not deploy a tag. Package visibility stays at registry defaults. No production environment or credentials are needed.
+
 ## Application candidate procedure
 
 Use a clean checkout of the reviewed commit with Docker Buildx. Obtain the **platform manifest** references from trusted build outputs for web, API and worker, including any unchanged services. Verify each build's provenance and source revision against the approved deployment plan. Use fully qualified references like `ghcr.io/organisation/web@sha256:…` with 64 lowercase hex characters. Tags, local image IDs and multi-platform indexes cannot substitute for these references.

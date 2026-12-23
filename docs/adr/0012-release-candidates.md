@@ -11,3 +11,11 @@ Hash the remote single-platform manifest and compare its config digest with Triv
 ## RC-03 • Rehearsal
 
 The manual workflow records successful summaries against the selected checkout. Local CLI tests in an isolated Git repository used a public Wolfi static image in all three slots to exercise the success path. A stock Alpine image failed all three scans. A dirty checkout failed lock creation and a clean scan without approvals failed release review. These fixtures supply no application release evidence.
+
+## RC-04a • Runtime
+
+Build on native Linux runners with pnpm 10.12.1 after frozen installation and compilation. Run `bash infra/build-images.sh`. The temporary context contains filtered production dependencies installed offline without lifecycle scripts, package manifests, compiled code and migrations. The pinned Wolfi Node 26.15.1 base runs as UID 65532. The web entrypoint serves TanStack Start and client assets on 3000. Route /api to Nest on 3001 at the edge and set API_ORIGIN for SSR. The worker defaults to a configuration probe. Schedule dist/ingest.js only after explicit operational approval. No deployment is triggered by building.
+
+## RC-04b • Synthetic rehearsal
+
+After building the database and application images run `bash infra/test-images.sh`. It creates a disposable internal network, migrates and seeds a fresh synthetic cluster, checks production readiness, SSR, CSS, cache policy, 404s, fixture suppression and the worker ingestion guard. The same script accepts three registry references in API, web, worker order. No application ports are published.

@@ -1,0 +1,96 @@
+name: Release candidates
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main' && github.repository == 'fabianmagrini/footballfan-platform'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    env:
+      ARCH: ${{ matrix.arch }}
+      REGISTRY: ghcr.io/fabianmagrini/footballfan-platform
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require passing main CI for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh run list --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" --limit 1 --json conclusion --jq '.[0].conclusion')
+          test "$result" = success
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Build and exercise production containers
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          bash infra/build-images.sh
+          bash infra/verify-postgres.sh
+          bash infra/test-images.sh
+      - name: Scan every local image before publication
+        run: |
+          scanner=$(docker create aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb)
+          docker cp "$scanner:/usr/local/bin/trivy" "$RUNNER_TEMP/trivy"
+          docker rm "$scanner"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          for role in web api worker; do
+            "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress "footballfan-$role:candidate"
+          done
+      - name: Publish the tested images and capture registry digests
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bash infra/publish-images.sh
+      - name: Attest web
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-name: ${{ env.REGISTRY }}/web
+          subject-digest: ${{ steps.publish.outputs.web }}
+      - name: Attest api
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-name: ${{ env.REGISTRY }}/api
+          subject-digest: ${{ steps.publish.outputs.api }}
+      - name: Attest worker
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-name: ${{ env.REGISTRY }}/worker
+          subject-digest: ${{ steps.publish.outputs.worker }}
+      - name: Verify attestations and exercise immutable images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FF_NATIVE_TRIVY: '1'
+        run: bash infra/verify-candidate.sh "$RUNNER_TEMP/lock.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.arch }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lock.json
+            ${{ runner.temp }}/scanned.json
+            ${{ runner.temp }}/verified-*.json
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        run: docker logout ghcr.io

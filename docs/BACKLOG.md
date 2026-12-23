@@ -1,0 +1,157 @@
+# Delivery backlog
+
+H1–H4 implemented for the scaffold. [Verification and limitations](adr/0003-public-reads-and-job-delivery.md). H11 tooling is implemented. Production approval remains blocked. [FE-10](adr/0010-reader-invalidation.md) is implemented. Require regression tests, operational notes and a green workspace check for each slice. See specification §§17–19 for launch gates.
+
+| ID  | Scope                | Acceptance                                                                       |
+| --- | -------------------- | -------------------------------------------------------------------------------- |
+| H1  | Engineering baseline | Git, dependency boundaries, coverage and cold build work                         |
+| H2  | Public reads         | Approved revisions only across feed, ID and slug                                 |
+| H3  | Evidence             | Unknown or unrelated references fail closed                                      |
+| H4  | Durable delivery     | Concurrent replay, restart and rollback tested on PostgreSQL                     |
+| H5  | Story persistence    | Migrations, immutable revisions and rights registry replace fixtures             |
+| H6  | Reader               | Routed detail and latest, mobile navigation, Playwright and accessibility checks |
+| H7  | Editorial            | Authenticated review, correction, withdrawal and audit history                   |
+| H8  | Ingestion            | Approved synthetic feed through outbox to review, replay and dead letters        |
+| H9  | Community            | Ownership, vote uniqueness, reports and moderation tested                        |
+| H10 | AI                   | Versioned proposals, evidence evaluation and adversarial holdout gates           |
+| H11 | Release              | Security scans, telemetry, load and restore drills, rights and staffing sign-off |
+
+## Frontend sequence
+
+[FE-01 through FE-04](adr/0004-tanstack-start.md) implemented for the fixture reader. H11 tooling is implemented. Production approval remains blocked. [FE-10](adr/0010-reader-invalidation.md) is implemented.
+
+| ID    | Acceptance                                                  |
+| ----- | ----------------------------------------------------------- |
+| FE-01 | Record SSR ownership and enforce web imports                |
+| FE-02 | Start serves homepage HTML before JavaScript                |
+| FE-03 | Typed feeds, detail and HTTP 404                            |
+| FE-04 | Query prefetch, hydration and isolated request caches       |
+| FE-05 | Tailwind, shadcn/ui and Storybook for accessible primitives |
+| FE-06 | Responsive shell with keyboard navigation                   |
+| FE-07 | Full story timeline, sources and corrections                |
+| FE-08 | Canonical metadata, sitemap and robots                      |
+| FE-09 | Browser journeys and accessibility regression gate          |
+| FE-10 | Performance budgets and cache invalidation on withdrawal    |
+
+Sequence FE-01 through FE-04 before H5, FE-05 and FE-06 after H5, FE-07 through FE-09 alongside H6, FE-10 before release.
+
+## [H5 persistence](adr/0005-reader-storage.md)
+
+- [x] H5a — Reentrant migrations, immutable revisions and version checks
+- [x] H5b — Disabled-by-default registry, rights checks and synthetic seed
+- [x] H5c — Database reads through Nest, restart and revocation regression tests
+
+## [FE-05 design system](FE-05.md)
+
+- [x] FE-05a — Tailwind 4 tokens and production CSS
+- [x] FE-05b — shadcn/ui primitives and all evidence states
+- [x] FE-05c — Storybook catalogue, accessibility tooling and CI
+
+## [FE-06 responsive application shell](FE-06.md)
+
+- [x] FE-06a — Shared landmarks, skip link and typed navigation
+- [x] FE-06b — Compact feed, responsive layout and story reading view
+- [x] FE-06c — Browser regression checks across mobile and desktop
+
+## [FE-07 story experience](FE-07.md)
+
+- [x] FE-07a — Validated timeline and correction API with evidence and rights checks
+- [x] FE-07b — Cited brief, evidence roles, chronological history and feed notices
+- [x] FE-07c — Browser, SSR and database regression gates
+
+## [FE-08 SEO infrastructure](FE-08.md)
+
+- [x] FE-08a — Canonical URLs, page titles, descriptions and social previews
+- [x] FE-08b — Safe structured data for public stories and feeds
+- [x] FE-08c — Robots, permission-aware sitemap and SSR regression gates
+
+## [FE-09 reader regression gates](FE-09.md)
+
+- [x] FE-09a — Reader journeys, history, recovery and server-rendered navigation
+- [x] FE-09b — Automated WCAG A/AA scans and keyboard checks
+- [x] FE-09c — Chromium, Firefox and WebKit CI with diagnostics
+
+## [H7 editorial workflow](H7.md)
+
+- [x] H7a — Verified editor identity and role boundary
+- [x] H7b — Transactional approval, corrections, withdrawals and append-only audit
+- [x] H7c — Authenticated HTTP queue, concurrency and disclosure checks
+- [x] H7d — Editorial console and browser journey
+
+Before launch, integrate interactive sign-in with the selected issuer, and validate key rotation and audit retention.
+
+## H8 ingestion
+
+- [x] H8a Validate and canonicalise permitted metadata.
+- [x] H8b Lease and poll approved sources with bounded retry.
+- [x] H8c Deduplicate observations and dispatch durable review work.
+- [x] H8d Exercise the editorial boundary and recovery in CI.
+
+[H8 operations and decisions](adr/0006-ingestion.md). Before live ingestion, validate individual publisher terms and formats, provision isolated egress, schedule both commands and alert on dead letters and queue age. Track cross-source clustering and changed-headline reconciliation separately.
+
+## H9 Community
+
+- [x] H9a Verified identities and owner-only submissions.
+- [x] H9b Concurrent votes and author-controlled discussion.
+- [x] H9c Private reporting and audited moderation.
+- [x] H9d Reader and moderator journeys and CI.
+
+[Community operations and verification](adr/0007-community.md). Remaining work before community launch
+
+- [ ] Connect interactive sign-in, key rotation, account deletion, blocking and muting.
+- [ ] Add staff triage of unmatched suggestions, submission decisions and owner notifications.
+- [ ] Add account warnings, timed restrictions, appeals, retention and staffed safety escalation.
+- [ ] Add distributed account limits, coordinated voting detection, discussion ranking and ranking event delivery.
+
+## H10 AI
+
+- [x] H10a Versioned proposal contracts and offline adapter.
+- [x] H10b Evidence, provenance and risk evaluation.
+- [x] H10c Permission-bound runs and private editorial review.
+- [x] H10d Adversarial regression and holdout gates in CI.
+
+[H10 implementation](adr/0008-ai-proposals.md) and [evaluation guide](../evaluations/README.md). Production AI gates remain open.
+
+- [ ] Secure rights-cleared, editor-adjudicated holdout data and audit temporal separation. Include at least 200 clustering pairs and audited claims across locales.
+- [ ] Select a model and provider, agree data handling and spend limits, and evaluate against the offline baseline in shadow mode.
+- [ ] Calibrate clustering, entity resolution and risk classification, including non-English cases. Measure semantic support and editor disagreement.
+- [ ] Establish retention, reviewer oversight and explicit release approval before widening any automation.
+
+## H11 Release
+
+- [x] H11a Dependency, secret and container scanning.
+- [x] H11b Readiness, redacted request logs and operational metrics.
+- [x] H11c Reproducible 2× load checks.
+- [x] H11d Isolated backup and restore drill.
+- [x] H11e Release evidence, rollout, incident and rollback procedures.
+
+[Release operations](runbooks/RELEASE.md) • Launch blockers
+
+- [x] Remediate high and critical database image findings (DB-01 through DB-03).
+- [ ] Review upstream PostgreSQL and pgvector advisories before promotion.
+- [ ] Provision staging and production isolation, restricted secrets, alert routing, backup monitoring and protected promotion approvals.
+- [ ] Repeat load, web vitals, accessibility, paging, rollback and recovery checks in representative staging. Record the actual recovery window.
+- [ ] Complete remaining P0 acceptance scenarios, independent AI evaluation and rights, retention, editorial, moderation and operations sign-off. Record scoped P1 deferrals.
+
+## FE-10 • Reader cache invalidation
+
+- [x] FE-10a Commit-aware reader versions and HTTP cache policy.
+- [x] FE-10b Reconcile browser queries, route data and document metadata.
+- [x] FE-10c Verify independent clients, navigation, recovery and performance budgets.
+
+- [ ] Before rollout, verify X-Reader-Version forwarding, the dynamic cache bypass and withdrawal latency through the staging edge. Measure version endpoint traffic at representative concurrency.
+
+## Release remediation • PostgreSQL
+
+- [x] DB-01 Replace vulnerable database runtime packages and verify privilege drop.
+- [x] DB-02 Build pgvector, exercise extension compatibility and isolate the old data volume.
+- [x] DB-03 Use the scanned image in CI, load and restore drills. Verify both architectures.
+- [x] DB-04 Document migration, rollback, scan evidence and unresolved release dependencies.
+
+## Release remediation • Application images
+
+- [x] RC-01 Bind evidence to a deterministic web, API and worker manifest for one commit and platform. Reject incomplete or mutable references.
+- [x] RC-02 Verify registry manifests and scan each candidate image. Reject incomplete or stale reports.
+- [x] RC-03 Automate public scans and retain review evidence. Rehearse failure paths.
+
+- [ ] RC-04 Build web, API and worker deployment images from a reviewed commit, publish to an approved registry, verify provenance and collect actual candidate scans for every deployment platform. Rehearse promotion and rollback by digest in staging.

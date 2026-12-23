@@ -1,0 +1,22 @@
+services:
+  postgres:
+    build: ./infra/docker/postgres
+    image: footballfan-postgres:17-vector1
+    pull_policy: never
+    environment:
+      POSTGRES_DB: footballfan
+      POSTGRES_USER: footballfan
+      POSTGRES_PASSWORD: footballfan
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - footballfan-postgres-alpine17:/var/lib/postgresql/data
+      - ./infra/docker/postgres/init.sql:/docker-entrypoint-initdb.d/001-extensions.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U footballfan -d footballfan']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  footballfan-postgres-alpine17:

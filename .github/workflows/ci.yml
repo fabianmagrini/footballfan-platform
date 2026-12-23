@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Scan source and configuration before installing
+        run: docker run --rm -v "$PWD:/src:ro" aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb fs --scanners secret,misconfig --exit-code 1 --no-progress /src
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm security:deps
+      - run: pnpm security:compose
+      - name: Build, scan and exercise the database runtime
+        run: bash infra/verify-postgres.sh
+      - name: Start verified PostgreSQL on loopback
+        run: |
+          docker run --rm --pull=never -d --name ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=localtest footballfan-postgres:17-vector1
+          timeout 60 bash -c 'until docker exec ci-postgres pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done'
+      - run: pnpm format:check
+      - run: pnpm check
+      - run: pnpm test:ai
+      - run: pnpm test:release
+      - name: Exercise synthetic load and isolated recovery
+        run: |
+          pnpm test:load
+          pnpm test:recovery
+      - run: pnpm storybook:build
+      - run: pnpm --filter @footballfan/web exec playwright install --with-deps chromium firefox webkit --only-shell
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: reader-browser-report
+          path: apps/web/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Migrate and seed isolated reader
+        env:
+          DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+      - name: Check server-rendered routes against NestJS
+        env:
+          DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+        run: |
+          node apps/api/dist/main.js &
+          api_pid=$!
+          trap 'kill "$api_pid"' EXIT
+          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:3001/api/v1/ready
+          node apps/web/scripts/ssr.mjs
+      - run: pnpm test:ingestion
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+      - name: Verify community permissions and browser journeys
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+        run: |
+          pnpm test:community
+          pnpm test:community:browser
+      - run: pnpm test:editorial
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+      - run: pnpm test:db
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+      - name: Stop isolated database
+        if: always()
+        run: docker stop ci-postgres || true

@@ -1,0 +1,161 @@
+import { Moderation } from './moderation.js';
+import type postgres from 'postgres';
+import { createHash, randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { canonicalisePublicUrl } from '@footballfan/domain';
+import { readRevisions } from '../db/repository.js';
+import { PublicStories } from '../public-stories.js';
+
+export class Community {
+  readonly moderation: Moderation;
+  constructor(
+    private db: postgres.Sql,
+    private production: boolean
+  ) {
+    this.moderation = new Moderation(db);
+  }
+  async onModuleDestroy() {
+    await this.db.end();
+  }
+  private async visible(tx: postgres.TransactionSql, id: string) {
+    const reader = new PublicStories({ current: () => readRevisions(tx, this.production, id) });
+    const story = await reader.byId(id);
+    if (!story || story.id !== id) throw new NotFoundException();
+    return story;
+  }
+  async submit(actor: string, key: string, raw: string, context = '') {
+    let url: string;
+    try {
+      url = canonicalisePublicUrl(raw);
+      const host = new URL(url).hostname;
+      if (
+        !host.includes('.') ||
+        isIP(host) ||
+        host.includes(':') ||
+        host.endsWith('.localhost') ||
+        host.endsWith('.') ||
+        url.length > 1800
+      )
+        throw Error();
+    } catch {
+      throw new BadRequestException();
+    }
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify([url, context]))
+      .digest('hex');
+    const id = await this.db.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${actor + key},0))`;
+      const [prior] = await tx<
+        { suggestion: string; fingerprint: string }[]
+      >`select * from submission_keys where actor=${actor} and request_id=${key}`;
+      if (prior) {
+        if (prior.fingerprint !== fingerprint) throw new ConflictException();
+        return prior.suggestion;
+      }
+      await tx`insert into suggestions values(${randomUUID()},${actor},${url},${context}) on conflict do nothing`;
+      const [row] = await tx<
+        { suggestion: string }[]
+      >`insert into submission_keys select ${actor},${key},id,${fingerprint} from suggestions where owner_id=${actor} and url=${url} returning suggestion`;
+      return row!.suggestion;
+    });
+    return this.status(actor, id);
+  }
+  async status(actor: string, id: string) {
+    return this.db.begin(async (tx) => {
+      const [row] = await tx<
+        { url: string }[]
+      >`select url from suggestions where id=${id} and owner_id=${actor}`;
+      if (!row) throw new NotFoundException();
+      const matches = await tx<
+        { id: string }[]
+      >`select distinct s.id from source_items i join source_revisions o on i.id=o.item_id join revision_sources l on l.revision_id=o.id join stories s on s.id=l.story_id and s.current_version=l.version where i.canonical_url=${row.url} order by s.id`;
+      for (const match of matches) {
+        try {
+          const story = await this.visible(tx, match.id);
+          return { id, state: 'matched', slug: story.slug };
+        } catch (error) {
+          if (!(error instanceof NotFoundException)) throw error;
+        }
+      }
+      return { id, state: 'pending' };
+    });
+  }
+
+  private async thread(tx: postgres.TransactionSql, id: string, write = false) {
+    await tx`select id from stories where id=${id} for share`;
+    await this.visible(tx, id);
+    const locked = !!(await tx`select 1 from locked_threads where story_id=${id}`).length;
+    if (write && locked) throw new ConflictException('Thread locked');
+    return locked;
+  }
+  async vote(actor: string, id: string, on?: boolean) {
+    return this.db.begin(async (tx) => {
+      await this.thread(tx, id);
+      if (on === true)
+        await tx`insert into votes(story_id,user_id) values(${id},${actor}) on conflict do nothing`;
+      if (on === false) await tx`delete from votes where story_id=${id} and user_id=${actor}`;
+      return {
+        voted: !!(await tx`select 1 from votes where story_id=${id} and user_id=${actor}`).length
+      };
+    });
+  }
+  async post(actor: string, id: string, body: string, parent?: string) {
+    return this.db.begin(async (tx) => {
+      await this.thread(tx, id, true);
+      if (
+        parent &&
+        !(
+          await tx`select id from comments where story_id=${id} and id=${parent} and not hidden for share`
+        ).length
+      )
+        throw new NotFoundException();
+      const commentId = randomUUID();
+      await tx`insert into comments(id,story_id,parent_id,user_id,body) values(${commentId},${id},${parent ?? null},${actor},${body})`;
+      return { id: commentId };
+    });
+  }
+  async edit(actor: string, id: string, version: number, body: string) {
+    return this.db.begin(async (tx) => {
+      const [comment] = await tx<
+        { story_id: string }[]
+      >`select story_id from comments where user_id=${actor} and id=${id} and not hidden`;
+      if (!comment) throw new NotFoundException();
+      await this.thread(tx, comment.story_id, true);
+      const changed =
+        await tx`update comments set body=${body},version=version+1,edited_at=now() where id=${id} and version=${version} and not hidden returning id`;
+      if (!changed.length) throw new ConflictException();
+      return { version: version + 1 };
+    });
+  }
+  async discussion(id: string, cursor?: string, actor?: string) {
+    return this.db.begin(async (tx) => {
+      const locked = await this.thread(tx, id);
+      const rows = await tx<
+        { id: string }[]
+      >`select id,parent_id as "parentId",version,case when hidden then null else body end body,
+ (not hidden and user_id=${actor ?? ''}) mine,created_at as "createdAt"
+ from comments where story_id=${id}
+ ${cursor ? tx`and (created_at,id)<(select created_at,id from comments where story_id=${id} and id=${cursor})` : tx``}
+ order by created_at desc,id desc limit 31`;
+      return { locked, comments: rows.slice(0, 30), next: rows.length > 30 ? rows[29]!.id : null };
+    });
+  }
+
+  async report(actor: string, id: string, reason: string, detail: string, comment?: string) {
+    return this.db.begin(async (tx) => {
+      await this.thread(tx, id);
+      const [target] = comment
+        ? await tx<
+            { body: string }[]
+          >`select body from comments where id=${comment} and story_id=${id} and not hidden for share`
+        : [];
+      if (comment && !target) throw new NotFoundException();
+      const rows =
+        await tx`insert into reports(id,actor,story_id,comment_id,reason,detail,reported_body)
+ values(${randomUUID()},${actor},${id},${comment ?? null},${reason},${detail},${target?.body ?? null}) on conflict do nothing returning id`;
+      if (!rows.length) throw new ConflictException('Already reported');
+      return { received: true };
+    });
+  }
+}

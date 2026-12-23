@@ -1,0 +1,65 @@
+name: Image security
+on:
+  schedule:
+    - cron: '17 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [linux/amd64, linux/arm64]
+        required: true
+      web:
+        description: Public web registry/repository@sha256 single-platform digest
+        required: true
+      api:
+        description: Public api registry/repository@sha256 single-platform digest
+        required: true
+      worker:
+        description: Public worker registry/repository@sha256 single-platform digest
+        required: true
+permissions:
+  contents: read
+jobs:
+  database:
+    if: github.event_name == 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: bash infra/verify-postgres.sh
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node --test infra/release.test.mjs
+      - name: Lock selected commit and verify every public image
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          WEB: ${{ inputs.web }}
+          API: ${{ inputs.api }}
+          WORKER: ${{ inputs.worker }}
+        run: |
+          node infra/lock.mjs "$PLATFORM" "$WEB" "$API" "$WORKER" > "$RUNNER_TEMP/lock.json"
+          node infra/scan-cli.mjs "$RUNNER_TEMP/lock.json" > "$RUNNER_TEMP/scanned.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lock.json
+            ${{ runner.temp }}/scanned.json
+          if-no-files-found: error
+          retention-days: 7

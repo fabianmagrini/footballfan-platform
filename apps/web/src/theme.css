@@ -1,0 +1,14 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source "./components";
+@source "./routes";
+@theme {
+  --color-background: #f5f5ef;
+  --color-foreground: #122017;
+  --color-primary: #086a3f;
+  --color-primary-foreground: #fff;
+  --color-destructive: #92371f;
+  --color-muted-foreground: #46564d;
+  --color-ring: #086a3f;
+}

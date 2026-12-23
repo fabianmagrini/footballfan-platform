@@ -1,0 +1,364 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  discussionPage,
+  moderationQueue,
+  voteResult,
+  suggestionResult,
+  type Story
+} from '@footballfan/contracts';
+import { Button } from './ui/button';
+import { Link } from '@tanstack/react-router';
+
+type Page = ReturnType<typeof discussionPage.parse>;
+type Item = Page['comments'][number];
+type Queue = ReturnType<typeof moderationQueue.parse>;
+async function call(token: string, path: string, method = 'GET', body?: unknown): Promise<unknown> {
+  const response = await fetch('/api/v1/' + path, {
+    method,
+    cache: 'no-store',
+    headers: {
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(body
+        ? { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }
+        : {})
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json() as Promise<unknown>;
+}
+export function CommunityPanel({ story }: { story: Story }) {
+  const [session, setSession] = useState('');
+  return (
+    <section className="desk community" aria-label="Community">
+      <h2>Community</h2>
+      <p>
+        {story.engagement.upvotes} upvotes · {story.engagement.commentCount} comments
+      </p>
+      <Panel key={session ? 'member' : 'reader'} token={session} sign={setSession} id={story.id} />
+    </section>
+  );
+}
+function Panel({ token, sign, id }: { token: string; sign: (token: string) => void; id: string }) {
+  const client = useQueryClient();
+  const [page, setPage] = useState<Page>();
+  const [reportPage, setReportPage] = useState(0);
+  const [queue, setQueue] = useState<Queue>();
+  const [voted, setVoted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [match, setMatch] = useState('');
+  const path = 'stories/' + encodeURIComponent(id);
+  const api = (url: string, method?: string, body?: unknown) => call(token, url, method, body);
+  async function refresh(cursor?: string) {
+    const data = discussionPage.parse(
+      await api(path + (token ? '/discussion' : '/comments') + (cursor ? '?cursor=' + cursor : ''))
+    );
+    setPage(cursor && page ? { ...data, comments: [...page.comments, ...data.comments] } : data);
+    if (token) setVoted(voteResult.parse(await api(path + '/vote')).voted);
+  }
+  async function review(index = reportPage) {
+    setQueue(moderationQueue.parse(await api('admin/reports?page=' + index)));
+    setReportPage(index);
+  }
+  async function run(task: () => Promise<string | void>) {
+    setBusy(true);
+    setMessage('');
+    try {
+      setMessage((await task()) || '');
+    } catch (error) {
+      const status = error instanceof Error ? error.message : '';
+      if (status === '401' || status === '403') setQueue(undefined);
+      if (status === '404') setPage(undefined);
+      setMessage(
+        (
+          {
+            400: 'Check the fields and try again.',
+            401: 'Token missing or expired.',
+            403: 'This action requires additional permissions.',
+            404: 'This item is unavailable.',
+            409: 'Already reported or changed. Refresh before retrying.',
+            429: 'Too many requests. Try again later.'
+          } as Record<string, string>
+        )[status] ?? 'Community unavailable. Refresh to check your changes.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function form(
+    label: string,
+    submit: (data: FormData) => Promise<string>,
+    fields: React.ReactNode
+  ) {
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const el = event.currentTarget;
+          const data = new FormData(el);
+          void run(async () => {
+            const result = await submit(data);
+            el.reset();
+            return result;
+          });
+        }}
+      >
+        {fields}
+        <Button type="submit">{label}</Button>
+      </form>
+    );
+  }
+  function report(item?: Item) {
+    return (
+      <details>
+        <summary>Report {item ? 'comment' : 'story'}</summary>
+        {form(
+          'Send private report',
+          async (data) => {
+            await api('reports', 'POST', {
+              storyId: id,
+              commentId: item?.id,
+              reason: data.get('reason'),
+              detail: data.get('detail')
+            });
+            return 'Report received.';
+          },
+          <>
+            <label>
+              Reason
+              <select name="reason">
+                {['abuse', 'safety', 'spam', 'accuracy'].map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Private details
+              <textarea name="detail" required maxLength={2000} />
+            </label>
+          </>
+        )}
+      </details>
+    );
+  }
+  function compose(item?: Item, edit = false) {
+    const label = edit ? 'Save edit' : item ? 'Send reply' : 'Post comment';
+    return form(
+      label,
+      async (data) => {
+        const body = data.get('body');
+        if (edit && item)
+          await api('comments/' + item.id, 'PATCH', { body, version: item.version });
+        else await api(path + '/comments', 'POST', { body, parentId: item?.id });
+        await refresh();
+        await client.invalidateQueries();
+        return 'Comment saved.';
+      },
+      <label>
+        {edit ? 'Edit text' : item ? 'Your reply' : 'Your comment'}
+        <textarea
+          name="body"
+          required
+          maxLength={2000}
+          defaultValue={edit ? (item?.body ?? '') : ''}
+        />
+      </label>
+    );
+  }
+  function entry(item: Item) {
+    const parent = page?.comments.find((p) => p.id === item.parentId);
+    return (
+      <article key={item.id + '-' + item.version} className={item.parentId ? 'reply' : ''}>
+        <small>
+          {item.mine ? 'You' : 'Fan'} · {new Date(item.createdAt).toLocaleString()}
+        </small>
+        {item.parentId && <p>In reply to {parent?.body?.slice(0, 90) ?? 'an earlier comment'}</p>}
+        <p>{item.body ?? 'Hidden by moderation'}</p>
+        {token && item.body && (
+          <>
+            {!page?.locked && (
+              <>
+                <details>
+                  <summary>Reply</summary>
+                  {compose(item)}
+                </details>
+                {item.mine && (
+                  <details>
+                    <summary>Edit comment</summary>
+                    {compose(item, true)}
+                  </details>
+                )}
+              </>
+            )}
+            {report(item)}
+          </>
+        )}
+      </article>
+    );
+  }
+  return (
+    <>
+      <p role="status">{message}</p>
+      <fieldset disabled={busy}>
+        {!token ? (
+          <details>
+            <summary>Participate</summary>
+            {form(
+              'Connect',
+              async (data) => {
+                const raw = data.get('token');
+                const value = typeof raw === 'string' ? raw.trim() : '';
+                if (!value) throw Error('401');
+                await call(value, path + '/vote');
+                sign(value);
+                return '';
+              },
+              <label>
+                Community access token
+                <input required name="token" type="password" autoComplete="off" />
+              </label>
+            )}
+          </details>
+        ) : (
+          <Button variant="outline" onClick={() => sign('')}>
+            Sign out
+          </Button>
+        )}
+        <div className="tools">
+          <Button onClick={() => void run(() => refresh())}>
+            {page ? 'Refresh discussion' : 'Read discussion'}
+          </Button>
+          {token && page && (
+            <Button
+              aria-pressed={voted}
+              onClick={() =>
+                void run(async () => {
+                  setVoted(
+                    voteResult.parse(await api(path + '/vote', voted ? 'DELETE' : 'PUT')).voted
+                  );
+                  await client.invalidateQueries();
+                })
+              }
+            >
+              {voted ? 'Remove upvote' : 'Upvote'}
+            </Button>
+          )}
+        </div>
+        {token && (
+          <>
+            {report()}
+            <details>
+              <summary>Suggest a link</summary>
+              {form(
+                'Submit link',
+                async (data) => {
+                  setMatch('');
+                  const result = suggestionResult.parse(
+                    await api('submissions', 'POST', {
+                      url: data.get('url'),
+                      context: data.get('context') || undefined
+                    })
+                  );
+                  setMatch(result.slug ?? '');
+                  return result.slug ? 'Already covered.' : 'Pending review · ' + result.id;
+                },
+                <>
+                  <label>
+                    Article URL
+                    <input type="url" name="url" required />
+                  </label>
+                  <label>
+                    Context and disclosures
+                    <textarea name="context" maxLength={2000} />
+                  </label>
+                </>
+              )}
+              {match && (
+                <Link to="/stories/$slug" params={{ slug: match }}>
+                  Read existing story
+                </Link>
+              )}
+            </details>
+          </>
+        )}
+        {page?.locked ? <p>Discussion locked.</p> : token && page && compose()}
+        {page && page.comments.length === 0 && <p>No comments yet.</p>}
+        {page?.comments.map(entry)}
+        {page?.next && (
+          <Button onClick={() => void run(() => refresh(page.next ?? undefined))}>
+            Older comments
+          </Button>
+        )}
+        {token && (
+          <details>
+            <summary>Moderator workspace</summary>
+            <Button onClick={() => void run(review)}>Load reports</Button>
+            {queue && reportPage > 0 && (
+              <Button onClick={() => void run(() => review(reportPage - 1))}>
+                Previous reports
+              </Button>
+            )}
+            {queue?.length === 30 && (
+              <Button onClick={() => void run(() => review(reportPage + 1))}>Next reports</Button>
+            )}
+            {queue?.length === 0 && <p>No reports on this page.</p>}
+            {queue?.map((r) => (
+              <article key={r.id + '-' + r.expectedActions}>
+                <h3>
+                  {r.reason} · {r.resolved ? 'Resolved' : 'Open'}
+                </h3>
+                <p>
+                  {r.storyId} · {r.detail}
+                </p>
+                {r.original && (
+                  <>
+                    <p>Reported text · {r.original}</p>
+                    <p>Current text · {r.body}</p>
+                  </>
+                )}
+                {r.history.map((h, i) => (
+                  <p key={i}>
+                    {h.at} · {h.actor} · {h.action} · {h.reason}
+                  </p>
+                ))}
+                {form(
+                  'Record action',
+                  async (data) => {
+                    await api('admin/reports/' + r.id + '/actions', 'POST', {
+                      action: data.get('action'),
+                      reason: data.get('reason'),
+                      expectedActions: r.expectedActions,
+                      commentVersion: r.commentVersion
+                    });
+                    await review();
+                    await refresh();
+                    await client.invalidateQueries();
+                    return 'Action recorded.';
+                  },
+                  <>
+                    <label>
+                      Action
+                      <select name="action">
+                        <option>
+                          {r.body ? (r.hidden ? 'restore' : 'hide') : r.locked ? 'unlock' : 'lock'}
+                        </option>
+                        {!r.resolved && <option>dismiss</option>}
+                      </select>
+                    </label>
+                    <label>
+                      Decision reason
+                      <textarea name="reason" required maxLength={2000} />
+                    </label>
+                  </>
+                )}
+              </article>
+            ))}
+          </details>
+        )}
+      </fieldset>
+    </>
+  );
+}

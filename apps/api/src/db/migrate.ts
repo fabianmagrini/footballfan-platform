@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import type postgres from 'postgres';
+export async function migrate(db: postgres.Sql) {
+  await db.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(5445219)`;
+    await tx`create table if not exists reader_migrations(version integer primary key, applied_at timestamptz default now())`;
+    for (const [version, file] of [
+      [1, '001_reader.sql'],
+      [2, '002_editorial.sql'],
+      [3, '003_ingestion.sql'],
+      [4, '004_community.sql'],
+      [5, '005_proposals.sql'],
+      [6, '006_reader_version.sql']
+    ] as const) {
+      if ((await tx`select version from reader_migrations where version=${version}`).length)
+        continue;
+      await tx.unsafe(readFileSync(new URL('../../migrations/' + file, import.meta.url), 'utf8'));
+      await tx`insert into reader_migrations(version) values(${version})`;
+    }
+  });
+}

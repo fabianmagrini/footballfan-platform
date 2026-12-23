@@ -1,0 +1,103 @@
+# Football Fan
+
+Football Fan is a story-first football intelligence platform for [footballfan.com.au](https://footballfan.com.au). It groups reporting about the same event, makes evidence and uncertainty visible, and supports informed fan discussion. The product specification is in [football-intelligence-platform-spec.md](./football-intelligence-platform-spec.md).
+
+This repository currently contains the Phase 1 foundation: a responsive reader experience, contract-validated NestJS API, permission-gated ingestion worker, pure domain policies, fictional fixtures, and automated quality gates. The API reads PostgreSQL when DATABASE_URL is set. Development without a database uses the in-memory fixture.
+
+## Quick start
+
+Use Node.js 22.22.2 or newer on the 22 line, Corepack and Docker for infrastructure and drills. Install Trivy for local security checks.
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open `http://localhost:3000`; the API health endpoint is `http://localhost:3001/api/v1/health`.
+
+Run the workspace checks
+
+```bash
+pnpm check
+pnpm format:check
+```
+
+**Existing PostgreSQL users** should [back up and transfer their data](docs/runbooks/LOCAL_DEVELOPMENT.md#changing-the-postgresql-runtime) before starting Compose. The new runtime uses a fresh volume.
+
+For a new database, build and verify the image before starting PostgreSQL.
+
+```bash
+bash infra/verify-postgres.sh
+docker compose up --no-build -d --wait postgres
+export DATABASE_URL=postgresql://footballfan:footballfan@localhost:5432/footballfan
+pnpm build
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+See [hardening and database tests](docs/adr/0003-public-reads-and-job-delivery.md) for the separate PostgreSQL gate. Export runtime variables in the shell when overriding defaults.
+
+The reader uses [TanStack Start and Query](docs/adr/0004-tanstack-start.md). Use Node 22.12+ on the 22.x line. The compiled SSR smoke test needs the API running on port 3001.
+
+See [reader persistence](docs/adr/0005-reader-storage.md) for deployment, tests and rollback.
+
+See the [responsive shell guide](docs/FE-06.md) for Chromium setup and `pnpm test:shell`.
+
+See the [story experience guide](docs/FE-07.md) for the timeline contract and correction tests.
+
+See [SEO infrastructure](docs/FE-08.md) for metadata, crawler defaults and release checks.
+
+Run `pnpm test:e2e` for Chromium, Firefox and WebKit or `pnpm test:a11y` for accessibility checks. See the [browser guide](docs/FE-09.md) for installation and reports.
+
+## Editorial review
+
+See [H7 operations](docs/H7.md) for the `/editorial` console, identity setup, database migration and `pnpm test:editorial` browser journey.
+
+## Design system
+
+Run `pnpm storybook` for the [component catalogue](docs/FE-05.md) on port 6006. Run `pnpm storybook:build` for static verification.
+
+## Repository map
+
+- `apps/web` — reader and future contributor/editor React application.
+- `apps/api` — REST/BFF boundary. Repositories are replaceable application ports.
+- `apps/worker` — PostgreSQL job runner and [source ingestion](docs/adr/0006-ingestion.md).
+- `packages/contracts` — canonical Zod schemas and shared API types.
+- `packages/domain` — pure lifecycle, ranking, and safety policy.
+- `packages/config` — validated runtime configuration and safe defaults.
+- `docs` — architecture, ADRs, security, operations, and delivery guidance.
+- `evaluations` — versioned, rights-cleared AI evaluation fixtures and policy gates.
+
+## Development principles
+
+Work in thin vertical slices that leave the main branch releasable. Put business rules in `packages/domain`, validate all untrusted boundaries with canonical contracts, and keep database/provider details behind interfaces. No UI or AI worker may write directly to another module's tables. Automated publication remains off until the documented evaluation and editorial gates are met.
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md), [AGENTS.md](./AGENTS.md), and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) before changing the system.
+
+## Source ingestion
+
+Run `pnpm build` and apply `pnpm db:migrate` before starting the API or workers. With TEST_DATABASE_URL pointing to a disposable PostgreSQL instance, `pnpm test:ingestion` runs the synthetic ingestion and editorial integration suite without publisher access.
+
+Ingestion defaults off. Once operators approve sources, configure DATABASE_URL and schedule `pnpm ingest:poll` with INGESTION_ENABLED=true for one due source per invocation. Schedule `pnpm ingest:deliver` separately for up to 100 pending observations per invocation. These commands do not run under dev. See the [ingestion ADR](docs/adr/0006-ingestion.md) for supported formats, retry and recovery.
+
+## Community
+
+[H9](docs/adr/0007-community.md) adds PostgreSQL discussion, revocable votes, private reports and a moderator workspace to story pages. Apply migration 004 with `pnpm db:migrate` after building. The fixture-only server has no community storage. See .env.example for issuer configuration. Link suggestions default off.
+
+For a self-contained test with generated identities, set TEST_DATABASE_URL to a disposable PostgreSQL database and run `pnpm test:community` followed by `pnpm test:community:browser`.
+
+## Editorial AI proposals
+
+Apply migration 005 after building. Generation defaults off and requires AI_PROPOSALS_ENABLED=true plus explicit source rights. In the editorial workspace, select a pending story and open AI proposal review. The local adapter extracts permitted headline text for private evaluation. Feedback and publication use separate actions. No external model credentials are needed.
+
+Run `pnpm test:ai` after building. See [proposal architecture](docs/adr/0008-ai-proposals.md) and the [evaluation guide](evaluations/README.md) for constraints and release criteria.
+
+## Release operations
+
+See the [release runbook](docs/runbooks/RELEASE.md) for security scans, readiness probes, telemetry, drills, evidence and rollback. After building the app and verifying the database image, run `pnpm test:load` and `pnpm test:recovery` with local Docker. They create isolated synthetic clusters. Use the [candidate procedure](docs/runbooks/RELEASE.md#application-candidate-procedure) to lock and scan all three application images. Run `pnpm test:release` to verify the evidence checker. Running `pnpm release:check` without a completed private evidence file intentionally fails.
+
+## Cross-client reader updates
+
+Run `pnpm build` and `pnpm db:migrate` before starting the updated API. Migration 006 adds the reader version used by foreground tabs to reconcile publication, correction, withdrawal and source rights changes. Follow the [FE-10 rollout notes](docs/adr/0010-reader-invalidation.md) for proxy configuration, cache purging and verification.

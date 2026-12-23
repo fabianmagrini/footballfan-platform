@@ -1,0 +1,26 @@
+{
+  "name": "@footballfan/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/main.ts",
+    "lint": "eslint src",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@footballfan/config": "workspace:*",
+    "@footballfan/contracts": "workspace:*",
+    "@footballfan/domain": "workspace:*",
+    "ipaddr.js": "^2.5.0",
+    "postgres": "^3.4.7",
+    "saxes": "^6.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.3"
+  }
+}

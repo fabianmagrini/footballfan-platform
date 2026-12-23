@@ -1,0 +1,154 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import { generateKeyPair, exportSPKI, SignJWT } from 'jose';
+import { Test } from '@nestjs/testing';
+import postgres from 'postgres';
+import { AppModule } from '../dist/app.module.js';
+import { Community } from '../dist/community/community.js';
+import { PostgresStories } from '../dist/db/repository.js';
+import { StoryRepository } from '../dist/story.repository.js';
+import { migrate } from '../dist/db/migrate.js';
+import { seed } from '../dist/db/seed.js';
+import { fixtureStory } from '../dist/fixture.js';
+const url = process.env.TEST_DATABASE_URL;
+assert(url);
+const schema = 'community_' + crypto.randomUUID().replaceAll('-', '');
+const admin = postgres(url, { onnotice: () => {} });
+const db = postgres(url, { connection: { search_path: schema } });
+const pair = await generateKeyPair('RS256');
+process.env.COMMUNITY_PUBLIC_KEY = await exportSPKI(pair.publicKey);
+process.env.COMMUNITY_ISSUER = 'test';
+const sign = (id, role = 'contributor', verified = true, mfa = false) =>
+  new SignJWT({ role, email_verified: verified, amr: mfa ? ['mfa'] : [] })
+    .setSubject(id)
+    .setIssuer('test')
+    .setAudience('footballfan-community')
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .setProtectedHeader({ alg: 'RS256' })
+    .sign(pair.privateKey);
+const alice = await sign('alice'),
+  bob = await sign('bob'),
+  mod = await sign('mod', 'moderator', true, true);
+let app;
+await admin`create schema ${admin(schema)}`;
+try {
+  await migrate(db);
+  await seed(db);
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(Community)
+    .useValue(new Community(db, false))
+    .overrideProvider(StoryRepository)
+    .useValue(new PostgresStories(db))
+    .compile();
+  app = module.createNestApplication();
+  await app.init();
+  const http = request(app.getHttpServer());
+  const call = (method, path, token = alice, key = crypto.randomUUID()) =>
+    http[method]('/api/v1/' + path)
+      .set('Authorization', 'Bearer ' + token)
+      .set('Idempotency-Key', key);
+  const key = crypto.randomUUID(),
+    url = fixtureStory.sources[0].url;
+  const submit = (token, body) => call('post', 'submissions', token, key).send(body);
+  process.env.COMMUNITY_SUBMISSIONS_ENABLED = 'false';
+  await submit(alice, { url }).expect(503);
+  process.env.COMMUNITY_SUBMISSIONS_ENABLED = 'true';
+  await submit('invalid', { url }).expect(401);
+  await submit(await sign('x', 'contributor', false), { url }).expect(403);
+  await submit(await sign('x', 'moderator'), { url }).expect(403);
+  await submit(alice, { url, owner: 'bob' }).expect(400);
+  await submit(alice, { url: 'http://127.0.0.1' }).expect(400);
+  const [a, b] = await Promise.all(
+    [url, url + '?utm_campaign=x'].map((url) => submit(alice, { url }).expect(202))
+  );
+  assert.deepEqual(a.body, b.body);
+  assert.equal(a.body.slug, fixtureStory.slug);
+  await submit(alice, { url: url + '2' }).expect(409);
+  await call('get', 'submissions/' + a.body.id, bob).expect(404);
+  await call('get', 'submissions/' + a.body.id).expect(200, a.body);
+  console.log('Verified identity, ownership and concurrent submissions passed');
+  const story = 'stories/' + fixtureStory.id;
+  await Promise.all(Array.from({ length: 10 }, () => call('put', story + '/vote').expect(200)));
+  await call('put', story + '/vote', bob).expect(200);
+  assert.equal((await call('get', story)).body.engagement.upvotes, 2);
+  for (let i = 0; i < 2; i++) await call('delete', story + '/vote', bob).expect(200);
+  assert.equal((await call('get', story)).body.engagement.upvotes, 1);
+  const post = (body, who = alice) => call('post', story + '/comments', who).send(body);
+  const {
+    body: { id }
+  } = await post({ body: 'First' }).expect(201);
+  await post({ body: 'Reply', parentId: id }, bob).expect(201);
+  await post({ body: 'Invalid', parentId: crypto.randomUUID() }).expect(404);
+  const edit = (token, body = 'Updated') =>
+    call('patch', 'comments/' + id, token).send({ body, version: 1 });
+  await edit(bob).expect(404);
+  assert.deepEqual(
+    (await Promise.all([edit(alice), edit(alice)])).map((r) => r.status).sort(),
+    [200, 409]
+  );
+  const thread = () => http.get('/api/v1/' + story + '/comments').expect(200);
+  const publicPage = await thread();
+  assert.equal(publicPage.body.comments[0].parentId, id);
+  assert.equal(publicPage.body.comments[1].body, 'Updated');
+  assert(!publicPage.text.includes('alice'));
+  assert.equal((await call('get', story + '/discussion')).body.comments[1].mine, true);
+  console.log('Concurrent votes, public privacy, replies and stale author edits passed');
+  const report = { storyId: fixtureStory.id, reason: 'abuse', detail: 'private detail' };
+  await call('post', 'reports', bob).send(report).expect(201);
+  const safety = { ...report, reason: 'safety', commentId: id };
+  await call('post', 'reports', bob).send(safety).expect(201);
+  await call('post', 'reports', bob).send(safety).expect(409);
+  await call('get', 'admin/reports').expect(403);
+  const queue = async () => (await call('get', 'admin/reports', mod).expect(200)).body;
+  const [flag, storyFlag] = await queue();
+  assert.equal(flag.reason, 'safety');
+  const decide = (r, action, token = mod, k = crypto.randomUUID()) =>
+    call('post', 'admin/reports/' + r.id + '/actions', token, k).send({
+      action,
+      reason: 'private decision',
+      commentVersion: r.commentVersion,
+      expectedActions: r.expectedActions
+    });
+  await decide(flag, 'hide', alice).expect(403);
+  await decide(flag, 'hide', mod, key).expect(201);
+  await decide(flag, 'hide', mod, key).expect(201);
+  await decide(flag, 'restore').expect(409);
+  await decide(flag, 'restore', mod, key).expect(409);
+  await call('get', 'admin/reports?page=-1', mod).expect(400);
+  await call('get', 'admin/reports?page=1', mod).expect(200, []);
+  const hidden = await thread();
+  assert.equal(hidden.body.comments[1].body, null);
+  assert(!hidden.text.includes('private'));
+  assert.equal((await call('get', story)).body.engagement.commentCount, 1);
+  await edit(alice).expect(404);
+  await decide(storyFlag, 'lock').expect(201);
+  await post({ body: 'locked' }).expect(409);
+  const resolved = await queue();
+  assert.equal(resolved[0].history.length, 1);
+  await decide(resolved[0], 'restore').expect(201);
+  await decide(resolved[1], 'unlock').expect(201);
+  assert.equal((await thread()).body.comments[1].body, 'Updated');
+  await post({ body: 'Unlocked' }).expect(201);
+  await assert.rejects(db`delete from moderation_actions`, /immutable/);
+  await call('post', 'reports', bob).send(safety).expect(201);
+  await decide((await queue())[0], 'dismiss').expect(201);
+  await db`insert into comments(id,story_id,user_id,body) select gen_random_uuid(),${fixtureStory.id},'fixture','Page '||i from generate_series(1,30) i`;
+  const first = (await thread()).body;
+  assert.equal(first.comments.length, 30);
+  const last = (await call('get', story + '/comments?cursor=' + first.next).expect(200)).body;
+  assert.equal(last.next, null);
+  assert.equal(new Set([...first.comments, ...last.comments].map((c) => c.id)).size, 33);
+  await db`update stories set state='WITHDRAWN'`;
+  await call('put', story + '/vote').expect(404);
+  await call('get', story + '/comments').expect(404);
+  console.log(
+    'Private safety queue, MFA, replay, hide, restore, lock, unlock and withdrawal passed'
+  );
+} finally {
+  await app?.close();
+  await db.end();
+  await admin`drop schema ${admin(schema)} cascade`;
+  await admin.end();
+}

@@ -163,3 +163,13 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-04c Publish by platform, attest, verify, scan and exercise registry digests. [Run 51454693899](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51454693899) passed on both architectures.
 - [x] RC-04d Automate staging promotion and rollback to a compatible previous lock on both native runners. See [workflow results](https://github.com/fabianmagrini/footballfan-platform/actions/workflows/candidates.yml).
 - [ ] Before promotion, independently review the exact release commit and both platform artifacts, confirm fresh scans and rehearsal evidence and verify traffic switching in the target hosting environment.
+
+### RC-05 • Hosting and recovery
+
+- [x] RC-05a Define an isolated target and validate the infrastructure configuration. AWS Sydney is provisional, tested with mocks only.
+- [x] RC-05b Configure private Fargate slots and HTTPS routing with mocked plan tests.
+- [ ] Deploy verified images into an inactive staging slot and check readiness.
+- [x] RC-05c Add DNS-only switch guards, preview probes and automated rollback tests.
+- [ ] Switch traffic and reverse it after a failed edge check.
+- [x] RC-05d Prepare guarded RDS point-in-time restore and recovery timing checks. The local 21-table restore passed.
+- [ ] Restore a managed database to a new isolated instance and measure data loss and elapsed recovery.

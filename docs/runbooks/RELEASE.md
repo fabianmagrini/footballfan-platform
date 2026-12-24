@@ -57,6 +57,8 @@ The local timer runs from simulated loss through verified reads and replay. Snap
 
 For data loss, declare an incident, record the last known good transaction and detection time, stop writes and workers, and preserve the affected cluster. Provision a clean isolated target with compatible PostgreSQL extensions and roles. Restore the newest verified good backup and replay WAL to the approved point. Compare table counts, revision and permission invariants, private audit records and queued work. Validate readiness and reader, editor and moderation smoke tests. Reconcile missing writes before an authorised cutover. Keep the original isolated until incident closure. Escalate if potential loss exceeds 24 hours or recovery could exceed four hours. Retain measured loss window and time until verified service, including cutover.
 
+See the [private staging runbook](STAGING.md) for target deployment, traffic reversal and managed restore drills.
+
 ## H11e • Decision and rollout
 
 1. Assign named release, security, database, operations, editorial and moderation leads with recorded cover hours, escalation channels and incident authority. Confirm source terms, deletion and retention handling, privacy review, staffing, full P0 acceptance and AI gates. Record any deferred P1 limitations.

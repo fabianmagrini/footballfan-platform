@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  staging-plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+      - working-directory: infra/hosting/aws
+        run: |
+          terraform fmt -check
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+          terraform test
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -36,6 +51,7 @@ jobs:
       - run: pnpm check
       - run: pnpm test:ai
       - run: pnpm test:release
+      - run: pnpm test:hosting
       - name: Exercise synthetic load and isolated recovery
         run: |
           pnpm test:load

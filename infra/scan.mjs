@@ -130,7 +130,7 @@ export function scanAll(lock, read) {
   if (errors.length) throw Error(errors.join('\n'));
   return { ...verified, scans };
 }
-export function validScans(record, now) {
+export function validScans(record, now, reviewedAt = Date.parse(record?.checks?.imageScan?.at)) {
   return roles.every((role) => {
     const scan = record?.scans?.[role];
     return (
@@ -143,7 +143,7 @@ export function validScans(record, now) {
       recent(scan.at, now, 24) &&
       recent(scan.database, now, 48) &&
       Date.parse(scan.database) <= Date.parse(scan.at) &&
-      Date.parse(scan.at) <= Date.parse(record.checks.imageScan.at)
+      Date.parse(scan.at) <= reviewedAt
     );
   });
 }

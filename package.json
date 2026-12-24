@@ -34,6 +34,7 @@
     "security:deps": "pnpm audit --audit-level high",
     "security:source": "trivy fs --scanners secret,misconfig --skip-dirs '**/node_modules' --skip-dirs '**/dist' --skip-dirs '**/storybook-static' --exit-code 1 --no-progress .",
     "security:image": "trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress",
+    "test:hosting": "node --test infra/hosting/*.test.mjs",
     "test:release": "node --test infra/release.test.mjs",
     "release:scan": "node infra/scan-cli.mjs",
     "release:lock": "node infra/lock.mjs",

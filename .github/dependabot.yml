@@ -16,6 +16,9 @@ updates:
     directories:
       - /infra/docker/app
       - /infra/docker/postgres
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
     schedule:
       interval: weekly
   - package-ecosystem: terraform

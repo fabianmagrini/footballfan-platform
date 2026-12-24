@@ -74,3 +74,12 @@ test('reject mutable actions, credential retention and permission drift', () => 
     assert.throws(() => validate(w, 'ci.yml'));
   }
 });
+
+test('PostgreSQL major versions require a migration while digest updates stay enabled', () => {
+  const docker = read('.github/dependabot.yml').updates.find(
+    (rule) => rule['package-ecosystem'] === 'docker'
+  );
+  assert.deepEqual(docker.ignore, [
+    { 'dependency-name': 'postgres', 'update-types': ['version-update:semver-major'] }
+  ]);
+});

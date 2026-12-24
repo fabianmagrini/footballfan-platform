@@ -2,7 +2,7 @@
 
 ## RC-06a • Dependency maintenance
 
-Dependabot checks pnpm workspace dependencies, actions, both Docker contexts and Terraform weekly. Review pull requests, release notes, lockfile changes and CI before merging. Never auto-merge a security patch. Confirm vulnerability alerts and security updates separately in repository settings. Refresh Linux AMD64 and macOS ARM64 Terraform hashes together. Run `pnpm test:security` and `pnpm security:deps`. The frozen install and audit remain independent gates.
+Dependabot checks pnpm workspace dependencies, actions, both Docker contexts and Terraform weekly. Review pull requests, release notes, lockfile changes and CI before merging. Schedule PostgreSQL major versions separately with a migration and rollback rehearsal. Keep digest updates enabled on the supported major and review the patch baseline with every database change. Never auto-merge a security patch. Confirm vulnerability alerts and security updates separately in repository settings. Refresh Linux AMD64 and macOS ARM64 Terraform hashes together. Run `pnpm test:security` and `pnpm security:deps`. The frozen install and audit remain independent gates.
 
 ## RC-06b • Upstream checks
 

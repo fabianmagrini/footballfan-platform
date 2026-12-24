@@ -1,4 +1,4 @@
-FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 AS vector
+FROM postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8 AS vector
 WORKDIR /build
 ADD --checksum=sha256:4c51677b5620bce4544f06b34e354805ce05662be58927ae6119ce54c4d15952 https://codeload.github.com/pgvector/pgvector/tar.gz/refs/tags/v1.0.0 vector.tar.gz
 # Use pgvector's portable dispatch and half conversion on musl without native Float16 limits.
@@ -7,7 +7,7 @@ RUN apk add --no-cache build-base \
  && make OPTFLAGS="-U__FLT16_MAX__ -DDISABLE_DISPATCH" with_llvm=no \
  && make OPTFLAGS="-U__FLT16_MAX__ -DDISABLE_DISPATCH" with_llvm=no DESTDIR=/out install
 
-FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 AS runtime
+FROM postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8 AS runtime
 # Keep the official init scripts, replacing their Go helper with Alpine's su-exec.
 RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client su-exec \
  && test -x /sbin/su-exec \

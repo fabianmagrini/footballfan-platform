@@ -13,6 +13,9 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await accessible(page);
   await page.getByRole('button', { name: 'Record decision' }).click();
   await expect(page.getByText('Decision recorded.')).toBeVisible();
+  const alias = await page.request.get('/stories/former-window', { maxRedirects: 0 });
+  expect(alias.status()).toBe(307);
+  expect(alias.headers()['cache-control']).toContain('no-store');
   await page.goto('/stories/former-window');
   await expect(page).toHaveURL('/stories/matildas-announce-sydney-window-squad');
   const region = page.getByRole('region', { name: 'Community' });

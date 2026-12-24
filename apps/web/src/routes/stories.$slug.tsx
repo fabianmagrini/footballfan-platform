@@ -7,12 +7,13 @@ import { storyQuery } from '../api';
 export const Route = createFileRoute('/stories/$slug')({
   loader: async ({ context, params }) => {
     const story = await context.queryClient.fetchQuery(storyQuery(params.slug));
-    if (story.slug !== params.slug)
+    if (story.slug !== params.slug && story.id !== params.slug)
       redirect({
         throw: true,
         to: '/stories/$slug',
         params: { slug: story.slug },
         replace: true,
+        headers: { 'Cache-Control': 'no-store' },
         statusCode: 307
       });
     return story;

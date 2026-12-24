@@ -83,3 +83,15 @@ test('PostgreSQL major versions require a migration while digest updates stay en
     { 'dependency-name': 'postgres', 'update-types': ['version-update:semver-major'] }
   ]);
 });
+
+test('coordinate Nest framework and test peer versions', () => {
+  const npm = read('.github/dependabot.yml').updates.find(
+    (rule) => rule['package-ecosystem'] === 'npm'
+  );
+  assert.deepEqual(npm.groups.nestjs.patterns.sort(), [
+    '@nestjs/common',
+    '@nestjs/core',
+    '@nestjs/platform-express',
+    '@nestjs/testing'
+  ]);
+});

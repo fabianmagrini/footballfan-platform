@@ -1,11 +1,22 @@
 import { CommunityPanel } from '../components/CommunityPanel';
 import { storyHead } from '../seo';
 import { StoryDetail } from '../components/StoryDetail';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { storyQuery } from '../api';
 export const Route = createFileRoute('/stories/$slug')({
-  loader: ({ context, params }) => context.queryClient.fetchQuery(storyQuery(params.slug)),
+  loader: async ({ context, params }) => {
+    const story = await context.queryClient.fetchQuery(storyQuery(params.slug));
+    if (story.slug !== params.slug)
+      redirect({
+        throw: true,
+        to: '/stories/$slug',
+        params: { slug: story.slug },
+        replace: true,
+        statusCode: 307
+      });
+    return story;
+  },
   head: ({ loaderData }) => (loaderData ? storyHead(loaderData) : {}),
   component: Detail
 });

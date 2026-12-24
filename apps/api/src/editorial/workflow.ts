@@ -1,8 +1,9 @@
+import { mergeDuplicate } from './merge.js';
 import { Proposals } from './proposals.js';
 import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { storySchema, type Decision } from '@footballfan/contracts';
-import { hasEvidence } from '@footballfan/domain';
+import { candidateLookup, hasEvidence } from '@footballfan/domain';
 import type postgres from 'postgres';
 import { readRevisions } from '../db/repository.js';
 
@@ -19,7 +20,16 @@ export class Workflow {
   }
   async queue() {
     const rows = await readRevisions(this.db, this.production, undefined, true);
+    const lookup = candidateLookup(
+      rows
+        .filter(
+          ({ story, review }) =>
+            ['PUBLISHED', 'DEVELOPING'].includes(story.state) && hasEvidence(story, review)
+        )
+        .map((r) => r.story)
+    );
     return rows.map(({ story, review }) => ({
+      candidateId: lookup(story),
       story,
       evidence: review.support,
       eligible: hasEvidence(story, review)
@@ -28,7 +38,7 @@ export class Workflow {
   async history(id: string) {
     return await this.db<
       { actor: string; version: number; action: string; reason: string; decided_at: Date }[]
-    >`select actor,version,action,reason,decided_at from editorial_decisions where story_id=${id} order by version desc`;
+    >`select actor,version,action,reason,decided_at from editorial_decisions where story_id=${id} union all select e.actor,m.canonical_version,e.action,e.reason,e.decided_at from story_merges m join editorial_decisions e on e.story_id=m.duplicate_id and e.action='merge' where m.canonical_id=${id} order by version desc,decided_at desc`;
   }
   async decide(id: string, actor: string, key: string, d: Decision) {
     const hash = createHash('sha256')
@@ -43,6 +53,7 @@ export class Workflow {
         if (existing.fingerprint !== hash) throw new ConflictException('Key reused');
         return { version: existing.version };
       }
+      if (d.action === 'merge') await mergeDuplicate(tx, id, d, actor, this.production);
       const [row] = await tx<
         { state: string; current_version: number }[]
       >`select state,current_version from stories where id=${id} for update`;
@@ -51,7 +62,12 @@ export class Workflow {
       const version = old + 1;
       const pending = ['REVIEW_REQUIRED', 'READY'].includes(row.state);
       const live = ['PUBLISHED', 'DEVELOPING'].includes(row.state);
-      const allowed = d.action === 'approve' || d.action === 'withhold' ? pending : live;
+      const allowed =
+        d.action === 'merge'
+          ? pending || live
+          : d.action === 'approve' || d.action === 'withhold'
+            ? pending
+            : live;
       if (row.current_version !== old || !allowed)
         throw new ConflictException('Reload the current revision');
       const publish = d.action === 'approve' || d.action === 'correct';
@@ -91,7 +107,7 @@ export class Workflow {
 select story_id,${version},coalesce(${at}::timestamptz,material_at),body || ${JSON.stringify(patch)}::text::jsonb,support,${publish ? actor : null},case when ${publish} then clock_timestamp() end
 from story_revisions where story_id=${id} and version=${old}`;
       await tx`insert into revision_sources select story_id,${version},position,revision_id,role from revision_sources where story_id=${id} and version=${old}`;
-      await tx`update stories set current_version=${version},state=${publish ? 'PUBLISHED' : 'WITHDRAWN'} where id=${id}`;
+      await tx`update stories set current_version=${version},state=${publish ? 'PUBLISHED' : d.action === 'merge' ? 'ARCHIVED' : 'WITHDRAWN'} where id=${id}`;
       await tx`insert into editorial_decisions(story_id,version,previous_version,actor,action,reason,decision_key,fingerprint) values(${id},${version},${old},${actor},${d.action},${d.reason},${key},${hash})`;
       return { version };
     });

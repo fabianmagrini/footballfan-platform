@@ -1,12 +1,15 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { dehydrate, hydrate } from '@tanstack/react-query';
 import { RouterContextProvider } from '@tanstack/react-router';
+import { StoryDetail } from './components/StoryDetail';
+import { publicStorySchema } from '@footballfan/contracts';
 import { Feed } from './App';
 import { getRouter } from './router';
 import { feedQuery } from './api';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+afterEach(cleanup);
 const story = {
   id: 's1',
   version: 1,
@@ -87,4 +90,25 @@ it('shows the active feed heading and empty state', async () => {
   );
   expect(await screen.findByRole('heading', { name: 'Latest stories', level: 1 })).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('No stories yet.');
+});
+
+it('attributes both sides of a disputed transfer without an announcement badge', () => {
+  const disputed = publicStorySchema.parse({
+    ...story,
+    evidenceStatus: 'disputed',
+    sources: [
+      ...story.sources,
+      { id: 'r2', publisher: 'Club', url: 'https://example.org/denial', role: 'denial' }
+    ],
+    uncertainty: [
+      { text: 'Outlet reports an agreement', sourceIds: ['r1'], claimIds: ['offer'] },
+      { text: 'Club denies an agreement', sourceIds: ['r2'], claimIds: ['denial'] }
+    ]
+  });
+  render(<StoryDetail story={disputed} />);
+  expect(screen.getByText('Disputed')).toBeVisible();
+  expect(screen.queryByText('Officially announced')).toBeNull();
+  expect(screen.getByText('Outlet reports an agreement')).toHaveTextContent('[1]');
+  expect(screen.getByText('Club denies an agreement')).toHaveTextContent('[2]');
+  expect(screen.getByRole('link', { name: 'Source 2: Club' })).toHaveAttribute('href', '#source-2');
 });

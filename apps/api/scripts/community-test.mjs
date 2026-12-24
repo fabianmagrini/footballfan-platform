@@ -19,11 +19,19 @@ const db = postgres(url, { connection: { search_path: schema } });
 const pair = await generateKeyPair('RS256');
 process.env.COMMUNITY_PUBLIC_KEY = await exportSPKI(pair.publicKey);
 process.env.COMMUNITY_ISSUER = 'test';
-const sign = (id, role = 'contributor', verified = true, mfa = false) =>
+process.env.EDITOR_PUBLIC_KEY = process.env.COMMUNITY_PUBLIC_KEY;
+process.env.EDITOR_ISSUER = 'test';
+const sign = (
+  id,
+  role = 'contributor',
+  verified = true,
+  mfa = false,
+  audience = 'footballfan-community'
+) =>
   new SignJWT({ role, email_verified: verified, amr: mfa ? ['mfa'] : [] })
     .setSubject(id)
     .setIssuer('test')
-    .setAudience('footballfan-community')
+    .setAudience(audience)
     .setIssuedAt()
     .setExpirationTime('5m')
     .setProtectedHeader({ alg: 'RS256' })
@@ -49,6 +57,10 @@ try {
     http[method]('/api/v1/' + path)
       .set('Authorization', 'Bearer ' + token)
       .set('Idempotency-Key', key);
+  const editorialQueue = 'admin/editorial/queue';
+  await call('get', editorialQueue, alice).expect(401);
+  const contributor = await sign('alice', 'contributor', true, true, 'footballfan-editorial');
+  await call('get', editorialQueue, contributor).expect(403);
   const key = crypto.randomUUID(),
     url = fixtureStory.sources[0].url;
   const submit = (token, body) => call('post', 'submissions', token, key).send(body);

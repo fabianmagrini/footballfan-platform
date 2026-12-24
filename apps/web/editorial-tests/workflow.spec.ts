@@ -1,3 +1,4 @@
+import { accessible } from './accessible';
 import { test, expect } from '@playwright/test';
 test('an editor reviews, approves, corrects, withdraws and checks history', async ({
   page,
@@ -6,10 +7,14 @@ test('an editor reviews, approves, corrects, withdraws and checks history', asyn
 }) => {
   const story = '/api/v1/stories/story-matildas-window';
   expect((await request.get(story)).status()).toBe(404);
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/editorial');
+  await accessible(page);
   await page.getByLabel('Editor access token').fill(process.env.EDITOR_TEST_TOKEN!);
   await page.getByRole('button', { name: 'Open workspace' }).click();
   await page.getByRole('button', { name: /REVIEW_REQUIRED/ }).click();
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
+  await expect(page.getByText('AI proposal review')).toHaveCount(1);
   await page.getByText('AI proposal review').click();
   await page.getByRole('button', { name: 'Generate proposal' }).click();
   await expect(page.getByText(/Supported claims 1\/1/)).toBeVisible();
@@ -19,6 +24,7 @@ test('an editor reviews, approves, corrects, withdraws and checks history', asyn
   await expect(page.getByText(/Feedback · reject/)).toBeVisible();
   await page.getByRole('button', { name: 'Load latest assessment' }).click();
   await expect(page.getByText(/Private proposal feedback/)).toBeVisible();
+  await accessible(page);
   expect((await request.get(story)).status()).toBe(404);
   async function decide(action: string) {
     await page.getByRole('combobox', { name: 'Decision' }).selectOption(action);

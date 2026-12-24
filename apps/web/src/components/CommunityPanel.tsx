@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   discussionPage,
@@ -30,14 +30,28 @@ async function call(token: string, path: string, method = 'GET', body?: unknown)
   return response.json() as Promise<unknown>;
 }
 export function CommunityPanel({ story }: { story: Story }) {
+  const panel = useRef<HTMLElement>(null);
+  const changed = useRef(false);
   const [session, setSession] = useState('');
+  useLayoutEffect(() => {
+    if (changed.current)
+      panel.current?.querySelector<HTMLElement>('fieldset summary, fieldset button')?.focus();
+  }, [session]);
   return (
-    <section className="desk community" aria-label="Community">
+    <section ref={panel} className="desk community" aria-label="Community">
       <h2>Community</h2>
       <p>
         {story.engagement.upvotes} upvotes · {story.engagement.commentCount} comments
       </p>
-      <Panel key={session ? 'member' : 'reader'} token={session} sign={setSession} id={story.id} />
+      <Panel
+        key={session ? 'member' : 'reader'}
+        token={session}
+        sign={(value) => {
+          changed.current = true;
+          setSession(value);
+        }}
+        id={story.id}
+      />
     </section>
   );
 }
@@ -47,7 +61,15 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
   const [reportPage, setReportPage] = useState(0);
   const [queue, setQueue] = useState<Queue>();
   const [voted, setVoted] = useState(false);
+  const previous = useRef<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
+  useLayoutEffect(() => {
+    if (!busy && previous.current) {
+      if (document.activeElement === document.body && previous.current.isConnected)
+        previous.current.focus();
+      previous.current = null;
+    }
+  }, [busy]);
   const [message, setMessage] = useState('');
   const [match, setMatch] = useState('');
   const path = 'stories/' + encodeURIComponent(id);
@@ -64,6 +86,9 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
     setReportPage(index);
   }
   async function run(task: () => Promise<string | void>) {
+    // Disabling the fieldset blurs keyboard controls in some browsers.
+    previous.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setBusy(true);
     setMessage('');
     try {

@@ -96,6 +96,8 @@ Run `pnpm test:ai` after building. See [proposal architecture](docs/adr/0008-ai-
 
 ## Release operations
 
+Use the [acceptance matrix](docs/runbooks/ACCEPTANCE.md) to run `pnpm test:acceptance` with a disposable database and review the remaining launch gates.
+
 See the [performance runbook](docs/runbooks/PERFORMANCE.md) for Web Vitals, mixed catalogue load testing and regression budgets.
 
 See the [observability runbook](docs/runbooks/OBSERVABILITY.md) for structured logs, OTLP configuration, Grafana dashboards and the local alert drill.

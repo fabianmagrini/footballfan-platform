@@ -32,13 +32,19 @@ export class PostgresStories implements StoryRepository {
     return row.token;
   }
   async probe() {
-    const [row] = await this.db`select version from reader_migrations where version=6 `;
+    const [row] = await this.db`select version from reader_migrations where version=7 `;
     if (!row) throw Error('Missing migration');
     await this.readerVersion();
     await readRevisions(this.db, this.production, '');
   }
   async onModuleDestroy() {
     await this.db.end();
+  }
+  async canonicalId(key: string) {
+    const [row] = await this.db<
+      { canonical_id: string }[]
+    >`select m.canonical_id from story_merges m join stories s on s.id=m.duplicate_id where (s.slug=${key} or s.id=${key}) and s.state='ARCHIVED' and exists(select 1 from story_revisions r where r.story_id=s.id and r.approved_at is not null)`;
+    return row?.canonical_id;
   }
   async current(key?: string): Promise<Revision[]> {
     return readerQuery(() => readRevisions(this.db, this.production, key));

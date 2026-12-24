@@ -87,7 +87,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] H8c Deduplicate observations and dispatch durable review work.
 - [x] H8d Exercise the editorial boundary and recovery in CI.
 
-[H8 operations and decisions](adr/0006-ingestion.md). Before live ingestion, validate individual publisher terms and formats, provision isolated egress, schedule both commands and alert on dead letters and queue age. Track cross-source clustering and changed-headline reconciliation separately.
+[H8 operations and decisions](adr/0006-ingestion.md). Before live ingestion, validate individual publisher terms and formats, provision isolated egress, schedule both commands and alert on dead letters and queue age. RC-09 covers manual cross-source consolidation. Track changed-headline reconciliation separately.
 
 ## H9 Community
 
@@ -198,11 +198,23 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-08a Measure cold feed and story Web Vitals under desktop and mobile profiles.
 - [x] RC-08b Exercise a mixed public catalogue under concurrent delivery.
 - [x] RC-08c Enforce [regression budgets](runbooks/PERFORMANCE.md) and retain CI evidence.
-- [ ] Verify the hosted Docker run and compare representative devices, network profiles and sustained traffic in isolated staging before launch.
+- [ ] Compare representative devices, network profiles and sustained traffic in isolated staging before launch.
+
+### RC-09 • Acceptance
+
+- [x] RC-09a Exercise role boundaries, moderation and publication in three isolated browser projects.
+- [x] RC-09b Verify keyboard access, focus, reflow and automated accessibility across private states.
+- [x] RC-09c Exercise provenance, disputes, merging and continuity of public discussion.
+- [x] RC-09d Map launch scenarios to reproducible checks and explicit remaining gates.
+
+[Acceptance matrix and test instructions](runbooks/ACCEPTANCE.md) · [Merge decision](adr/0017-acceptance.md)
+
+- [ ] Verify migration 007 and restricted database roles in isolated staging. Check old URLs and permissions after withdrawal and restore.
+- [ ] Record assistive technology sign-off with actual devices, screen readers, keyboard navigation and zoom. Review inconclusive axe results manually.
+- [ ] Obtain product approval for P1 limitations including Following and search. FIP-07 calibration remains with RC-10. Keep automated merging disabled.
 
 ### Remaining release increments
 
-- [ ] RC-09 Acceptance. Close outstanding P0 scenarios and cross-browser accessibility gaps with evidence.
 - [ ] RC-10 AI governance. Run independent evidence-quality assessments and adversarial regression suites.
 - [ ] RC-11 Operational readiness. Rehearse incidents and record retention, source rights, moderation and editorial sign-offs.
 - [ ] RC-12 Release automation. Consolidate release evidence and enforce protected approvals, promotion controls and rollback gates.

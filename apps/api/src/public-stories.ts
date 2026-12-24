@@ -18,6 +18,12 @@ export class PublicStories {
         : [];
     });
   }
+  async resolve(key: string) {
+    const direct = await this.byId(key);
+    if (direct) return direct;
+    const canonical = await this.repository.canonicalId?.(key);
+    if (canonical) return (await this.published(canonical)).find((s) => s.id === canonical);
+  }
   async byId(key: string) {
     return (await this.published(key)).find((s) => s.id === key || s.slug === key);
   }

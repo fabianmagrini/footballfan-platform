@@ -49,6 +49,12 @@ export class AppController {
     if (!['top', 'latest', 'discussed'].includes(view))
       throw new NotFoundException('Unknown feed view');
     const stories = await this.stories.published();
+    if (view === 'discussed')
+      stories.sort(
+        (a, b) =>
+          b.engagement.commentCount - a.engagement.commentCount ||
+          b.engagement.upvotes - a.engagement.upvotes
+      );
     return feedResponseSchema.parse({
       snapshotId: createHash('sha256')
         .update(JSON.stringify([view, stories]))
@@ -75,7 +81,7 @@ export class AppController {
     @Res({ passthrough: true }) res?: ServerResponse
   ): Promise<Story> {
     await this.stamp(res);
-    const story = await this.stories.byId(id);
+    const story = await this.stories.resolve(id);
     if (!story) throw new NotFoundException('Story not found');
     return publicStorySchema.parse(story);
   }

@@ -116,6 +116,15 @@ const decisionFields = {
 };
 export const decisionSchema = z.discriminatedUnion('action', [
   z.object({ ...decisionFields, action: z.literal('approve') }).strict(),
+  z
+    .object({
+      ...decisionFields,
+      action: z.literal('merge'),
+      attribution: z.enum(['derivative', 'context', 'denial']).optional(),
+      canonicalId: z.string().trim().min(1).max(250),
+      canonicalVersion: z.number().int().positive()
+    })
+    .strict(),
   z.object({ ...decisionFields, action: z.literal('withdraw') }).strict(),
   z.object({ ...decisionFields, action: z.literal('withhold') }).strict(),
   z
@@ -135,6 +144,7 @@ export const queueSchema = z.array(
   z.object({
     story: storySchema,
     evidence: z.array(z.object({ claimId: z.string(), sourceId: z.string(), locator: z.string() })),
+    candidateId: z.string().optional(),
     eligible: z.boolean()
   })
 );

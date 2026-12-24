@@ -41,7 +41,7 @@ Copy the signed Release candidates scanned.json into a separate evidence.json in
 
 Use the [observability runbook](OBSERVABILITY.md) for instrumentation, dashboards and routing checks.
 
-Use GET /api/v1/health for liveness and /api/v1/ready for reader readiness. Production requires PostgreSQL. Readiness verifies migration 006 and the reader token and runs the reader query with a two-second response deadline. It excludes optional integrations. Return an instance to traffic only after repeated successes. Investigate consecutive 503s before restarting.
+Use GET /api/v1/health for liveness and /api/v1/ready for reader readiness. Production requires PostgreSQL. Readiness verifies migration 007 and the reader token and runs the reader query with a two-second response deadline. It excludes optional integrations. Return an instance to traffic only after repeated successes. Investigate consecutive 503s before restarting.
 
 Collect http.request JSON from API stdout. Match the server-generated requestId to X-Request-Id. Aggregate durationMs and status by method and route template. Access records omit IPs, URLs, tokens, payloads and query strings. Do not capture headers or bodies at the proxy. Restrict logs to operators. Measure monthly public availability with external probes and server errors, including timeouts and deploys, excluding client errors. Alert at 99.5% monthly availability risk or sustained public p95 ≥400 ms.
 
@@ -62,6 +62,8 @@ For data loss, declare an incident, record the last known good transaction and d
 See the [private staging runbook](STAGING.md) for target deployment, traffic reversal and managed restore drills.
 
 ## H11e • Decision and rollout
+
+Review the [launch acceptance matrix](ACCEPTANCE.md) and record manual findings and any P1 deferrals alongside CI evidence.
 
 1. Assign named release, security, database, operations, editorial and moderation leads with recorded cover hours, escalation channels and incident authority. Confirm source terms, deletion and retention handling, privacy review, staffing, full P0 acceptance and AI gates. Record any deferred P1 limitations.
 2. Build once from a clean reviewed commit. Record image digests, dependency lockfile and previous working digests. Keep environment credentials separate. Verify TLS, CSP, egress restrictions, backups, MFA, least privilege and no-store policies. Test all kill switches in staging. Automated publication remains disabled.

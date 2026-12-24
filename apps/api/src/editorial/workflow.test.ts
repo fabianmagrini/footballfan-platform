@@ -1,3 +1,5 @@
+import { briefProposal } from '@footballfan/contracts';
+import { AppController } from '../app.controller.js';
 import { Proposals } from './proposals.js';
 import { extractive } from '@footballfan/domain';
 import { Test } from '@nestjs/testing';
@@ -272,6 +274,20 @@ it.skipIf(!url)('withholds outages and checks permission again after generation'
         })
       });
       expect((await invalid.run(id, 1, 'alice', key())).output).toBeNull();
+      const invented = new Proposals(db, false, {
+        ...extractive,
+        generate: async (packet, signal) => {
+          const result = await extractive.generate(packet, signal);
+          const proposal = briefProposal.parse(result.output);
+          proposal.claims[0]!.citations[0]!.sourceId = 'invented';
+          return { ...result, output: proposal };
+        }
+      });
+      const rejected = await invented.run(id, 1, 'alice', key());
+      expect(rejected.output).toBeNull();
+      expect(rejected.assessment.findings).toContain('unresolved-reference');
+      expect((await invented.latest(id, 1)).run?.id).toBe(rejected.id);
+      expect(await new PostgresStories(db).current()).toHaveLength(0);
       const revoke = new Proposals(db, false, {
         ...extractive,
         generate: async (packet, signal) => {
@@ -281,10 +297,68 @@ it.skipIf(!url)('withholds outages and checks permission again after generation'
       });
       await expect(revoke.run(id, 1, 'alice', key())).rejects.toMatchObject({ status: 422 });
       await expect(revoke.latest(id, 1)).rejects.toMatchObject({ status: 422 });
-      expect(await db`select * from ai_runs`).toHaveLength(2);
+      expect(await db`select * from ai_runs`).toHaveLength(3);
       expect(JSON.stringify(await db`select * from ai_runs`)).not.toContain('never persist');
     } finally {
       vi.unstubAllEnvs();
     }
   })
+);
+
+it.skipIf(!url)(
+  'merges approved duplicates atomically and keeps discussion, redirects and audit',
+  () =>
+    isolated(async (db) => {
+      const flow = new Workflow(db, false);
+      const reader = new PublicStories(new PostgresStories(db));
+      await flow.decide(id, 'editor', key(), approve);
+      await db`insert into stories(id,slug,state) values('copy','old-url','PUBLISHED')`;
+      await db`insert into story_revisions select 'copy',1,material_at,body,support,approved_by,approved_at from story_revisions where story_id=${id} and version=2`;
+      await db`insert into revision_sources select 'copy',1,position,revision_id,role from revision_sources where story_id=${id} and version=2`;
+      await db`update stories set current_version=1 where id='copy'`;
+      const controller = new AppController(reader);
+      const parent = key();
+      await db`insert into comments(id,story_id,user_id,body,parent_id) values(${parent},'copy','u','First',null),(${key()},'copy','v','Reply',${parent})`;
+      await db`insert into votes(story_id,user_id) values('copy','u'),('copy','v'),(${id},'u')`;
+      const decision = {
+        action: 'merge',
+        canonicalId: id,
+        canonicalVersion: 2,
+        expectedRevision: 1,
+        reason: 'Duplicate verification'
+      } as const;
+      const token = key();
+      const merge = () => flow.decide('copy', 'editor', token, decision);
+      await expect(
+        flow.decide('copy', 'editor', key(), { ...decision, canonicalVersion: 1 })
+      ).rejects.toMatchObject({ status: 409 });
+      await db`insert into locked_threads values('copy')`;
+      await expect(merge()).rejects.toMatchObject({ status: 409 });
+      await db`delete from locked_threads where story_id='copy'`;
+      expect(await reader.published()).toHaveLength(2);
+      await db`insert into reports(id,actor,story_id,reason,detail) values(${key()},'reviewer','copy','safety','test')`;
+      await expect(merge()).rejects.toMatchObject({ status: 409 });
+      await db`delete from reports where story_id='copy'`;
+      expect((await controller.feed('discussed')).stories[0]?.id).toBe('copy');
+      const before = await reader.readerVersion();
+      await Promise.all([merge(), merge()]);
+      expect(await reader.readerVersion()).not.toBe(before);
+      expect(await reader.published()).toHaveLength(1);
+      expect((await controller.feed('discussed')).stories.map((s) => s.id)).toEqual([id]);
+      expect(await reader.resolve('old-url')).toMatchObject({
+        id,
+        engagement: { upvotes: 2, commentCount: 2 }
+      });
+      expect(
+        await db`select id from comments where story_id=${id} and parent_id=${parent}`
+      ).toHaveLength(1);
+      expect(await flow.history('copy')).toMatchObject([{ action: 'merge' }]);
+      await expect(db`delete from story_merges`).rejects.toThrow('immutable');
+      await flow.decide(id, 'editor', key(), {
+        ...approve,
+        action: 'withdraw',
+        expectedRevision: 2
+      });
+      expect(await reader.resolve('old-url')).toBeUndefined();
+    })
 );

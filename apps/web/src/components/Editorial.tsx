@@ -78,7 +78,15 @@ export function Editorial() {
     if (!item) return;
     const action = data.get('action');
     const edge = item.evidence[Number(data.get('edge'))];
+    const target = queue?.find((row) => row.story.id === data.get('target'))?.story;
     const parsed = decisionSchema.safeParse({
+      ...(action === 'merge'
+        ? {
+            attribution: data.get('attribution') || undefined,
+            canonicalId: target?.id,
+            canonicalVersion: target?.version
+          }
+        : {}),
       expectedRevision: item.story.version,
       action,
       reason: data.get('reason'),
@@ -92,7 +100,7 @@ export function Editorial() {
           }
         : {})
     });
-    if (!parsed.success) throw Error('Check the reason, correction text and evidence selection.');
+    if (!parsed.success) throw Error('Check the reason, canonical story or correction evidence.');
     const body = JSON.stringify(parsed.data);
     const fingerprint = selected + body;
     if (retry.current.body !== fingerprint)
@@ -154,9 +162,15 @@ export function Editorial() {
               {item && (
                 <>
                   <StoryDetail story={item.story} />
+                  {item.candidateId && (
+                    <p>
+                      Possible duplicate of {item.candidateId}. Check the event and sources before
+                      deciding.
+                    </p>
+                  )}
                   {['REVIEW_REQUIRED', 'READY'].includes(item.story.state) && (
                     <ProposalReview
-                      key={selected + ':' + item.story.version}
+                      key={'proposal:' + selected + ':' + item.story.version}
                       storyId={selected}
                       revision={item.story.version}
                       call={call}
@@ -195,6 +209,7 @@ export function Editorial() {
                               <option disabled={!item.eligible} value="approve">
                                 Approve
                               </option>
+                              <option value="merge">Merge duplicate</option>
                               <option value="withhold">Withhold</option>
                             </>
                           ) : (
@@ -202,6 +217,7 @@ export function Editorial() {
                               <option disabled={!item.eligible} value="correct">
                                 Correct
                               </option>
+                              <option value="merge">Merge duplicate</option>
                               <option value="withdraw">Withdraw</option>
                             </>
                           )}
@@ -211,6 +227,37 @@ export function Editorial() {
                         Private reason
                         <textarea required name="reason" maxLength={1000} />
                       </label>
+                      <label>
+                        Canonical story for merge
+                        <select name="target" defaultValue="">
+                          <option value="">Choose a live story</option>
+                          {queue
+                            .filter(
+                              (row) =>
+                                row.eligible &&
+                                row.story.id !== selected &&
+                                ['PUBLISHED', 'DEVELOPING'].includes(row.story.state)
+                            )
+                            .map(({ story }) => (
+                              <option key={story.id} value={story.id}>
+                                {story.headline} · {story.slug} · v{story.version}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <label>
+                        Additional source role
+                        <select name="attribution">
+                          <option value="">Already linked</option>
+                          <option value="derivative">Repeats earlier reporting</option>
+                          <option value="context">Background</option>
+                          <option value="denial">Denies the lead report</option>
+                        </select>
+                      </label>
+                      <p>
+                        Check both reports cover the same event. Merging permanently transfers votes
+                        and comments. A denial marks the story disputed.
+                      </p>
                       {['PUBLISHED', 'DEVELOPING'].includes(item.story.state) && (
                         <>
                           <h3>Public correction fields</h3>
@@ -272,7 +319,7 @@ export function Editorial() {
               </form>
               {selected && <p>{selected}</p>}
               {audit.map((entry) => (
-                <p key={entry.version}>
+                <p key={entry.version + ':' + entry.decided_at}>
                   <strong>
                     v{entry.version} · {entry.action}
                   </strong>

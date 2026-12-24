@@ -30,6 +30,7 @@
     "db:seed": "node apps/api/dist/db/cli.js seed",
     "ingest:poll": "node apps/worker/dist/ingest.js",
     "ingest:deliver": "node apps/api/dist/db/dispatch.js",
+    "test:acceptance": "pnpm build && pnpm test:db && pnpm test:ingestion && pnpm test:ai && pnpm test:community && pnpm test:community:browser && pnpm test:editorial && pnpm test:e2e",
     "test:community:browser": "node apps/api/scripts/editorial-test.mjs --community",
     "security:compose": "node infra/check-compose.mjs",
     "security:upstream": "node infra/security/check-upstream.mjs",

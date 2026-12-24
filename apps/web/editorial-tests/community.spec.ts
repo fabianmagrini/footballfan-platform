@@ -1,11 +1,27 @@
-import { AxeBuilder } from '@axe-core/playwright';
+import { accessible, reach } from './accessible';
 import { test, expect } from '@playwright/test';
 test('contributor and moderator complete a report on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/stories/matildas-announce-sydney-window-squad');
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/editorial');
+  await page.getByLabel('Editor access token').fill(process.env.EDITOR_TEST_TOKEN!);
+  await page.getByRole('button', { name: 'Open workspace' }).click();
+  await page.getByRole('button', { name: /Duplicate window/ }).click();
+  await page.getByRole('combobox', { name: 'Decision' }).selectOption('merge');
+  await page.getByLabel('Canonical story for merge').selectOption('story-matildas-window');
+  await page.getByLabel('Private reason').fill('Same verified announcement');
+  await page.getByRole('checkbox').check();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Record decision' }).click();
+  await expect(page.getByText('Decision recorded.')).toBeVisible();
+  await page.goto('/stories/former-window');
+  await expect(page).toHaveURL('/stories/matildas-announce-sydney-window-squad');
   const region = page.getByRole('region', { name: 'Community' });
-  const click = (name: string) => region.getByRole('button', { name, exact: true }).click();
-  const open = (text: string) => region.getByText(text, { exact: true }).click();
+  async function activate(target: import('@playwright/test').Locator) {
+    await reach(page, target, (await target.textContent()) === 'Sign out');
+    await page.keyboard.press('Enter');
+  }
+  const click = (name: string) => activate(region.getByRole('button', { name, exact: true }));
+  const open = (text: string) => activate(region.getByText(text, { exact: true }));
   async function login(token: string) {
     await open('Participate');
     await region.getByLabel('Community access token').fill(token);
@@ -16,14 +32,18 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await click('Read discussion');
   await click('Upvote');
   await expect(region.getByText('Remove upvote')).toBeVisible();
+  await expect(region.getByRole('button', { name: 'Remove upvote' })).toBeFocused();
   await open('Suggest a link');
   await region.getByLabel('Article URL').fill('https://example.org/football-australia/squad');
   await click('Submit link');
   await expect(region.getByText('Read existing story')).toBeVisible();
-  await region.getByLabel('Your comment').fill('Check the venue');
+  await reach(page, region.getByLabel('Your comment'));
+  await page.keyboard.type('Check the venue');
   await click('Post comment');
   await open('Report comment');
-  await region.locator('textarea[name="detail"]:visible').fill('Private context');
+  await accessible(page);
+  await reach(page, region.locator('textarea[name="detail"]:visible'));
+  await page.keyboard.type('Private context');
   await click('Send private report');
   await expect(region.getByText('Report received.')).toBeVisible();
   await click('Sign out');
@@ -31,11 +51,7 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await open('Moderator workspace');
   await click('Load reports');
   await expect(region.getByLabel('Decision reason')).toBeVisible();
-  const scan = await new AxeBuilder({ page })
-    .include('.community')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .analyze();
-  expect(scan.violations.map((v) => v.id)).toEqual([]);
+  await accessible(page);
   await region.getByLabel('Decision reason').fill('Private moderator reason');
   await click('Record action');
   await expect(region.getByText('Action recorded.')).toBeVisible();

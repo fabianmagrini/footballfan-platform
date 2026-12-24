@@ -9,6 +9,7 @@ export interface Revision {
 }
 export abstract class StoryRepository {
   readerVersion?(): Promise<string>;
+  canonicalId?(key: string): Promise<string | undefined>;
   probe?(): Promise<void>;
   abstract current(key?: string): Promise<readonly Revision[]>;
 }

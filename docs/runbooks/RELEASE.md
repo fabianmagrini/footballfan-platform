@@ -49,9 +49,7 @@ Run pnpm ops:metrics once per minute with OPS_DATABASE_URL under a dedicated rea
 
 ## H11c • Load
 
-After pnpm build, run pnpm test:load with local Docker. The script starts its own PostgreSQL 17 container on a random loopback port, migrates it and polls 200 synthetic sources with 50 observations each. Four consumers dispatch 10,000 events to private review while eight concurrent readers perform 1,000 feed and 1,000 story GETs against an ephemeral Nest listener. The test checks response contents, empty backlog, zero dead letters and a nearest-rank p95 below 400 ms on each route. All observations must reach review within 900 seconds.
-
-This compresses twice the daily planning volume into a burst with one request per assumed daily reader. A single published fixture makes private data leaks detectable. It does not model a large public catalogue, a full day of sessions, publisher latency, TLS, edge caching or real devices. Repeat in isolated staging with representative data, traffic and page measurements before approval. Record p75 LCP ≤2.5 s and INP ≤200 ms separately.
+See [reader performance](PERFORMANCE.md) for the mixed catalogue, browser profiles and regression gates. Build the isolated image using `pnpm security:compose` and the database build step in CI before the load drill.
 
 ## H11d • Recovery
 

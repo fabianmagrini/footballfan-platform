@@ -193,9 +193,15 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-07d Supply Grafana dashboards and verify 16 queries, eight rules and four local notifications in the [observability drill](runbooks/OBSERVABILITY.md).
 - [ ] Before launch verify hosted retention, access controls, sampling, escalation and live acknowledgements.
 
+### RC-08 • Performance
+
+- [x] RC-08a Measure cold feed and story Web Vitals under desktop and mobile profiles.
+- [x] RC-08b Exercise a mixed public catalogue under concurrent delivery.
+- [x] RC-08c Enforce [regression budgets](runbooks/PERFORMANCE.md) and retain CI evidence.
+- [ ] Verify the hosted Docker run and compare representative devices, network profiles and sustained traffic in isolated staging before launch.
+
 ### Remaining release increments
 
-- [ ] RC-08 Performance. Gate Web Vitals and representative load tests against budgets and track regressions.
 - [ ] RC-09 Acceptance. Close outstanding P0 scenarios and cross-browser accessibility gaps with evidence.
 - [ ] RC-10 AI governance. Run independent evidence-quality assessments and adversarial regression suites.
 - [ ] RC-11 Operational readiness. Rehearse incidents and record retention, source rights, moderation and editorial sign-offs.

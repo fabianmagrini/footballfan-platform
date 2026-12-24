@@ -96,6 +96,8 @@ Run `pnpm test:ai` after building. See [proposal architecture](docs/adr/0008-ai-
 
 ## Release operations
 
+See the [performance runbook](docs/runbooks/PERFORMANCE.md) for Web Vitals, mixed catalogue load testing and regression budgets.
+
 See the [observability runbook](docs/runbooks/OBSERVABILITY.md) for structured logs, OTLP configuration, Grafana dashboards and the local alert drill.
 
 Run `pnpm test:security` for offline policies and `pnpm security:upstream` for live upstream checks. See [release security](docs/runbooks/SECURITY.md) for signed inventory verification.

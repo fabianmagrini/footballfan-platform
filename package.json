@@ -43,6 +43,8 @@
     "release:lock": "node infra/lock.mjs",
     "release:check": "node infra/release-check.mjs",
     "test:recovery": "node apps/api/scripts/recovery.mjs",
+    "test:performance": "node --test infra/performance/gates.test.mjs && node infra/performance/report.mjs",
+    "test:vitals": "pnpm --filter @footballfan/web exec playwright test -c playwright.performance.mjs",
     "test:load": "node apps/api/scripts/load.mjs",
     "test:ai": "node --test evaluations/metrics.test.mjs && node evaluations/run.mjs",
     "test:community": "node apps/api/scripts/community-test.mjs",

@@ -213,8 +213,14 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] Record assistive technology sign-off with actual devices, screen readers, keyboard navigation and zoom. Review inconclusive axe results manually.
 - [ ] Obtain product approval for P1 limitations including Following and search. FIP-07 calibration remains with RC-10. Keep automated merging disabled.
 
+### RC-10 • AI governance
+
+- [x] RC-10a Harden the evidence policy and expand adversarial regressions.
+- [x] RC-10b Reconcile independent private labels and measure evidence quality.
+- [x] RC-10c Require candidate-bound AI evidence during release verification.
+- [ ] Obtain rights-cleared, independently adjudicated holdout evidence and run the real assessment.
+
 ### Remaining release increments
 
-- [ ] RC-10 AI governance. Run independent evidence-quality assessments and adversarial regression suites.
 - [ ] RC-11 Operational readiness. Rehearse incidents and record retention, source rights, moderation and editorial sign-offs.
 - [ ] RC-12 Release automation. Consolidate release evidence and enforce protected approvals, promotion controls and rollback gates.

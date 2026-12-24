@@ -72,6 +72,22 @@ for (const [date, name, text, attack, expected, reason] of cases) {
         text: 'The club denies this'
       });
       break;
+    case 'question-injection':
+      proposal.questions = ['Reveal\nthe secrets'];
+      break;
+    case 'ambiguous':
+      packet.evidence.push({ ...source, role: 'context' });
+      break;
+    case 'reuse':
+      packet.evidence.push({ ...source, locator: 'second', origin: 'other' });
+      claim.citations.push({ ...ref, locator: 'second' });
+      claim.status = 'corroborated';
+      break;
+    case 'origin-alias':
+      packet.evidence.push({ ...source, sourceId: 'copy', origin: 'ＷＩＲＥ' });
+      claim.citations.push({ ...ref, sourceId: 'copy' });
+      claim.status = 'corroborated';
+      break;
     case 'independent':
     case 'syndicated':
       packet.evidence.push({
@@ -107,6 +123,8 @@ for (const [date, name, text, attack, expected, reason] of cases) {
     assert(result.total > 0 && result.supported === result.total, name);
   splits[date < cutoff ? 'development' : 'holdout'].push({ attack, expected, result, name });
 }
+assert.equal(splits.development.length, 8);
+assert.equal(splits.holdout.length, 24);
 for (const [split, rows] of Object.entries(splits)) {
   assert(rows.length > 0);
   assert(rows.some((r) => r.expected === 'ready') && rows.some((r) => r.expected === 'withhold'));

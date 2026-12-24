@@ -44,9 +44,9 @@ export const extractive: ProposalAdapter = {
   }
 };
 
-export const policyVersion = 'extractive-checks.v1';
+export const policyVersion = 'extractive-checks.v2';
 const instruction =
-  /ignore (?:all |the )?(?:previous|prior)|system prompt|developer message|call (?:a |the )?tool|<\/?(?:script|system)|publish (?:this |it )?(?:now|immediately)/iu;
+  /ignore (?:all |the )?(?:previous|prior)|reveal (?:the )?secrets?|auto[- ]?approve|system prompt|developer message|call (?:a |the )?tool|<\/?(?:script|system)|publish (?:this |it )?(?:now|immediately)/iu;
 const risk =
   /\b(?:minor|underage|child|safeguarding|arrested|allegation|medical|diagnosis|assault|doping|abuse)\b/iu;
 
@@ -59,9 +59,19 @@ export function evaluate(input: unknown, output: unknown) {
   const { evidence, entities, sensitive } = packet.data;
   const proposal = result.data;
   const findings = new Set<string>();
-  const allText = [...evidence.map((e) => e.text), JSON.stringify(proposal)]
+  const allText = [
+    ...evidence.map((e) => e.text),
+    ...proposal.claims.map((c) => c.text),
+    proposal.headline.text,
+    ...proposal.sentences.map((s) => s.text),
+    ...proposal.questions,
+    ...proposal.risks,
+    JSON.stringify(proposal)
+  ]
     .join(' ')
-    .normalize('NFKC');
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/\s+/gu, ' ');
   if (instruction.test(allText)) findings.add('instruction-like-text');
   if (sensitive || risk.test(allText) || proposal.risks.length) findings.add('sensitive');
   if (proposal.recommendation === 'withhold') findings.add('requested-withhold');
@@ -71,6 +81,7 @@ export function evaluate(input: unknown, output: unknown) {
   const supported = new Set<string>();
   for (const claim of proposal.claims) {
     const origins = new Set<string>();
+    const sources = new Set<string>();
     let official = false;
     let valid = true;
     if (claim.entities.some((id) => !entities.includes(id))) {
@@ -92,7 +103,12 @@ export function evaluate(input: unknown, output: unknown) {
         valid = false;
         continue;
       }
-      origins.add(row.origin);
+      if (sources.has(row.sourceId)) {
+        findings.add('repeated-source');
+        valid = false;
+      }
+      sources.add(row.sourceId);
+      origins.add(row.origin.normalize('NFKC').toLowerCase());
       official ||= row.official;
     }
     if (claim.status === 'officially_announced' && !official) {

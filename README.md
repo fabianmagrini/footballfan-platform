@@ -92,7 +92,7 @@ For a self-contained test with generated identities, set TEST_DATABASE_URL to a 
 
 Apply migration 005 after building. Generation defaults off and requires AI_PROPOSALS_ENABLED=true plus explicit source rights. In the editorial workspace, select a pending story and open AI proposal review. The local adapter extracts permitted headline text for private evaluation. Feedback and publication use separate actions. No external model credentials are needed.
 
-Run `pnpm test:ai` after building. See [proposal architecture](docs/adr/0008-ai-proposals.md) and the [evaluation guide](evaluations/README.md) for constraints and release criteria.
+Run `pnpm test:ai` after building. Release verification also requires a private, candidate-bound assessment using `pnpm ai:audit /absolute/private/ai-audit.json`. See [proposal architecture](docs/adr/0008-ai-proposals.md) and the [evaluation guide](evaluations/README.md) for constraints and release criteria.
 
 ## Release operations
 

@@ -1,4 +1,4 @@
-import { dirname } from 'node:path';
+import { join, dirname } from 'node:path';
 import { verifyEvidence } from './security/inventory.mjs';
 import { readFileSync } from 'node:fs';
 import { cleanCommit } from './candidate.mjs';
@@ -12,6 +12,15 @@ try {
   console.error('Clean checkout, release evidence or commit unavailable');
 }
 const missing = blockers(record, commit);
+if (!missing.includes('aiEvaluation')) {
+  try {
+    const { validAudit } = await import('../evaluations/audit.mjs');
+    if (!validAudit(record, join(dirname(process.argv[2]), 'ai-audit.json')))
+      missing.push('aiEvaluation');
+  } catch {
+    missing.push('aiEvaluation');
+  }
+}
 if (missing.length === 0) {
   try {
     verifyEvidence(dirname(process.argv[2]), record);

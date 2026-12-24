@@ -120,3 +120,29 @@ export const holdoutSchema = z
   })
   .strict()
   .refine((s) => Date.parse(s.developmentThrough) < Date.parse(s.holdoutFrom));
+
+const opaque = z.string().regex(/^[a-zA-Z0-9_-]{1,96}$/);
+const label = z.strictObject({
+  id: opaque,
+  covered: z.boolean(),
+  supported: z.boolean(),
+  critical: z.boolean()
+});
+const reviewer = z.strictObject({
+  reviewer: opaque,
+  claims: z.array(label).min(1).refine(uniqueLabels)
+});
+export const auditSchema = z.strictObject({
+  schema: z.literal('ai-audit.v1'),
+  commit: z.string().regex(/^[0-9a-f]{40}$/),
+  digest: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+  reviewedAt: z.string().datetime(),
+  rightsCleared: z.boolean(),
+  adjudicator: opaque,
+  reviews: z.tuple([reviewer, reviewer]),
+  developmentIds: z.array(opaque).min(1),
+  observations: z
+    .array(z.strictObject({ id: opaque, observedAt: z.string().datetime() }))
+    .refine(uniqueLabels),
+  labels: holdoutSchema
+});

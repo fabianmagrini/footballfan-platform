@@ -1,3 +1,4 @@
+import { postgres, vector } from './security/upstream.mjs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -39,8 +40,8 @@ try {
   docker('exec', id, 'sh', '-ec', '! command -v gosu && ! command -v gcc && ! command -v make');
   const sql = (query) =>
     docker('exec', id, 'psql', '-v', 'ON_ERROR_STOP=1', '-XqAt', '-U', 'postgres', '-c', query);
-  assert.match(sql('show server_version'), /^17\./);
-  assert.equal(sql("select extversion from pg_extension where extname='vector'"), '1.0.0');
+  assert.equal(sql('show server_version').split(' ')[0], postgres);
+  assert.equal(sql("select extversion from pg_extension where extname='vector'"), vector);
   assert.equal(sql("select '[0,0]'::halfvec <-> '[3,4]'::halfvec"), '5');
   assert.equal(
     sql(`create table samples(id int primary key, embedding vector(2));
@@ -55,7 +56,7 @@ try {
       image,
       arch,
       postgres: sql('show server_version'),
-      vector: '1.0.0',
+      vector,
       health: 'passed'
     })
   );

@@ -173,3 +173,23 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] Switch traffic and reverse it after a failed edge check.
 - [x] RC-05d Prepare guarded RDS point-in-time restore and recovery timing checks. The local 21-table restore passed.
 - [ ] Restore a managed database to a new isolated instance and measure data loss and elapsed recovery.
+
+## Release remediation • Remaining increments
+
+### RC-06 • Security hardening
+
+- [x] RC-06a Schedule dependency updates with explicit coverage checks.
+- [x] RC-06b Monitor upstream PostgreSQL and pgvector advisories and fail closed on unavailable data.
+- [x] RC-06c Pin workflow dependencies and enforce least privilege.
+- [x] RC-06d Generate and verify software bills of materials (SBOMs) for immutable application images.
+
+- [ ] Verify the first hosted [RC-06 run](runbooks/SECURITY.md), confirm Dependabot settings and alert recipients, and archive both signed platform sets before promotion.
+
+### RC-07 through RC-12
+
+- [ ] RC-07 Observability. Correlate structured logs, metrics and traces. Exercise dashboards, redaction and alert routing.
+- [ ] RC-08 Performance. Gate Web Vitals and representative load tests against budgets and track regressions.
+- [ ] RC-09 Acceptance. Close outstanding P0 scenarios and cross-browser accessibility gaps with evidence.
+- [ ] RC-10 AI governance. Run independent evidence-quality assessments and adversarial regression suites.
+- [ ] RC-11 Operational readiness. Rehearse incidents and record retention, source rights, moderation and editorial sign-offs.
+- [ ] RC-12 Release automation. Consolidate release evidence and enforce protected approvals, promotion controls and rollback gates.

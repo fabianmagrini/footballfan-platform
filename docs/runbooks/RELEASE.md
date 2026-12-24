@@ -8,6 +8,8 @@ Use the candidate procedure below for application releases. The single-image sec
 
 Run `bash infra/verify-postgres.sh` before the database drills. It builds without cache, scans and smoke-tests the local image. Check Alpine support and review upstream advisories for source-built components. See [database scan evidence](../adr/0011-postgres-runtime.md). Use the Release candidates workflow for application images. No exceptions were added.
 
+See [release security](SECURITY.md) for dependency updates, upstream review and mandatory signed inventories. Local scans and the public Image security workflow provide diagnostics only.
+
 ## Publishing candidates
 
 After CI passes for the reviewed main commit, manually dispatch **Release candidates**. Each native Linux runner tests and scans its own build before pushing unique GHCR tags. The workflow records the registry digests, generates GitHub provenance for each, rescans by digest, verifies the signer workflow and commit, and replays the synthetic test against pulled artifacts. Download both platform artifacts within seven days. Reject the set if either job fails, including after partial publication. Do not deploy a tag. Package visibility stays at registry defaults. No production environment or credentials are needed.
@@ -33,7 +35,7 @@ pnpm --silent release:scan "$EVIDENCE/lock.json" > "$EVIDENCE/scanned.json"
 
 Repeat for linux/arm64 when deployed. Public scanning uses a pinned scanner container without host credentials. For private images use a trusted runner with read-only registry credentials, native Trivy 0.76.2, default vulnerability policy and FF_NATIVE_TRIVY=1. Keep private references out of public dispatch inputs. Discard incomplete outputs on failure. Investigate blocked roles with the single-image diagnostic command.
 
-Start the private evidence file with scanned.json and add checks as described below. Keep the generated images, platform, commit, digest and scans unchanged. The top-level digest binds the entire set. Deploy by the individual images entries. Recheck all references against the deployment configuration, review scanner coverage and retain the previous lock for rollback. Scans expire after 24 hours and database metadata after 48 hours. Attest imageScan after scanning. See [candidate identity](../adr/0012-release-candidates.md).
+Copy the signed Release candidates scanned.json into a separate evidence.json in the same directory. Add only checks to the copy. Keep the original signed summary and three .cdx.json files unchanged. Keep the generated images, platform, commit, digest and scans unchanged. The top-level digest binds the entire set. Deploy by the individual images entries. Recheck all references against the deployment configuration, review scanner coverage and retain the previous lock for rollback. Scans expire after 24 hours and database metadata after 48 hours. Attest imageScan after scanning. See [candidate identity](../adr/0012-release-candidates.md).
 
 ## H11b • Monitoring
 

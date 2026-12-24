@@ -31,10 +31,12 @@
     "ingest:deliver": "node apps/api/dist/db/dispatch.js",
     "test:community:browser": "node apps/api/scripts/editorial-test.mjs --community",
     "security:compose": "node infra/check-compose.mjs",
+    "security:upstream": "node infra/security/check-upstream.mjs",
     "security:deps": "pnpm audit --audit-level high",
     "security:source": "trivy fs --scanners secret,misconfig --skip-dirs '**/node_modules' --skip-dirs '**/dist' --skip-dirs '**/storybook-static' --exit-code 1 --no-progress .",
     "security:image": "trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress",
     "test:hosting": "node --test infra/hosting/*.test.mjs",
+    "test:security": "node --test infra/security/*.test.mjs",
     "test:release": "node --test infra/release.test.mjs",
     "release:scan": "node infra/scan-cli.mjs",
     "release:lock": "node infra/lock.mjs",
@@ -53,6 +55,7 @@
   "devDependencies": {
     "@eslint/js": "^9.29.0",
     "@types/node": "^22.15.32",
+    "@vitest/coverage-v8": "4.1.12",
     "eslint": "^9.29.0",
     "eslint-config-prettier": "^10.1.5",
     "globals": "^16.2.0",
@@ -61,6 +64,6 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.34.1",
     "vitest": "4.1.12",
-    "@vitest/coverage-v8": "4.1.12"
+    "yaml": "^2.9.1"
   }
 }

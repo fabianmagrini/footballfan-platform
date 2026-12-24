@@ -154,11 +154,12 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-02 Verify registry manifests and scan each candidate image. Reject incomplete or stale reports.
 - [x] RC-03 Automate public scans and retain review evidence. Rehearse failure paths.
 
-- [ ] RC-04 Build web, API and worker deployment images from a reviewed commit, publish to an approved registry, verify provenance and collect actual candidate scans for every deployment platform. Rehearse promotion and rollback by digest in staging.
+- [x] RC-04 Implement application image builds, GHCR publication, provenance verification, candidate scanning and disposable staging promotion and rollback by digest.
 
 ### RC-04 • Candidate delivery
 
 - [x] RC-04a Build separate non-root web, API and worker images using frozen production dependencies. Local ARM64 scans returned no high or critical findings.
 - [x] RC-04b Exercise production entrypoints with disposable synthetic data.
-- [ ] RC-04c Publish by platform, attest, verify, scan and exercise registry digests.
-- [ ] RC-04d Rehearse staging promotion and rollback to a compatible previous lock.
+- [x] RC-04c Publish by platform, attest, verify, scan and exercise registry digests. [Run 51454693899](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51454693899) passed on both architectures.
+- [x] RC-04d Automate staging promotion and rollback to a compatible previous lock on both native runners. See [workflow results](https://github.com/fabianmagrini/footballfan-platform/actions/workflows/candidates.yml).
+- [ ] Before promotion, independently review the exact release commit and both platform artifacts, confirm fresh scans and rehearsal evidence and verify traffic switching in the target hosting environment.

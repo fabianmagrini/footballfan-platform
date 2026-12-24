@@ -1,3 +1,4 @@
+import { stagingPair } from './staging.mjs';
 import { createHash } from 'node:crypto';
 import { scanAll } from './scan.mjs';
 const config = 'sha256:' + 'c'.repeat(64);
@@ -135,4 +136,45 @@ test('approval alone cannot replace current scans', () => {
     );
   }
   assert.deepEqual(blockers({ ...record, scans: {} }, commit, now), ['imageScan']);
+});
+
+test('staging requires different verified sets on the same platform and approved main workflow', () => {
+  const oldCommit = 'd'.repeat(40);
+  const old = candidate(oldCommit, lock.platform, {
+    ...images,
+    web: images.web.replace(hash, 'c'.repeat(64))
+  });
+  const run = {
+    path: '.github/workflows/candidates.yml',
+    event: 'workflow_dispatch',
+    head_branch: 'main',
+    conclusion: 'success',
+    head_sha: oldCommit
+  };
+  const pair = (previous, metadata = run) =>
+    stagingPair(lock, previous, metadata, commit, lock.platform, 'ghcr.io/example');
+  assert.deepEqual(pair(old), [
+    images.api,
+    images.web,
+    images.worker,
+    old.images.api,
+    old.images.web,
+    old.images.worker
+  ]);
+  for (const patch of [
+    { path: 'other' },
+    { head_branch: 'feature' },
+    { conclusion: 'failure' },
+    { head_sha: commit },
+    { event: 'pull_request' }
+  ])
+    assert.throws(() => pair(old, { ...run, ...patch }));
+  for (const invalid of [
+    lock,
+    { ...old, digest: 'bad' },
+    candidate(oldCommit, 'linux/arm64', old.images),
+    candidate(oldCommit, lock.platform, images),
+    candidate(oldCommit, lock.platform, { ...old.images, api: images.worker })
+  ])
+    assert.throws(() => pair(invalid));
 });

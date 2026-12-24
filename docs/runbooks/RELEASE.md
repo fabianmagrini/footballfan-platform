@@ -6,11 +6,17 @@ Use Node 22.22.2+ on the 22 line, pnpm 10.12.1, Docker Compose v2 and Trivy 0.76
 
 Use the candidate procedure below for application releases. The single-image security:image command is diagnostic only. The Image security workflow accepts public digests and rebuilds, scans and tests the database runtime weekly on ARM64 and AMD64. Use a trusted private runner for private images. High and critical findings or scanner failure block promotion. Record the digest, platform, scanner database timestamp and results. Rebuild or replace the affected artifact and rescan. Rotate exposed credentials immediately.
 
-Run `bash infra/verify-postgres.sh` before the database drills. It builds without cache, scans and smoke-tests the local image. Check Alpine support and review upstream advisories for source-built components. See [database scan evidence](../adr/0011-postgres-runtime.md). No application deployment image has been supplied. No exceptions were added.
+Run `bash infra/verify-postgres.sh` before the database drills. It builds without cache, scans and smoke-tests the local image. Check Alpine support and review upstream advisories for source-built components. See [database scan evidence](../adr/0011-postgres-runtime.md). Use the Release candidates workflow for application images. No exceptions were added.
 
 ## Publishing candidates
 
 After CI passes for the reviewed main commit, manually dispatch **Release candidates**. Each native Linux runner tests and scans its own build before pushing unique GHCR tags. The workflow records the registry digests, generates GitHub provenance for each, rescans by digest, verifies the signer workflow and commit, and replays the synthetic test against pulled artifacts. Download both platform artifacts within seven days. Reject the set if either job fails, including after partial publication. Do not deploy a tag. Package visibility stays at registry defaults. No production environment or credentials are needed.
+
+### Disposable staging
+
+Supply a previous successful Release candidates run ID as **baseline**. Select a compatible main build whose artifacts are still available. The first build can omit this input to establish a baseline. Subsequent rehearsals must include it. Each native runner verifies the prior workflow, commit, repositories, lock and attestations and rescans the previous images. The runner pulls both sets by digest and switches baseline → candidate → baseline on one private synthetic database. Only the initial baseline is seeded. Rollback runs without reversing migrations. Require rehearsal.json with all three phases in both artifacts. A missing artifact, failed scan or incompatible schema blocks promotion.
+
+This rehearsal checks application compatibility. Separately verify external routing, traffic switching, TLS, secrets and managed database recovery in the target environment. No workflow routes public traffic.
 
 ## Application candidate procedure
 

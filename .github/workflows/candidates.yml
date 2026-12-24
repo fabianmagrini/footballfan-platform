@@ -1,6 +1,11 @@
 name: Release candidates
 on:
   workflow_dispatch:
+    inputs:
+      baseline:
+        description: Previous successful candidate run ID for isolated promotion and rollback
+        type: string
+        required: false
 permissions: {}
 jobs:
   candidate:
@@ -83,6 +88,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FF_NATIVE_TRIVY: '1'
         run: bash infra/verify-candidate.sh "$RUNNER_TEMP/lock.json"
+      - name: Rehearse staging promotion and rollback
+        if: inputs.baseline != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline }}
+        run: node infra/rehearse.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: candidate-${{ matrix.arch }}-${{ github.run_attempt }}
@@ -90,6 +101,7 @@ jobs:
             ${{ runner.temp }}/lock.json
             ${{ runner.temp }}/scanned.json
             ${{ runner.temp }}/verified-*.json
+            ${{ runner.temp }}/rehearsal.json
           if-no-files-found: error
           retention-days: 7
       - if: always()

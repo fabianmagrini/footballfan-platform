@@ -19,3 +19,9 @@ Build on native Linux runners with pnpm 10.12.1 after frozen installation and co
 ## RC-04b • Synthetic rehearsal
 
 After building the database and application images run `bash infra/test-images.sh`. It creates a disposable internal network, migrates and seeds a fresh synthetic cluster, checks production readiness, SSR, CSS, cache policy, 404s, fixture suppression and the worker ingestion guard. The same script accepts three registry references in API, web, worker order. No application ports are published.
+
+## RC-04c and RC-04d • Provenance and rollback
+
+[The initial publication](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51454693899) verified all six GHCR subjects against the workflow and commit 2bfb132. Both native runners reported zero HIGH or CRITICAL findings for web, API and worker. These timestamped results expire. Review the per-platform scanned.json and verified files before promotion.
+
+Use a dedicated internal Docker network on each hosted runner as disposable staging. The previous lock must describe the same platform and registry, a different successful main revision and a changed image set. Keep the database across switches to test backwards compatibility. Re-run the smoke suite and check that the seeded story survives each phase. The [runbook](../runbooks/RELEASE.md#disposable-staging) distinguishes this test from infrastructure and edge verification.

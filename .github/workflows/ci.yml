@@ -68,7 +68,7 @@ jobs:
       - run: pnpm --filter @footballfan/web exec playwright install --with-deps chromium firefox webkit --only-shell
       - run: pnpm test:vitals
       - run: pnpm test:performance
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: reader-performance
@@ -76,7 +76,7 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
       - run: pnpm test:e2e
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: reader-browser-report

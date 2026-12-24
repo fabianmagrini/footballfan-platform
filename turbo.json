@@ -17,6 +17,9 @@
         "EDITOR_PUBLIC_KEY",
         "DATABASE_URL",
         "API_ORIGIN",
+        "FF_TRACES_URL",
+        "FF_METRICS_URL",
+        "FF_INSTANCE_ID",
         "WEB_ORIGIN",
         "NODE_ENV"
       ]

@@ -1,0 +1,30 @@
+groups:
+  - name: footballfan
+    rules:
+      - alert: SafetyReport
+        expr: ff_safety_reports > 0
+        labels: { team: safety, severity: page }
+      - alert: DeadLetter
+        expr: ff_dead_polls + ff_dead_deliveries > 0
+        labels: { team: operations, severity: page }
+      - alert: DeliveryLate
+        expr: ff_oldest_pending_seconds >= 900
+        labels: { team: operations, severity: page }
+      - alert: OperationsUnavailable
+        expr: ff_operations_up == 0 or absent(ff_operations_up) or time() - ff_operations_sample_seconds > 180
+        for: 1m
+        labels: { team: operations, severity: page }
+      - alert: ModelFailure
+        expr: ff_ai_failures > 0
+        labels: { team: editorial, severity: review }
+      - alert: UnexpectedSpend
+        expr: ff_ai_cost_micros > 0
+        labels: { team: editorial, severity: page }
+      - alert: ReaderLatency
+        expr: histogram_quantile(0.95, sum by (le, service) (rate(ff_http_duration_seconds_bucket{route!~"/api/v1/(health|ready)"}[5m]))) >= 0.4
+        for: 5m
+        labels: { team: operations, severity: page }
+      - alert: ServerErrors
+        expr: sum by (service) (rate(ff_http_duration_seconds_count{status="5xx"}[5m])) / sum by (service) (rate(ff_http_duration_seconds_count[5m])) > 0.005
+        for: 5m
+        labels: { team: operations, severity: page }

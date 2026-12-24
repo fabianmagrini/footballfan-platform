@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@footballfan/observability": "workspace:*",
     "@footballfan/config": "workspace:*",
     "@footballfan/contracts": "workspace:*",
     "@footballfan/domain": "workspace:*",

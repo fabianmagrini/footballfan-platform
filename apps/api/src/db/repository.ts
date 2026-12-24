@@ -1,3 +1,4 @@
+import { readerQuery } from '@footballfan/observability';
 import postgres from 'postgres';
 import { storySchema } from '@footballfan/contracts';
 import type { Revision, StoryRepository } from '../story.repository.js';
@@ -40,7 +41,7 @@ export class PostgresStories implements StoryRepository {
     await this.db.end();
   }
   async current(key?: string): Promise<Revision[]> {
-    return readRevisions(this.db, this.production, key);
+    return readerQuery(() => readRevisions(this.db, this.production, key));
   }
 }
 export async function readRevisions(

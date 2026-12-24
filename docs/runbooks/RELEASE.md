@@ -39,6 +39,8 @@ Copy the signed Release candidates scanned.json into a separate evidence.json in
 
 ## H11b • Monitoring
 
+Use the [observability runbook](OBSERVABILITY.md) for instrumentation, dashboards and routing checks.
+
 Use GET /api/v1/health for liveness and /api/v1/ready for reader readiness. Production requires PostgreSQL. Readiness verifies migration 006 and the reader token and runs the reader query with a two-second response deadline. It excludes optional integrations. Return an instance to traffic only after repeated successes. Investigate consecutive 503s before restarting.
 
 Collect http.request JSON from API stdout. Match the server-generated requestId to X-Request-Id. Aggregate durationMs and status by method and route template. Access records omit IPs, URLs, tokens, payloads and query strings. Do not capture headers or bodies at the proxy. Restrict logs to operators. Measure monthly public availability with external probes and server errors, including timeouts and deploys, excluding client errors. Alert at 99.5% monthly availability risk or sustained public p95 ≥400 ms.

@@ -57,6 +57,8 @@ jobs:
       - run: pnpm test:ai
       - run: pnpm test:release
       - run: pnpm test:hosting
+      - name: Exercise local collectors and alert routing
+        run: bash infra/observability/ci.sh
       - run: pnpm test:security
       - name: Exercise synthetic load and isolated recovery
         run: |

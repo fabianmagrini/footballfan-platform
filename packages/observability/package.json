@@ -1,0 +1,28 @@
+{
+  "name": "@footballfan/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/core": "2.12.2",
+    "@opentelemetry/exporter-metrics-otlp-proto": "0.223.3",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.223.3",
+    "@opentelemetry/resources": "2.12.2",
+    "@opentelemetry/sdk-metrics": "2.12.2",
+    "@opentelemetry/sdk-trace-base": "2.12.2"
+  }
+}

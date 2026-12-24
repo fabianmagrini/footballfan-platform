@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:observability": "bash infra/observability/test.sh",
     "ops:metrics": "node apps/api/dist/db/monitor.js",
     "db:image": "docker compose build postgres",
     "security:db": "trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress footballfan-postgres:17-vector1",

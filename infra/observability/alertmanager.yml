@@ -1,0 +1,25 @@
+route:
+  receiver: operations
+  group_by: [alertname, team, service]
+  group_wait: 5s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['team="safety"']
+      receiver: safety
+      group_wait: 0s
+    - matchers: ['team="editorial"']
+      receiver: editorial
+receivers:
+  - name: operations
+    webhook_configs:
+      - url: http://127.0.0.1:19094/operations
+        send_resolved: true
+  - name: safety
+    webhook_configs:
+      - url: http://127.0.0.1:19094/safety
+        send_resolved: true
+  - name: editorial
+    webhook_configs:
+      - url: http://127.0.0.1:19094/editorial
+        send_resolved: true

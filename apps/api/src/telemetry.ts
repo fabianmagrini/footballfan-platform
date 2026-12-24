@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { requestLog, shutdown } from '@footballfan/observability';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Controller, Get, Header, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { StoryRepository } from './story.repository.js';
@@ -8,41 +8,34 @@ export function observe(
   res: ServerResponse,
   next: () => void
 ) {
-  const start = performance.now();
-  const requestId = randomUUID();
+  const { requestId, finish, run } = requestLog(
+    'api',
+    req.method,
+    req.socket.remoteAddress === '127.0.0.1'
+      ? (req.headers.traceparent as string | undefined)
+      : undefined
+  );
   res.setHeader('X-Request-Id', requestId);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  let logged = false;
   function record() {
-    if (logged) return;
-    logged = true;
     const path = req.route?.path;
-    console.log(
-      JSON.stringify({
-        event: 'http.request',
-        service: 'api',
-        at: new Date().toISOString(),
-        requestId,
-        method: ['GET', 'POST', 'PATCH', 'DELETE', 'PUT', 'HEAD', 'OPTIONS'].includes(
-          req.method ?? ''
-        )
-          ? req.method
-          : 'other',
-        route: typeof path === 'string' && path.startsWith('/api/v1/') ? path : 'unmatched',
-        status: res.writableFinished ? res.statusCode : 499,
-        durationMs: Math.round(performance.now() - start)
-      })
+    finish(
+      typeof path === 'string' && path.startsWith('/api/v1/') ? path : 'unmatched',
+      res.writableFinished ? res.statusCode : 499
     );
   }
   res.once('finish', record);
   res.once('close', record);
-  next();
+  run(next);
 }
 
 @Controller('api/v1')
 export class Readiness {
   constructor(@Inject(StoryRepository) private repository: StoryRepository) {}
+  async onApplicationShutdown() {
+    await shutdown();
+  }
   @Get('ready')
   @Header('Cache-Control', 'no-store')
   async check() {

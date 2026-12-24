@@ -4,7 +4,10 @@ import { notFound } from '@tanstack/react-router';
 export type View = 'top' | 'latest' | 'discussed';
 async function read(path: string, signal: AbortSignal) {
   const origin = import.meta.env.SSR ? (process.env.API_ORIGIN ?? 'http://127.0.0.1:3001') : '';
-  const response = await fetch(origin + '/api/v1/' + path, {
+  const request = import.meta.env.SSR
+    ? (await import('@footballfan/observability')).readerFetch
+    : fetch;
+  const response = await request(origin + '/api/v1/' + path, {
     cache: 'no-store',
     signal: AbortSignal.any([signal, AbortSignal.timeout(5000)])
   });

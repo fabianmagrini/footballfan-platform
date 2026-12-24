@@ -1,0 +1,61 @@
+rule_files: [rules.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: ff_oldest_pending_seconds
+        values: '899 900 901'
+      - series: ff_safety_reports
+        values: '0 1 0'
+      - series: ff_ai_cost_micros
+        values: '0 10 10'
+      - series: ff_operations_up
+        values: '0 0 0 0 0 0'
+    alert_rule_test:
+      - alertname: DeliveryLate
+        eval_time: 0m
+        exp_alerts: []
+      - alertname: DeliveryLate
+        eval_time: 15s
+        exp_alerts:
+          - exp_labels: { team: operations, severity: page }
+      - alertname: SafetyReport
+        eval_time: 15s
+        exp_alerts:
+          - exp_labels: { team: safety, severity: page }
+      - alertname: SafetyReport
+        eval_time: 30s
+        exp_alerts: []
+      - alertname: UnexpectedSpend
+        eval_time: 15s
+        exp_alerts:
+          - exp_labels: { team: editorial, severity: page }
+      - alertname: OperationsUnavailable
+        eval_time: 1m
+        exp_alerts:
+          - exp_labels: { team: operations, severity: page }
+
+  - interval: 15s
+    input_series:
+      - series: 'ff_http_duration_seconds_count{service="api",status="5xx"}'
+        values: '0+1x28'
+      - series: 'ff_http_duration_seconds_count{service="api",status="2xx"}'
+        values: '0+99x28'
+      - series: 'ff_http_duration_seconds_bucket{service="api",le="0.4"}'
+        values: '0+50x28'
+      - series: 'ff_http_duration_seconds_bucket{service="api",le="1"}'
+        values: '0+100x28'
+      - series: 'ff_http_duration_seconds_bucket{service="api",le="+Inf"}'
+        values: '0+100x28'
+    alert_rule_test:
+      - alertname: ServerErrors
+        eval_time: 4m
+        exp_alerts: []
+      - alertname: ServerErrors
+        eval_time: 6m
+        exp_alerts:
+          - exp_labels: { service: api, team: operations, severity: page }
+      - alertname: ReaderLatency
+        eval_time: 6m
+        exp_alerts:
+          - exp_labels: { service: api, team: operations, severity: page }

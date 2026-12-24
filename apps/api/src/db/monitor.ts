@@ -1,5 +1,7 @@
+import { setupTelemetry, shutdown, instruments } from '@footballfan/observability';
 import postgres from 'postgres';
 import { metrics } from './operations.js';
+setupTelemetry('monitor');
 if (!process.env.OPS_DATABASE_URL) throw Error('Set OPS_DATABASE_URL');
 const db = postgres(process.env.OPS_DATABASE_URL, {
   max: 1,
@@ -8,11 +10,19 @@ const db = postgres(process.env.OPS_DATABASE_URL, {
 });
 try {
   const result = await metrics(db);
-  console.log(JSON.stringify(result));
+  instruments?.snapshot(result);
+  console.log(JSON.stringify({ service: 'monitor', ...result }));
   if (result.alerts.length) process.exitCode = 2;
 } catch {
-  console.error(JSON.stringify({ event: 'operations.unavailable' }));
+  instruments?.snapshot();
+  console.error(
+    JSON.stringify({
+      service: 'monitor',
+      event: 'operations.unavailable',
+      at: new Date().toISOString()
+    })
+  );
   process.exitCode = 1;
 } finally {
-  await db.end();
+  await Promise.all([db.end(), shutdown()]);
 }

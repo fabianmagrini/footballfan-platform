@@ -185,9 +185,16 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 
 - [ ] Verify the first hosted [RC-06 run](runbooks/SECURITY.md), confirm Dependabot settings and alert recipients, and archive both signed platform sets before promotion.
 
-### RC-07 through RC-12
+### RC-07 • Observability
 
-- [ ] RC-07 Observability. Correlate structured logs, metrics and traces. Exercise dashboards, redaction and alert routing.
+- [x] RC-07a Correlate structured service logs and redact untrusted values.
+- [x] RC-07b Export bounded request, worker and operational metrics.
+- [x] RC-07c Link web SSR, API and job spans through OpenTelemetry.
+- [x] RC-07d Supply Grafana dashboards and verify 16 queries, eight rules and four local notifications in the [observability drill](runbooks/OBSERVABILITY.md).
+- [ ] Before launch verify hosted retention, access controls, sampling, escalation and live acknowledgements.
+
+### Remaining release increments
+
 - [ ] RC-08 Performance. Gate Web Vitals and representative load tests against budgets and track regressions.
 - [ ] RC-09 Acceptance. Close outstanding P0 scenarios and cross-browser accessibility gaps with evidence.
 - [ ] RC-10 AI governance. Run independent evidence-quality assessments and adversarial regression suites.

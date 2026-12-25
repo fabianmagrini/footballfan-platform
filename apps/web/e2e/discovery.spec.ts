@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test';
+test('search and follow interests across reloads without changing Top', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/search');
+  const box = page.getByRole('searchbox');
+  await box.fill('Sydney');
+  await box.press('Enter');
+  await expect(page.getByRole('article')).toContainText('Matildas');
+  await box.fill('unmatched');
+  await box.press('Enter');
+  await expect(page.getByText(/No stories for/)).toBeVisible();
+  await page.getByRole('link', { name: 'Following' }).click();
+  const team = page.getByLabel('Australia · club');
+  await team.selectOption('all');
+  await expect(page.getByRole('article')).toBeVisible();
+  await page.reload();
+  await expect(team).toHaveValue('all');
+  await page.getByLabel('competition · topic').selectOption('mute');
+  await expect(page.getByRole('article')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole('link', { name: 'Top', exact: true }).click();
+  await expect(page.getByRole('article')).toBeVisible();
+});

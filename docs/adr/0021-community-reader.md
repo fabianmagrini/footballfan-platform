@@ -23,3 +23,13 @@ Discussed weights log unique visible commenters twice as strongly as log votes a
 ## FE-11a • Published search and private follows
 
 Migration 012 adds a PostgreSQL GIN index on current revision text and actor-scoped follows. GET search?q= uses plain terms against headline, category, summary, entities and source publisher, then the existing rights and evidence checks. Do not log query strings. GET me/follows returns preferences. PUT or DELETE me/follows/{id} modifies one authenticated interest. GET me/following returns the private filtered story list. All use no-store. Mute takes precedence across overlapping choices. Major includes officially announced and corroborated stories. pnpm test:community verifies source search, owner isolation, withdrawal and Top independence.
+
+## FE-11b • Following and Search reader journeys
+
+Use /following to filter available interests, adjust frequency and remove interests no longer in the public feed. Guest choices stay in local storage on this browser. Signing in loads a separate account list into memory for the page session. Leaving the page clears that session. Signing out returns to guest choices. A muted topic overrides followed clubs. Top remains global. The current catalogue is derived from the complete Latest response. Replace that catalogue with a paged endpoint before introducing partial feed pages.
+
+Use /search?q=Sydney for shareable searches. Query data participates in reader invalidation. Search and Following inherit noindex. Run pnpm test:e2e for keyboard order, axe, mobile navigation, reload persistence, mute and search. Unit tests verify PKCE configuration, in-memory token storage, simulated JWKS overlap and key retirement. Exercise real provider login in staging with popup support before release.
+
+## Verification scope
+
+Use PostgreSQL 17 with a disposable loopback TEST_DATABASE_URL. Build first. Run pnpm test:db, pnpm test:community, pnpm test:community:browser, pnpm test:editorial, pnpm test:incidents, pnpm test:ingestion and pnpm test:e2e serially. The mobile journey includes reporting, issuing a restriction, appealing and lifting it. The live issuer, rollout privileges and actual data retention require separate operational checks.

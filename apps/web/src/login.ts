@@ -7,6 +7,7 @@ export function manager() {
     authority,
     client_id,
     redirect_uri: location.origin + '/sign-in',
+    popup_redirect_uri: location.origin + '/sign-in',
     response_type: 'code',
     scope: 'openid email',
     extraQueryParams: { audience: 'footballfan-community' },

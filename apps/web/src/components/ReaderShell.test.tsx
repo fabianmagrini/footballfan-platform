@@ -17,6 +17,6 @@ it('provides a focusable skip target and direct links to every working feed', ()
     within(screen.getByRole('navigation'))
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
-  ).toEqual(['/', '/latest', '/discussed']);
+  ).toEqual(['/', '/latest', '/discussed', '/following', '/search']);
   expect(screen.getByRole('contentinfo')).toHaveTextContent('footballfan.com.au');
 });

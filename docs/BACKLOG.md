@@ -211,9 +211,9 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 
 [Acceptance matrix and test instructions](runbooks/ACCEPTANCE.md) · [Merge decision](adr/0017-acceptance.md)
 
-- [ ] Verify migration 007 and restricted database roles in isolated staging. Check old URLs and permissions after withdrawal and restore.
+- [ ] Verify migrations 007–012 and restricted database roles in isolated staging. Check old URLs and permissions after withdrawal and restore.
 - [ ] Record assistive technology sign-off with actual devices, screen readers, keyboard navigation and zoom. Review inconclusive axe results manually.
-- [ ] Obtain product approval for P1 limitations including Following and search. FIP-07 calibration remains with RC-10. Keep automated merging disabled.
+- [ ] Obtain product acceptance for Following and search, including the current catalogue and account scope. FIP-07 calibration remains with RC-10. Keep automated merging disabled.
 
 ### RC-10 • AI governance
 
@@ -242,17 +242,14 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 ## RC-13 through FE-11
 
 - [x] RC-13 Protect main with mandatory up-to-date Actions checks (verify and staging-plan), PRs, conversation resolution and admin enforcement. Sole owner approval on release-approval, main only, no admin bypass.
-
 - [x] RC-14 Integrate Dependabot #1–4, #6–8 and #10–12 together. Regenerate the shared lock with pnpm 10.12.1. Verify frozen installation, audit, security tests and all workspace checks.
 - [x] RC-15 Verify signed AMD64 and ARM64 artifacts and rollback rehearsals in [run 51722837143](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51722837143).
+- [x] Repeat candidate builds after merging [PR 13](https://github.com/fabianmagrini/footballfan-platform/pull/13). Verify image, inventory and rehearsal attestations for both platforms at [1fd9018](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51724558780). Repeat after the community and discovery branch lands.
 - [ ] Record [manual owner dry review](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51723902819).
 
 - [x] H9-01 Interactive sign-in, key rotation and account closure
-
 - [x] H9-02 Boundaries, account notices and appeals
-
 - [x] H9-03 Staff triage and owner notifications
-
 - [x] H9-04 Distributed account limits and discussion ranking
-
 - [x] FE-11a Published search and private follows
+- [x] FE-11b Following and Search reader journeys

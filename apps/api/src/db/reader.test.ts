@@ -83,6 +83,7 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
     const api = new AppController(new PublicStories(new PostgresStories(db)));
     const seeded = { ...fixtureStory, engagement: { upvotes: 0, commentCount: 0 } };
     expect((await api.feed()).stories).toEqual([seeded]);
+    expect((await api.search('squad')).stories).toEqual([seeded]);
     await expect(
       db`insert into revision_sources values(${fixtureStory.id},1,1,'revision-fa-1','context')`
     ).rejects.toThrow('immutable revision links');
@@ -91,6 +92,7 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
     expect(await new PostgresStories(db, true).current()).toEqual([]);
     await db`update sources set allow_summary=false where id='fixture-fa'`;
     expect((await api.feed()).stories).toEqual([]);
+    expect((await api.search('squad')).stories).toEqual([]);
     expect(await storage.readerVersion()).not.toBe(token);
     await db`update sources set allow_summary=true where id='fixture-fa'`;
     await db`update stories set state='WITHDRAWN' where id=${fixtureStory.id}`;
@@ -99,6 +101,7 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
     await new SourceRegistry(db).disable('fixture-fa');
     await seed(db);
     expect((await api.feed()).stories).toEqual([]);
+    expect((await api.search('squad')).stories).toEqual([]);
     await expect(api.timeline(fixtureStory.id)).rejects.toThrow('Story not found');
     await expect(api.story(fixtureStory.slug)).rejects.toThrow('Story not found');
   } finally {

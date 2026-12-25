@@ -1,7 +1,7 @@
-import { verifyDestination } from './traffic.mjs';
+import { checkPlan, verifyDestination } from './aws/traffic.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPlan, switchTraffic, host } from './traffic.mjs';
+import { switchTraffic, host } from './traffic.mjs';
 const record = (name) => ({
   name: host,
   type: 'A',

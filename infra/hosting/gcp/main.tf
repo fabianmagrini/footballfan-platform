@@ -1,0 +1,160 @@
+locals {
+  region   = "australia-southeast1"
+  network  = "projects/${var.project}/global/networks/ff-staging"
+  subnet   = "projects/${var.project}/regions/${local.region}/subnetworks/ff-staging"
+  slots    = toset(["blue", "green"])
+  registry = "${local.region}-docker.pkg.dev/${var.project}/footballfan"
+}
+variable "images" {
+  type = map(object({ web = string, api = string, worker = string }))
+  validation {
+    condition     = toset(keys(var.images)) == local.slots && try(var.images["blue"] != var.images["green"], false) && alltrue(flatten([for slot in values(var.images) : [for role, image in slot : can(regex("^${replace(local.registry, ".", "[.]")}/${role}@sha256:[0-9a-f]{64}$", image))]]))
+    error_message = "Supply two distinct verified Sydney Artifact Registry digest sets."
+  }
+}
+variable "active_slot" {
+  type = string
+  validation {
+    condition     = contains(["blue", "green"], var.active_slot)
+    error_message = "Choose blue or green."
+  }
+}
+variable "db_secret_version" {
+  type = string
+  validation {
+    condition     = can(regex("^[1-9][0-9]*$", var.db_secret_version))
+    error_message = "Pin the restricted database URL secret version."
+  }
+}
+resource "google_sql_database_instance" "staging" {
+  name                = "ff-staging"
+  region              = local.region
+  database_version    = "POSTGRES_17"
+  deletion_protection = true
+  settings {
+    edition                     = "ENTERPRISE"
+    tier                        = "db-custom-2-7680"
+    availability_type           = "REGIONAL"
+    disk_size                   = 20
+    deletion_protection_enabled = true
+    ip_configuration {
+      ipv4_enabled    = false
+      private_network = local.network
+      ssl_mode        = "ENCRYPTED_ONLY"
+    }
+    backup_configuration {
+      enabled                        = true
+      point_in_time_recovery_enabled = true
+      transaction_log_retention_days = 7
+      backup_retention_settings {
+        retained_backups = 14
+        retention_unit   = "COUNT"
+      }
+    }
+  }
+  lifecycle { prevent_destroy = true }
+}
+resource "google_cloud_run_v2_service" "slot" {
+  for_each            = local.slots
+  name                = "ff-${each.key}"
+  location            = local.region
+  ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  deletion_protection = true
+  template {
+    service_account = "ff-app@${var.project}.iam.gserviceaccount.com"
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 3
+    }
+    vpc_access {
+      egress = "ALL_TRAFFIC"
+      network_interfaces {
+        network    = local.network
+        subnetwork = local.subnet
+      }
+    }
+    containers {
+      name       = "web"
+      image      = var.images[each.key].web
+      depends_on = ["api"]
+      ports { container_port = 3000 }
+      env {
+        name  = "FF_STAGING_SLOT"
+        value = each.key
+      }
+      env {
+        name  = "FF_LOCAL_API"
+        value = "true"
+      }
+      env {
+        name  = "API_ORIGIN"
+        value = "http://127.0.0.1:3001"
+      }
+    }
+    containers {
+      name  = "api"
+      image = var.images[each.key].api
+      env {
+        name  = "WEB_ORIGIN"
+        value = "https://staging.footballfan.com.au"
+      }
+      env {
+        name  = "FF_RANKING_MODE"
+        value = "external"
+      }
+      env {
+        name = "DATABASE_URL"
+        value_source {
+          secret_key_ref {
+            secret  = "ff-runtime-db"
+            version = var.db_secret_version
+          }
+        }
+      }
+      startup_probe {
+        period_seconds    = 5
+        failure_threshold = 12
+        timeout_seconds   = 3
+        http_get {
+          port = 3001
+          path = "/api/v1/ready"
+        }
+      }
+    }
+  }
+}
+resource "google_compute_region_network_endpoint_group" "slot" {
+  for_each              = local.slots
+  name                  = "ff-${each.key}"
+  region                = local.region
+  network_endpoint_type = "SERVERLESS"
+  cloud_run { service = google_cloud_run_v2_service.slot[each.key].name }
+}
+resource "google_compute_region_backend_service" "slot" {
+  for_each              = local.slots
+  name                  = "ff-${each.key}"
+  region                = local.region
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  backend { group = google_compute_region_network_endpoint_group.slot[each.key].id }
+}
+resource "google_compute_region_url_map" "staging" {
+  name            = "ff-staging"
+  region          = local.region
+  default_service = google_compute_region_backend_service.slot[var.active_slot].self_link
+  dynamic "host_rule" {
+    for_each = local.slots
+    content {
+      hosts        = ["${host_rule.key}.staging.footballfan.com.au"]
+      path_matcher = host_rule.key
+    }
+  }
+  dynamic "path_matcher" {
+    for_each = local.slots
+    content {
+      name            = path_matcher.key
+      default_service = google_compute_region_backend_service.slot[path_matcher.key].self_link
+    }
+  }
+  lifecycle { prevent_destroy = true }
+}

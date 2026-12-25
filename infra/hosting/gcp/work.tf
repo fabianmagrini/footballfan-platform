@@ -1,0 +1,96 @@
+variable "job_slot" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.job_slot == null ? true : contains(["blue", "green"], var.job_slot)
+    error_message = "Jobs require a reviewed slot."
+  }
+}
+locals {
+  jobs = var.job_slot == null ? {} : {
+    poll     = { role = "worker", script = "dist/ingest.js" }
+    delivery = { role = "api", script = "dist/db/dispatch.js" }
+  }
+}
+resource "google_cloud_run_v2_job" "batch" {
+  for_each = local.jobs
+  location = local.region
+  name     = "ff-${each.key}"
+  template {
+    task_count = 1
+    template {
+      service_account = "ff-${each.key}@${var.project}.iam.gserviceaccount.com"
+      max_retries     = 0
+      timeout         = "240s"
+      vpc_access {
+        egress = "ALL_TRAFFIC"
+        network_interfaces {
+          network    = local.network
+          subnetwork = local.subnet
+        }
+      }
+      containers {
+        image = var.images[var.job_slot][each.value.role]
+        args  = [each.value.script]
+        env {
+          name = "DATABASE_URL"
+          value_source {
+            secret_key_ref {
+              secret  = "ff-${each.key}-db"
+              version = var.db_secret_version
+            }
+          }
+        }
+        env {
+          name  = "INGESTION_ENABLED"
+          value = "false"
+        }
+      }
+    }
+  }
+}
+resource "google_cloud_scheduler_job" "batch" {
+  for_each  = local.jobs
+  name      = "ff-${each.key}"
+  region    = local.region
+  schedule  = "* * * * *"
+  time_zone = "Etc/UTC"
+  paused    = true
+  http_target {
+    http_method = "POST"
+    uri         = "https://run.googleapis.com/v2/projects/${var.project}/locations/${local.region}/jobs/${google_cloud_run_v2_job.batch[each.key].name}:run"
+    oauth_token { service_account_email = "ff-scheduler@${var.project}.iam.gserviceaccount.com" }
+  }
+}
+resource "google_cloud_run_v2_worker_pool" "ranking" {
+  count    = var.job_slot == null ? 0 : 1
+  location = local.region
+  name     = "ff-ranking"
+  scaling {
+    scaling_mode          = "MANUAL"
+    manual_instance_count = 0
+  }
+  template {
+    service_account = "ff-ranking@${var.project}.iam.gserviceaccount.com"
+    vpc_access {
+      egress = "ALL_TRAFFIC"
+      network_interfaces {
+        network    = local.network
+        subnetwork = local.subnet
+      }
+    }
+    containers {
+      image = var.images[var.job_slot].api
+      args  = ["dist/community/rank-worker.js"]
+      env {
+        name = "COMMUNITY_DATABASE_URL"
+        value_source {
+          secret_key_ref {
+            secret  = "ff-ranking-db"
+            version = var.db_secret_version
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { requireSchema } from './migrate.js';
 import { readerQuery } from '@footballfan/observability';
 import postgres from 'postgres';
 import { storySchema } from '@footballfan/contracts';
@@ -32,8 +33,7 @@ export class PostgresStories implements StoryRepository {
     return row.token;
   }
   async probe() {
-    const [row] = await this.db`select version from reader_migrations where version=10 `;
-    if (!row) throw Error('Missing migration');
+    await requireSchema(this.db);
     await this.readerVersion();
     await readRevisions(this.db, this.production, '');
   }

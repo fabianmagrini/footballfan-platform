@@ -24,6 +24,9 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: terraform
-    directory: /infra/hosting/aws
+    directories:
+      - /infra/hosting/aws
+      - /infra/hosting/gcp
+      - /infra/hosting/edge
     schedule:
       interval: weekly

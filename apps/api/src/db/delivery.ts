@@ -1,3 +1,4 @@
+import { operatingProfile } from '@footballfan/contracts/profiles';
 import type postgres from 'postgres';
 
 interface Event {
@@ -38,6 +39,7 @@ async function enqueue(tx: postgres.TransactionSql, event: Event) {
 }
 
 export async function deliver(db: postgres.Sql) {
+  const policy = operatingProfile(process.env.FF_PROFILE);
   return db.begin(async (tx) => {
     const [event] = await tx<Event[]>`select f.*,o.observed_at,i.source_id from feed_outbox f
  join source_revisions o on o.id=f.revision_id join source_items i on i.id=o.item_id
@@ -55,7 +57,7 @@ export async function deliver(db: postgres.Sql) {
       return 'delivered';
     } catch {
       const [row] = await tx`update feed_outbox set failures=failures+1,
- dead_at=case when failures>=4 then now() end,
+ dead_at=case when failures>=${policy.provider === 'local' ? 4 : policy.retries} then now() end,
  due_at=now()+make_interval(secs=>30*power(2,failures)+random()*10)
  where seq=${event.seq} returning dead_at`;
       return row?.dead_at ? 'dead' : 'retry';

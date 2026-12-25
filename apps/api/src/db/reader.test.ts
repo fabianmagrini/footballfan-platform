@@ -18,7 +18,7 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
   await admin`create schema ${admin(schema)}`;
   try {
     await Promise.all([migrate(db), migrate(db)]);
-    expect(await db`select * from reader_migrations`).toHaveLength(12);
+    expect(await db`select * from reader_migrations`).toHaveLength(14);
     await db`insert into stories(id,slug) values('test','test')`;
     await db`insert into story_revisions(story_id,version,material_at,body,support) values('test',1,now(),'{}','[]'),('test',2,now(),'{}','[]')`;
     await db`update stories set current_version=2`;
@@ -64,7 +64,7 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
     db = connect();
     const storage = new PostgresStories(db);
     await storage.probe();
-    for (const version of [10, 11, 12]) {
+    for (const version of [10, 11, 12, 13, 14]) {
       await db`delete from reader_migrations where version=${version}`;
       await expect(storage.probe()).rejects.toThrow('Missing migration');
       await db`insert into reader_migrations(version) values(${version})`;

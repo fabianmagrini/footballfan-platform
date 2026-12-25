@@ -1,3 +1,4 @@
+import { operatingProfile } from '@footballfan/contracts/profiles';
 import { interests, preferences, followsStory, type Preferences } from '@footballfan/contracts';
 import { charge, deliverRanks } from './ranking.js';
 import { Safety, writable } from './safety.js';
@@ -34,7 +35,11 @@ export class Community {
       .db`select story_id as "storyId",voters,computed from discussion_rank where burst order by computed desc limit 100`;
   }
   onModuleInit() {
-    if (process.env.FF_RANKING_MODE === 'external') return;
+    if (
+      operatingProfile(process.env.FF_PROFILE).provider !== 'local' ||
+      process.env.FF_RANKING_MODE === 'external'
+    )
+      return;
     let busy = false;
     this.timer = setInterval(() => {
       if (busy) return;
@@ -82,11 +87,26 @@ export class Community {
       ).length
     )
       throw new ForbiddenException();
+    const policy = operatingProfile(process.env.FF_PROFILE);
+    if (policy.provider === 'local') return;
+    const subject = createHash('sha256').update(actor).digest('hex');
+    await this.db.begin(async (tx) => {
+      const [grant] =
+        await tx`select activated_at from profile_members where profile=${policy.name} and subject_hash=${subject} and revoked_at is null for update`;
+      if (!grant) throw new ForbiddenException();
+      if (grant.activated_at) return;
+      await tx`select pg_advisory_xact_lock(5445221)`;
+      const [row] =
+        await tx`select count(*)::int as seats from profile_members where profile=${policy.name} and activated_at is not null and revoked_at is null`;
+      if (!row || row.seats >= policy.members) throw new ForbiddenException();
+      await tx`update profile_members set activated_at=now() where profile=${policy.name} and subject_hash=${subject}`;
+    });
   }
   async close(actor: string) {
     await this.db.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
       await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
+      await tx`update profile_members set revoked_at=now() where subject_hash=${createHash('sha256').update(actor).digest('hex')} and revoked_at is null`;
       await tx`delete from follows where actor=${actor}`;
       await tx`delete from account_limits where actor=${actor}`;
       await tx`delete from boundaries where viewer=${actor} or subject=${actor}`;

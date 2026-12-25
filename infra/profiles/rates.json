@@ -1,0 +1,25 @@
+{
+  "currency": "AUD",
+  "basis": "illustrative monthly scenario, not a vendor quote",
+  "hours": 730,
+  "dbHour": {
+    "db-f1-micro": 0.022,
+    "db-g1-small": 0.075,
+    "db-custom-2-7680": 0.55
+  },
+  "storageGiB": 0.32,
+  "pairedHour": 0.19,
+  "workerHour": 0.08,
+  "jobMinute": 0.002,
+  "retentionDay": 0.05,
+  "network": {
+    "personal": 2,
+    "beta": 8,
+    "production": 45
+  },
+  "additionalHours": {
+    "personal": 5,
+    "beta": 35,
+    "production": 100
+  }
+}

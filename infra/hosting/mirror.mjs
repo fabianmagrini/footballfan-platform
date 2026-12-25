@@ -17,7 +17,8 @@ export function registryCopies(project, images) {
     })
   );
 }
-export function mirroredSlots(project, records, rehearsal, lookup) {
+export function mirroredSlots(project, records, rehearsal, lookup, profile) {
+  assert(profile === undefined || ['personal', 'beta', 'production'].includes(profile));
   const { blue, green } = records;
   assert.equal(rehearsal.baseline.digest, blue.digest);
   assert.equal(rehearsal.current.digest, green.digest);
@@ -29,7 +30,8 @@ export function mirroredSlots(project, records, rehearsal, lookup) {
     for (const ref of Object.values(images[slot]))
       assert.equal(lookup(ref), ref.split('@')[1], 'Registry digest mismatch');
   }
-  return images;
+  // Keep baseline verification even when only the current candidate is hosted.
+  return profile === 'personal' || profile === 'beta' ? { blue: images.green } : images;
 }
 
 export function manifestDigest(bytes, ref) {

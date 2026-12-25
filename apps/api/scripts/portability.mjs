@@ -28,6 +28,7 @@ function start(app, script, env) {
     stdio: ['ignore', 'ignore', 'inherit']
   });
   children.push(child);
+  return child;
 }
 let active = 'blue',
   fault = false;
@@ -94,9 +95,19 @@ try {
     await eventually(() => probe('https://' + slot + '.' + host, request));
   }
   await db`insert into votes(story_id,user_id) values(${fixtureStory.id},'synthetic')`;
+  const scheduled = start('api', 'dist/community/rank-once.js', {
+    DATABASE_URL: url.href,
+    FF_PROFILE: 'personal'
+  });
+  const [code] = await once(scheduled, 'exit', { signal: AbortSignal.timeout(15000) });
+  assert.equal(code, 0);
+  // Only long-lived services must stay up for the subsequent switch rehearsal.
+  children.splice(children.indexOf(scheduled), 1);
+  assert.equal((await db`select voters from discussion_rank`)[0]?.voters, 1);
+  await db`insert into votes(story_id,user_id) values(${fixtureStory.id},'second')`;
   start('api', 'dist/community/rank-worker.js', { COMMUNITY_DATABASE_URL: url.href });
   await eventually(async () =>
-    assert.equal((await db`select voters from discussion_rank`)[0]?.voters, 1)
+    assert.equal((await db`select voters from discussion_rank`)[0]?.voters, 2)
   );
   await switchTraffic('blue', 'green', adapter);
   await switchTraffic('green', 'blue', adapter);

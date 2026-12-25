@@ -1,3 +1,5 @@
+import { runBatch } from '@footballfan/config';
+import { operatingProfile } from '@footballfan/contracts/profiles';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,6 +29,27 @@ values('test','News','news.example','news','en','test','api','https://news.examp
   const bad = async () => ({ body: 'malformed' });
   assert.equal(await poll(db, bad), 'idle');
   await db`update sources set allow_headline=true`;
+  process.env.FF_PROFILE = 'personal';
+  const policy = operatingProfile('personal');
+  let steps = 0;
+  await runBatch(db, policy, async () => {
+    if (!steps) assert.equal(await runBatch(db, policy, async () => assert.fail()), false);
+    steps++;
+    return true;
+  });
+  assert.equal(steps, 15);
+  await db`insert into poll_usage values((now() at time zone 'UTC')::date,749)`;
+  assert.equal(await poll(db, bad), 'retry');
+  await due();
+  assert.equal(await poll(db, bad), 'idle');
+  assert.equal((await db`select used from poll_usage`)[0].used, 750);
+  await db`delete from poll_usage`;
+  for (let i = 2; i <= 4; i++) {
+    assert.equal(await poll(db, bad), i === 4 ? 'dead' : 'retry');
+    await due();
+  }
+  await db`delete from feed_polls`;
+  delete process.env.FF_PROFILE;
   for (let i = 1; i <= 5; i++) {
     assert.equal(await poll(db, bad), i === 5 ? 'dead' : 'retry');
     assert.equal((await db`select due_at>now() as delayed from feed_polls`)[0].delayed, true);

@@ -5,7 +5,11 @@ export function checkPlan(plan, from, to) {
   const changes = plan.resource_changes.filter((r) => r.change.actions.some((a) => a !== 'no-op'));
   assert.equal(changes.length, 1);
   const [{ address, change }] = changes;
-  assert.equal(address, 'google_compute_region_url_map.staging');
+  assert.ok(
+    ['google_compute_region_url_map.staging', 'google_compute_region_url_map.staging[0]'].includes(
+      address
+    )
+  );
   assert.deepEqual(change.actions, ['update']);
   const { before, after } = change;
   assert.match(before.project, /^ff-staging-[a-z0-9-]{1,18}[a-z0-9]$/);

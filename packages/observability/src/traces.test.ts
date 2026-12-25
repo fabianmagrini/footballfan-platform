@@ -54,3 +54,20 @@ it('separates concurrent SSR requests, propagates only traceparent and omits sec
     await stopTracing();
   }
 });
+
+it('validates the profile ratio and can suppress trace export', async () => {
+  const sink = new InMemorySpanExporter();
+  vi.spyOn(sink, 'shutdown').mockResolvedValue();
+  try {
+    vi.stubEnv('FF_TRACE_RATIO', '2');
+    expect(() => setupTracing('api', sink)).toThrow('Invalid trace ratio');
+    vi.stubEnv('FF_TRACE_RATIO', '0');
+    setupTracing('api', sink);
+    requestLog('api', 'GET').finish('/', 200);
+    await stopTracing();
+    expect(sink.getFinishedSpans()).toHaveLength(0);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  }
+});

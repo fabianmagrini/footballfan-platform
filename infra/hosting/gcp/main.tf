@@ -2,20 +2,20 @@ locals {
   region   = "australia-southeast1"
   network  = "projects/${var.project}/global/networks/ff-staging"
   subnet   = "projects/${var.project}/regions/${local.region}/subnetworks/ff-staging"
-  slots    = toset(["blue", "green"])
+  slots    = local.paired ? toset(["blue", "green"]) : toset(["blue"])
   registry = "${local.region}-docker.pkg.dev/${var.project}/footballfan"
 }
 variable "images" {
   type = map(object({ web = string, api = string, worker = string }))
   validation {
-    condition     = toset(keys(var.images)) == local.slots && try(var.images["blue"] != var.images["green"], false) && alltrue(flatten([for slot in values(var.images) : [for role, image in slot : can(regex("^${replace(local.registry, ".", "[.]")}/${role}@sha256:[0-9a-f]{64}$", image))]]))
-    error_message = "Supply two distinct verified Sydney Artifact Registry digest sets."
+    condition     = toset(keys(var.images)) == local.slots && (!local.paired || try(var.images["blue"] != var.images["green"], false)) && alltrue(flatten([for slot in values(var.images) : [for role, image in slot : can(regex("^${replace(local.registry, ".", "[.]")}/${role}@sha256:[0-9a-f]{64}$", image))]]))
+    error_message = "Supply the expected verified Sydney Artifact Registry digest sets."
   }
 }
 variable "active_slot" {
   type = string
   validation {
-    condition     = contains(["blue", "green"], var.active_slot)
+    condition     = contains(local.slots, var.active_slot)
     error_message = "Choose blue or green."
   }
 }
@@ -33,9 +33,10 @@ resource "google_sql_database_instance" "staging" {
   deletion_protection = true
   settings {
     edition                     = "ENTERPRISE"
-    tier                        = "db-custom-2-7680"
-    availability_type           = "REGIONAL"
-    disk_size                   = 20
+    tier                        = try(local.capacity.tier, "db-custom-2-7680")
+    availability_type           = try(local.capacity.ha, true) ? "REGIONAL" : "ZONAL"
+    disk_size                   = try(local.capacity.storage, 20)
+    disk_autoresize             = var.profile == null ? true : false
     deletion_protection_enabled = true
     database_flags {
       name  = "log_temp_files"
@@ -67,7 +68,7 @@ resource "google_sql_database_instance" "staging" {
       point_in_time_recovery_enabled = true
       transaction_log_retention_days = 7
       backup_retention_settings {
-        retained_backups = 14
+        retained_backups = try(local.capacity.backupDays, 14)
         retention_unit   = "COUNT"
       }
     }
@@ -75,16 +76,18 @@ resource "google_sql_database_instance" "staging" {
   lifecycle { prevent_destroy = true }
 }
 resource "google_cloud_run_v2_service" "slot" {
+  labels              = var.profile == "beta" ? { expires = formatdate("YYYYMMDDhhmm", var.expires_at) } : {}
   for_each            = local.slots
   name                = "ff-${each.key}"
   location            = local.region
   ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
   deletion_protection = true
   template {
-    service_account = "ff-app@${var.project}.iam.gserviceaccount.com"
+    service_account                  = "ff-app@${var.project}.iam.gserviceaccount.com"
+    max_instance_request_concurrency = try(local.capacity.concurrency, null)
     scaling {
-      min_instance_count = 0
-      max_instance_count = 3
+      min_instance_count = try(local.capacity.min, 0)
+      max_instance_count = try(local.capacity.max, 3)
     }
     vpc_access {
       egress = "ALL_TRAFFIC"
@@ -94,8 +97,22 @@ resource "google_cloud_run_v2_service" "slot" {
       }
     }
     containers {
-      name       = "web"
-      image      = var.images[each.key].web
+      dynamic "env" {
+        for_each = local.runtime_env
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+      name  = "web"
+      image = var.images[each.key].web
+      dynamic "resources" {
+        for_each = var.profile == null ? [] : [1]
+        content {
+          limits   = { cpu = tostring(local.capacity.cpu), memory = "${local.capacity.webMiB}Mi" }
+          cpu_idle = true
+        }
+      }
       depends_on = ["api"]
       ports { container_port = 3000 }
       env {
@@ -112,8 +129,22 @@ resource "google_cloud_run_v2_service" "slot" {
       }
     }
     containers {
+      dynamic "env" {
+        for_each = local.runtime_env
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
       name  = "api"
       image = var.images[each.key].api
+      dynamic "resources" {
+        for_each = var.profile == null ? [] : [1]
+        content {
+          limits   = { cpu = tostring(local.capacity.cpu), memory = "${local.capacity.apiMiB}Mi" }
+          cpu_idle = true
+        }
+      }
       env {
         name  = "WEB_ORIGIN"
         value = "https://staging.footballfan.com.au"
@@ -144,14 +175,14 @@ resource "google_cloud_run_v2_service" "slot" {
   }
 }
 resource "google_compute_region_network_endpoint_group" "slot" {
-  for_each              = local.slots
+  for_each              = local.paired ? local.slots : toset([])
   name                  = "ff-${each.key}"
   region                = local.region
   network_endpoint_type = "SERVERLESS"
   cloud_run { service = google_cloud_run_v2_service.slot[each.key].name }
 }
 resource "google_compute_region_backend_service" "slot" {
-  for_each              = local.slots
+  for_each              = local.paired ? local.slots : toset([])
   name                  = "ff-${each.key}"
   region                = local.region
   protocol              = "HTTP"
@@ -159,6 +190,7 @@ resource "google_compute_region_backend_service" "slot" {
   backend { group = google_compute_region_network_endpoint_group.slot[each.key].id }
 }
 resource "google_compute_region_url_map" "staging" {
+  count           = local.paired ? 1 : 0
   name            = "ff-staging"
   region          = local.region
   default_service = google_compute_region_backend_service.slot[var.active_slot].self_link

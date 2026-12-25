@@ -1,3 +1,4 @@
+import { operatingProfile } from '@footballfan/contracts/profiles';
 import { Readiness } from './telemetry.js';
 import { DiscussionController, CommunityController } from './community/controller.js';
 import { Community } from './community/community.js';
@@ -31,7 +32,10 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
         const url = process.env.COMMUNITY_DATABASE_URL ?? process.env.DATABASE_URL;
         return url
           ? new Community(
-              postgres(url, { max: 4, connect_timeout: 5 }),
+              postgres(url, {
+                max: operatingProfile(process.env.FF_PROFILE).pool,
+                connect_timeout: 5
+              }),
               process.env.NODE_ENV === 'production'
             )
           : null;
@@ -44,7 +48,10 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
         const url = process.env.EDITOR_DATABASE_URL ?? process.env.DATABASE_URL;
         return url
           ? new Workflow(
-              postgres(url, { max: 4, connect_timeout: 5 }),
+              postgres(url, {
+                max: operatingProfile(process.env.FF_PROFILE).pool,
+                connect_timeout: 5
+              }),
               process.env.NODE_ENV === 'production'
             )
           : null;

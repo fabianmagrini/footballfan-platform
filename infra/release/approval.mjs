@@ -31,7 +31,12 @@ export function verifyApproval(plan, id, get = api, now = Date.now()) {
   assert.equal(env.name, environment);
   assert(Number.isSafeInteger(env.id));
   const rule = env.protection_rules.find((r) => r.type === 'required_reviewers');
-  assert.equal(rule?.prevent_self_review, true);
+  const solo = rule?.prevent_self_review === false;
+  if (solo) {
+    assert.equal(env.can_admins_bypass, false);
+    assert.equal(rule.reviewers.length, 1);
+    assert.equal(rule.reviewers[0].reviewer.id, 1428227);
+  } else assert.equal(rule?.prevent_self_review, true);
   const history = get('actions/runs/' + id + '/approvals');
   assert.equal(history.length, 1);
   const [review] = history;
@@ -41,7 +46,7 @@ export function verifyApproval(plan, id, get = api, now = Date.now()) {
   assert(
     Number.isSafeInteger(reviewer) &&
       Number.isSafeInteger(run.actor.id) &&
-      reviewer !== run.actor.id
+      (solo ? reviewer === 1428227 && run.actor.id === reviewer : reviewer !== run.actor.id)
   );
   assert.equal(review.user.type, 'User');
   assert(rule.reviewers.some((r) => r.type === 'User' && r.reviewer.id === reviewer));

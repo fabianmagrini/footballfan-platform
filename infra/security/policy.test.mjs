@@ -109,3 +109,15 @@ test('release review is protected and candidate rehearsals are attested', () => 
   assert.match(signed.uses, /^actions\/attest@/);
   assert.equal(signed.if, "inputs.baseline != ''");
 });
+
+test('dry review is isolated from production decisions', () => {
+  const workflow = read('.github/workflows/release-approval.yml');
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.action.options, [
+    'promote',
+    'rollback',
+    'rehearse'
+  ]);
+  assert.match(workflow.jobs.validate.steps[0].run, /== rehearse/);
+  assert.equal(workflow.jobs.review.steps.length, 1);
+  assert.match(workflow.jobs.review.steps[0].run, /^echo /);
+});

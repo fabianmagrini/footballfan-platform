@@ -21,6 +21,10 @@ import {
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   actionInput,
+  boundaryInput,
+  sanctionInput,
+  appealInput,
+  appealResult,
   reportInput,
   commentInput,
   editInput,
@@ -44,6 +48,45 @@ export class CommunityController {
   private get store() {
     if (!this.service) throw new ServiceUnavailableException();
     return this.service;
+  }
+  @Put('comments/:id/preference')
+  boundary(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    return this.store.safety.boundary(
+      req.actor,
+      parse(decisionKey, id),
+      parse(boundaryInput, body).mode
+    );
+  }
+  @Get('notices')
+  @Header('Cache-Control', 'private, no-store')
+  notices(@Req() req: Member) {
+    return this.store.safety.list(req.actor);
+  }
+  @Get('admin/appeals')
+  @Header('Cache-Control', 'private, no-store')
+  appeals(@Req() req: Member) {
+    if (!req.moderator) throw new ForbiddenException();
+    return this.store.safety.list(req.actor, true);
+  }
+  @Post('admin/reports/:id/sanction')
+  sanction(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    if (!req.moderator) throw new ForbiddenException();
+    const { hours, reason } = parse(sanctionInput, body);
+    return this.store.safety.sanction(req.actor, parse(decisionKey, id), hours, reason);
+  }
+  @Post('notices/:id/appeal')
+  appeal(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    return this.store.safety.appeal(
+      req.actor,
+      parse(decisionKey, id),
+      parse(appealInput, body).detail
+    );
+  }
+  @Post('admin/appeals/:id')
+  resolve(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    if (!req.moderator) throw new ForbiddenException();
+    const { lift, reason } = parse(appealResult, body);
+    return this.store.safety.resolve(req.actor, parse(decisionKey, id), lift, reason);
   }
   @Delete('account')
   close(@Req() req: Member, @Headers('x-confirm-closure') confirm: string) {

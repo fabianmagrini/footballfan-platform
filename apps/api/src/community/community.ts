@@ -1,3 +1,4 @@
+import { Safety, writable } from './safety.js';
 import { Moderation } from './moderation.js';
 import type postgres from 'postgres';
 import { createHash, randomUUID } from 'node:crypto';
@@ -13,11 +14,13 @@ import { readRevisions } from '../db/repository.js';
 import { PublicStories } from '../public-stories.js';
 
 export class Community {
+  readonly safety: Safety;
   readonly moderation: Moderation;
   constructor(
     private db: postgres.Sql,
     private production: boolean
   ) {
+    this.safety = new Safety(db);
     this.moderation = new Moderation(db);
   }
   async requireOpen(actor: string) {
@@ -33,6 +36,7 @@ export class Community {
     await this.db.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
       await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
+      await tx`delete from boundaries where viewer=${actor} or subject=${actor}`;
       await tx`delete from votes where user_id=${actor}`;
       await tx`delete from submission_keys where actor=${actor}`;
       await tx`delete from suggestions where owner_id=${actor}`;
@@ -70,6 +74,7 @@ export class Community {
       .update(JSON.stringify([url, context]))
       .digest('hex');
     const id = await this.db.begin(async (tx) => {
+      await writable(tx, actor);
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor + key},0))`;
       const [prior] = await tx<
         { suggestion: string; fingerprint: string }[]
@@ -117,6 +122,7 @@ export class Community {
   async vote(actor: string, id: string, on?: boolean) {
     return this.db.begin(async (tx) => {
       await this.thread(tx, id);
+      if (on) await writable(tx, actor);
       if (on === true)
         await tx`insert into votes(story_id,user_id) values(${id},${actor}) on conflict do nothing`;
       if (on === false) await tx`delete from votes where story_id=${id} and user_id=${actor}`;
@@ -127,11 +133,12 @@ export class Community {
   }
   async post(actor: string, id: string, body: string, parent?: string) {
     return this.db.begin(async (tx) => {
+      await writable(tx, actor);
       await this.thread(tx, id, true);
       if (
         parent &&
         !(
-          await tx`select id from comments where story_id=${id} and id=${parent} and not hidden for share`
+          await tx`select id from comments where story_id=${id} and id=${parent} and not hidden and not exists(select from boundaries where mode='block' and ((viewer=${actor} and subject=comments.user_id) or (viewer=comments.user_id and subject=${actor}))) for share`
         ).length
       )
         throw new NotFoundException();
@@ -142,6 +149,7 @@ export class Community {
   }
   async edit(actor: string, id: string, version: number, body: string) {
     return this.db.begin(async (tx) => {
+      await writable(tx, actor);
       const [comment] = await tx<
         { story_id: string }[]
       >`select story_id from comments where user_id=${actor} and id=${id} and not hidden`;
@@ -158,7 +166,8 @@ export class Community {
       const locked = await this.thread(tx, id);
       const rows = await tx<
         { id: string }[]
-      >`select id,parent_id as "parentId",version,case when hidden then null else body end body,
+      >`select id,parent_id as "parentId",version,(select mode from boundaries where viewer=${actor ?? ''} and subject=comments.user_id) preference,
+ case when hidden or exists(select from boundaries where (viewer=${actor ?? ''} and subject=comments.user_id) or (mode='block' and viewer=comments.user_id and subject=${actor ?? ''})) then null else body end body,
  (not hidden and user_id=${actor ?? ''}) mine,created_at as "createdAt"
  from comments where story_id=${id}
  ${cursor ? tx`and (created_at,id)<(select created_at,id from comments where story_id=${id} and id=${cursor})` : tx``}

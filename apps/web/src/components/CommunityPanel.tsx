@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  safetyList,
   discussionPage,
   moderationQueue,
   voteResult,
@@ -60,6 +61,8 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
   const client = useQueryClient();
   const [page, setPage] = useState<Page>();
   const [reportPage, setReportPage] = useState(0);
+  const [notices, setNotices] = useState<ReturnType<typeof safetyList.parse>>([]);
+  const [appeals, setAppeals] = useState<ReturnType<typeof safetyList.parse>>([]);
   const [queue, setQueue] = useState<Queue>();
   const [voted, setVoted] = useState(false);
   const previous = useRef<HTMLElement | null>(null);
@@ -202,7 +205,28 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
           {item.mine ? 'You' : 'Fan'} · {new Date(item.createdAt).toLocaleString()}
         </small>
         {item.parentId && <p>In reply to {parent?.body?.slice(0, 90) ?? 'an earlier comment'}</p>}
-        <p>{item.body ?? 'Hidden by moderation'}</p>
+        <p>{item.body ?? (token ? 'Comment unavailable' : 'Hidden by moderation')}</p>
+        {token &&
+          !item.mine &&
+          (item.preference || item.body) &&
+          (item.preference ? ['clear'] : ['mute', 'block']).map((mode) => (
+            <Button
+              key={mode}
+              variant="outline"
+              onClick={() =>
+                void run(async () => {
+                  await api('comments/' + item.id + '/preference', 'PUT', { mode });
+                  await refresh();
+                })
+              }
+            >
+              {mode === 'clear'
+                ? 'Undo ' + item.preference
+                : mode === 'mute'
+                  ? 'Mute author'
+                  : 'Block author'}
+            </Button>
+          ))}
         {token && item.body && (
           <>
             {!page?.locked && (
@@ -311,6 +335,50 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         </div>
         {token && (
           <>
+            <details>
+              <summary>Account notices</summary>
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    const list = safetyList.parse(await api('notices'));
+                    setNotices(list);
+                    return list.length ? '' : 'No account notices.';
+                  })
+                }
+              >
+                Check notices
+              </Button>
+              {notices.map((n) => (
+                <article key={n.id}>
+                  <p>
+                    {n.until ? 'Restricted until ' + new Date(n.until).toLocaleString() : 'Warning'}{' '}
+                    · {n.reason}
+                  </p>
+                  {n.detail ? (
+                    <p>
+                      {n.decision
+                        ? (n.lift ? 'Lifted · ' : 'Upheld · ') + n.decision
+                        : 'Appeal pending'}
+                    </p>
+                  ) : (
+                    form(
+                      'Appeal',
+                      async (data) => {
+                        await api('notices/' + n.id + '/appeal', 'POST', {
+                          detail: data.get('detail')
+                        });
+                        setNotices(safetyList.parse(await api('notices')));
+                        return 'Appeal received.';
+                      },
+                      <label>
+                        Appeal details
+                        <textarea required name="detail" maxLength={1000} />
+                      </label>
+                    )
+                  )}
+                </article>
+              ))}
+            </details>
             {report()}
             <details>
               <summary>Suggest a link</summary>
@@ -358,6 +426,48 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
           <details>
             <summary>Moderator workspace</summary>
             <Button onClick={() => void run(review)}>Load reports</Button>
+            <Button
+              onClick={() =>
+                void run(async () => {
+                  const list = safetyList.parse(await api('admin/appeals'));
+                  setAppeals(list);
+                  return list.length ? '' : 'No appeals.';
+                })
+              }
+            >
+              Load appeals
+            </Button>
+            {appeals.map((a) => (
+              <article key={a.id}>
+                <p>
+                  {a.reason} · {a.detail}
+                </p>
+                {form(
+                  'Resolve appeal',
+                  async (data) => {
+                    await api('admin/appeals/' + a.id, 'POST', {
+                      lift: data.get('result') === 'Lift',
+                      reason: data.get('reason')
+                    });
+                    setAppeals([]);
+                    return 'Appeal resolved.';
+                  },
+                  <>
+                    <label>
+                      Outcome
+                      <select name="result">
+                        <option>Lift</option>
+                        <option>Uphold</option>
+                      </select>
+                    </label>
+                    <label>
+                      Response
+                      <textarea name="reason" required maxLength={1000} />
+                    </label>
+                  </>
+                )}
+              </article>
+            ))}
             {queue && reportPage > 0 && (
               <Button onClick={() => void run(() => review(reportPage - 1))}>
                 Previous reports
@@ -380,6 +490,31 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                     <p>Reported text · {r.original}</p>
                     <p>Current text · {r.body}</p>
                   </>
+                )}
+                {r.original && !r.resolved && (
+                  <details>
+                    <summary>Account action</summary>
+                    {form(
+                      'Issue notice',
+                      async (data) => {
+                        await api('admin/reports/' + r.id + '/sanction', 'POST', {
+                          hours: Number(data.get('hours')),
+                          reason: data.get('reason')
+                        });
+                        return 'Notice issued.';
+                      },
+                      <>
+                        <label>
+                          Restriction hours (0 for warning)
+                          <input type="number" name="hours" min="0" max="168" required />
+                        </label>
+                        <label>
+                          Reason for member
+                          <textarea name="reason" required maxLength={1000} />
+                        </label>
+                      </>
+                    )}
+                  </details>
                 )}
                 {r.history.map((h, i) => (
                   <p key={i}>

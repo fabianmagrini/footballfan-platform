@@ -216,6 +216,7 @@ export const discussionPage = z.object({
       body: z.string().nullable(),
       version: z.number(),
       mine: z.boolean(),
+      preference: z.enum(['mute', 'block']).nullish(),
       createdAt: z.string()
     })
   )
@@ -252,3 +253,21 @@ export const readerVersionSchema = z.object({ version: z.string().uuid() }).stri
 export * from './operations.js';
 
 export * from './transition.js';
+
+export const boundaryInput = z.object({ mode: z.enum(['mute', 'block', 'clear']) }).strict();
+const explanation = z.string().trim().min(1).max(1000);
+export const sanctionInput = z
+  .object({ hours: z.number().int().min(0).max(168), reason: explanation })
+  .strict();
+export const appealInput = z.object({ detail: explanation }).strict();
+export const appealResult = z.object({ lift: z.boolean(), reason: explanation }).strict();
+export const safetyList = z.array(
+  z.object({
+    id: z.string().uuid(),
+    reason: z.string(),
+    until: z.string().nullable(),
+    detail: z.string().nullable(),
+    lift: z.boolean().nullable(),
+    decision: z.string().nullable()
+  })
+);

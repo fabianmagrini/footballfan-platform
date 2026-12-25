@@ -244,3 +244,5 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] RC-15 Verify fresh hosted artifacts for both architectures and record owner review of a rehearsal-only fingerprint.
 
 - [x] H9-01 Interactive sign-in, key rotation and account closure
+
+- [x] H9-02 Boundaries, account notices and appeals

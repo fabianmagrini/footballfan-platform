@@ -116,6 +116,37 @@ try {
   const queue = async () => (await call('get', 'admin/reports', mod).expect(200)).body;
   const [flag, storyFlag] = await queue();
   assert.equal(flag.reason, 'safety');
+  const prefer = (mode) =>
+    call('put', 'comments/' + id + '/preference', bob)
+      .send({ mode })
+      .expect(200);
+  await prefer('mute');
+  assert.equal((await call('get', story + '/discussion', bob)).body.comments[1].body, null);
+  await prefer('block');
+  await post({ body: 'blocked', parentId: id }, bob).expect(404);
+  await prefer('clear');
+  const issue = (token) =>
+    call('post', 'admin/reports/' + flag.id + '/sanction', token).send({
+      hours: 1,
+      reason: 'Rules'
+    });
+  await issue(bob).expect(403);
+  await issue(mod).expect(201);
+  await issue(mod).expect(409);
+  await post({ body: 'restricted' }).expect(403);
+  await call('put', story + '/vote').expect(403);
+  const notice = (await call('get', 'notices').expect(200)).body[0];
+  assert.equal((await call('get', 'notices', bob)).body.length, 0);
+  const appeal = (who) =>
+    call('post', 'notices/' + notice.id + '/appeal', who).send({ detail: 'Context' });
+  await appeal(bob).expect(409);
+  await appeal(alice).expect(201);
+  await appeal(alice).expect(409);
+  assert.equal((await call('get', 'admin/appeals', mod).expect(200)).body[0].detail, 'Context');
+  await call('post', 'admin/appeals/' + notice.id, mod)
+    .send({ lift: true, reason: 'Reviewed' })
+    .expect(201);
+  await call('put', story + '/vote').expect(200);
   const decide = (r, action, token = mod, k = crypto.randomUUID()) =>
     call('post', 'admin/reports/' + r.id + '/actions', token, k).send({
       action,

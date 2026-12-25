@@ -96,6 +96,8 @@ Run `pnpm test:ai` after building. Release verification also requires a private,
 
 ## Release operations
 
+See [operational readiness](docs/runbooks/OPERATIONS.md) for isolated incident rehearsals, retention schedules, publisher permissions and candidate sign-offs.
+
 Use the [acceptance matrix](docs/runbooks/ACCEPTANCE.md) to run `pnpm test:acceptance` with a disposable database and review the remaining launch gates.
 
 See the [performance runbook](docs/runbooks/PERFORMANCE.md) for Web Vitals, mixed catalogue load testing and regression budgets.

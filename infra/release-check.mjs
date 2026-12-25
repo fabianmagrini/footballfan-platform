@@ -21,6 +21,15 @@ if (!missing.includes('aiEvaluation')) {
     missing.push('aiEvaluation');
   }
 }
+if (process.argv[2]) {
+  try {
+    const { operationalBlockers } = await import('./operations.mjs');
+    for (const name of operationalBlockers(record, dirname(process.argv[2])))
+      if (!missing.includes(name)) missing.push(name);
+  } catch {
+    if (!missing.includes('operations')) missing.push('operations');
+  }
+}
 if (missing.length === 0) {
   try {
     verifyEvidence(dirname(process.argv[2]), record);

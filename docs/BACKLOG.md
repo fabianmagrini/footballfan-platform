@@ -220,7 +220,14 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-10c Require candidate-bound AI evidence during release verification.
 - [ ] Obtain rights-cleared, independently adjudicated holdout evidence and run the real assessment.
 
+### RC-11 • Operational readiness
+
+- [x] RC-11a Rehearse safety, editorial, AI and source incidents in isolation.
+- [x] RC-11b Validate retention schedules and reconcile enabled source permissions.
+- [x] RC-11c Verify staffing, rehearsal records and owner approvals against each release candidate.
+- [x] RC-11d Test the [release command](runbooks/OPERATIONS.md) against missing, altered and mismatched operational evidence.
+- [ ] Conduct staffed staging exercises and obtain authentic owner sign-offs before release.
+
 ### Remaining release increments
 
-- [ ] RC-11 Operational readiness. Rehearse incidents and record retention, source rights, moderation and editorial sign-offs.
 - [ ] RC-12 Release automation. Consolidate release evidence and enforce protected approvals, promotion controls and rollback gates.

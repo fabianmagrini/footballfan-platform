@@ -65,6 +65,8 @@ See the [private staging runbook](STAGING.md) for target deployment, traffic rev
 
 Review the [launch acceptance matrix](ACCEPTANCE.md) and record manual findings and any P1 deferrals alongside CI evidence.
 
+Complete the [operational readiness procedure](OPERATIONS.md) before final verification. Five owner checks require operations.json and source-registry.json in the private evidence directory.
+
 1. Assign named release, security, database, operations, editorial and moderation leads with recorded cover hours, escalation channels and incident authority. Confirm source terms, deletion and retention handling, privacy review, staffing, full P0 acceptance and AI gates. Record any deferred P1 limitations.
 2. Build once from a clean reviewed commit. Record image digests, dependency lockfile and previous working digests. Keep environment credentials separate. Verify TLS, CSP, egress restrictions, backups, MFA, least privilege and no-store policies. Test all kill switches in staging. Automated publication remains disabled.
 3. Run CI and scans, representative staging drills and an alert delivery test. Review migration compatibility with old and new binaries. Restore a copy before rehearsal. Use additive migrations, separate destructive cleanup and require explicit approval for data loss risk.

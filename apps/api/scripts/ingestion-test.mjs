@@ -1,3 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { capture } from './source-snapshot.mjs';
 import { deliver } from '../dist/db/delivery.js';
 import { Workflow } from '../dist/editorial/workflow.js';
 import { PostgresStories } from '../dist/db/repository.js';
@@ -37,6 +44,40 @@ values('test','News','news.example','news','en','test','api','https://news.examp
   await due();
   assert.equal(await poll(db, bad), 'idle');
   await db`update sources set enabled=true,allow_ai=true,allow_summary=true`;
+  const firstSnapshot = await capture(db);
+  assert.deepEqual(firstSnapshot.sources[0].enabledUses, [
+    'links',
+    'fetch',
+    'headline',
+    'summary',
+    'ai'
+  ]);
+  assert(!JSON.stringify(firstSnapshot).includes('/feed'));
+  const dir = mkdtempSync(join(tmpdir(), 'ff-rights-'));
+  try {
+    const path = join(dir, 'source-registry.json');
+    const connection = new URL(url);
+    connection.searchParams.set('search_path', schema);
+    const run = () =>
+      spawnSync(
+        process.execPath,
+        [fileURLToPath(new URL('./export-rights.mjs', import.meta.url)), path],
+        { encoding: 'utf8', env: { ...process.env, OPS_DATABASE_URL: connection.href } }
+      );
+    const result = run();
+    assert.equal(result.status, 0, result.stderr);
+    const bytes = readFileSync(path);
+    assert.deepEqual(JSON.parse(bytes).sources, firstSnapshot.sources);
+    assert.equal(
+      JSON.parse(result.stdout).registrySha256,
+      createHash('sha256').update(bytes).digest('hex')
+    );
+    assert.equal(statSync(path).mode & 0o077, 0);
+    assert.equal(run().status, 1);
+    assert.deepEqual(readFileSync(path), bytes);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
   console.log('Registry, retry, dead letter and policy race passed');
   const feed = async (title = 'Signing reported') => ({
     etag: 'v1',
@@ -209,6 +250,9 @@ values('test','News','news.example','news','en','test','api','https://news.examp
   assert.equal((await db`select * from source_items`).length, 6);
   assert.equal((await db`select * from source_revisions`).length, 8);
   await db`update sources set allow_headline=false`;
+  const revised = (await capture(db)).sources.find((source) => source.id === 'test');
+  assert.notEqual(revised.version, firstSnapshot.sources[0].version);
+  assert(!revised.enabledUses.includes('headline'));
   assert.equal(await deliver(db), 'quarantined');
   assert.deepEqual(await reader.current(), []);
   console.log('Replay, validators, deduplication, review, approval and revocation passed');

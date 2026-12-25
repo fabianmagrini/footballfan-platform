@@ -33,3 +33,7 @@ Run `pnpm test:release` and `pnpm test:security` after building. Offline fixture
 ## RC-13 • Single maintainer
 
 Require pull requests and both up-to-date CI jobs even for administrators. No second code reviewer is required. For the current sole maintainer, only GitHub account 1428227 may dispatch and manually approve its own release. Admin bypass must be disabled. This loses separation of duties. Enable prevent-self-review and add individual reviewers to restore dual control. Never let automation submit a review decision.
+
+## RC-15 • Dry review
+
+After successful candidate CI verify signatures on both rehearsal files for the exact commit. Compute SHA-256 over the concatenated bytes of the AMD64 and then ARM64 rehearsal files. Dispatch Release approval with rehearse and this digest. Review both signed files before approving. Check approval history and the successful run. The title cannot match promote or rollback and no transition or ledger entry is created.

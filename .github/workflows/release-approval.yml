@@ -5,7 +5,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [promote, rollback]
+        options: [promote, rollback, rehearse]
         required: true
       fingerprint:
         description: SHA-256 of the privately reviewed release plan
@@ -28,7 +28,7 @@ jobs:
           ACTION: ${{ inputs.action }}
         run: |
           [[ "$FINGERPRINT" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$ACTION" == promote || "$ACTION" == rollback ]]
+          [[ "$ACTION" == promote || "$ACTION" == rollback || "$ACTION" == rehearse ]]
           test "$GITHUB_RUN_ATTEMPT" = 1
   review:
     needs: validate

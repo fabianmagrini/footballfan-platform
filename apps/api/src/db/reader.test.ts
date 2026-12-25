@@ -18,7 +18,7 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
   await admin`create schema ${admin(schema)}`;
   try {
     await Promise.all([migrate(db), migrate(db)]);
-    expect(await db`select * from reader_migrations`).toHaveLength(10);
+    expect(await db`select * from reader_migrations`).toHaveLength(11);
     await db`insert into stories(id,slug) values('test','test')`;
     await db`insert into story_revisions(story_id,version,material_at,body,support) values('test',1,now(),'{}','[]'),('test',2,now(),'{}','[]')`;
     await db`update stories set current_version=2`;

@@ -67,6 +67,7 @@ export async function readRevisions(
       support: unknown;
       sources: unknown;
       summary_allowed: boolean;
+      score: number;
       upvotes: number;
       comments: number;
     }[]
@@ -74,6 +75,7 @@ export async function readRevisions(
  select s.id,s.slug,s.state,r.version,r.material_at,r.body,r.support,
  jsonb_agg(jsonb_build_object('id',o.id,'publisher',p.publisher,'url',i.canonical_url,'role',l.role) order by l.position) sources,
  bool_and(p.allow_summary) summary_allowed,
+ coalesce((select (2*ln(1+contributors)+ln(1+least(voters,case when burst then 7 else 100 end)))/(1+greatest(0,extract(epoch from now()-latest))/86400) from discussion_rank where story_id=s.id),0)::float8 score,
  (select count(*)::int from votes where story_id=s.id) upvotes,
  (select count(*)::int from comments where story_id=s.id and not hidden) comments
  from stories s join story_revisions r on (s.id,s.current_version)=(r.story_id,r.version)
@@ -109,6 +111,7 @@ export async function readRevisions(
     return [
       {
         story: parsed.data,
+        discussionScore: row.score,
         approvedVersion: row.version,
         review: {
           storyId: row.id,

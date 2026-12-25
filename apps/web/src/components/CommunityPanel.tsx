@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  voteBursts,
   triageList,
   decisionList,
   safetyList,
@@ -63,6 +64,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
   const client = useQueryClient();
   const [page, setPage] = useState<Page>();
   const [reportPage, setReportPage] = useState(0);
+  const [bursts, setBursts] = useState<ReturnType<typeof voteBursts.parse>>([]);
   const [links, setLinks] = useState<ReturnType<typeof triageList.parse>>([]);
   const [updates, setUpdates] = useState<ReturnType<typeof decisionList.parse>>([]);
   const [linkPage, setLinkPage] = useState(0);
@@ -500,6 +502,23 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
           <details>
             <summary>Moderator workspace</summary>
             {inbox(true)}
+            <Button
+              onClick={() =>
+                void run(async () => {
+                  const list = voteBursts.parse(await api('admin/vote-bursts'));
+                  setBursts(list);
+                  return list.length ? '' : 'No voting alerts.';
+                })
+              }
+            >
+              Check voting alerts
+            </Button>
+            {bursts.map((item) => (
+              <p key={item.storyId}>
+                Review {item.storyId} · {item.voters} votes · burst detected, influence capped.
+                Check for legitimate news interest.
+              </p>
+            ))}
             <Button onClick={() => void run(review)}>Load reports</Button>
             <Button
               onClick={() =>

@@ -282,3 +282,7 @@ export const triageList = z.array(
 export const decisionList = z.array(
   submissionDecision.extend({ id: z.string().uuid(), url: z.string(), decided: z.string() })
 );
+
+export const voteBursts = z.array(
+  z.object({ storyId: z.string(), voters: z.number().int(), computed: z.string() })
+);

@@ -10,8 +10,15 @@ export class PublicStories {
     if (!this.repository.readerVersion) throw Error('Reader version unavailable');
     return this.repository.readerVersion();
   }
-  async published(key?: string) {
-    return (await this.repository.current(key)).flatMap(({ story, approvedVersion, review }) => {
+  async published(key?: string, discussed = false) {
+    const revisions = [...(await this.repository.current(key))];
+    if (discussed) {
+      const score = (r: (typeof revisions)[number]) =>
+        r.discussionScore ??
+        2 * Math.log1p(r.story.engagement.commentCount) + Math.log1p(r.story.engagement.upvotes);
+      revisions.sort((a, b) => score(b) - score(a) || a.story.id.localeCompare(b.story.id));
+    }
+    return revisions.flatMap(({ story, approvedVersion, review }) => {
       const parsed = publicStorySchema.safeParse(story);
       return parsed.success && approvedVersion === story.version && hasEvidence(parsed.data, review)
         ? [parsed.data]

@@ -1,3 +1,4 @@
+import { charge, deliverRanks } from '../dist/community/ranking.js';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -212,6 +213,23 @@ try {
   process.env.COMMUNITY_JWKS_URL = 'http://invalid';
   await call('get', story + '/discussion').expect(503);
   delete process.env.COMMUNITY_JWKS_URL;
+  const limits = await Promise.allSettled(
+    Array.from({ length: 33 }, () => charge(db, 'quota', 'post'))
+  );
+  assert.equal(limits.filter((r) => r.status === 'fulfilled').length, 30);
+  await db`update account_limits set started=now()-interval '2 minutes' where actor='quota'`;
+  await charge(db, 'quota', 'post');
+  await db`insert into votes(story_id,user_id) select ${fixtureStory.id},'burst'||i from generate_series(1,8) i`;
+  await Promise.all([deliverRanks(db), deliverRanks(db)]);
+  assert.equal(await deliverRanks(db), 0);
+  await call('get', 'admin/vote-bursts').expect(403);
+  assert.equal((await call('get', 'admin/vote-bursts', mod)).body[0].storyId, fixtureStory.id);
+  const [rank] = await db`select * from discussion_rank where story_id=${fixtureStory.id}`;
+  assert(rank.contributors < 5 && rank.burst);
+  await db`delete from votes where user_id like 'burst%'`;
+  await deliverRanks(db);
+  assert.equal((await call('get', 'admin/vote-bursts', mod)).body.length, 0);
+  await call('get', 'feed?view=discussed').expect(200);
   await db`update stories set state='WITHDRAWN'`;
   await call('put', story + '/vote').expect(404);
   await call('get', story + '/comments').expect(404);

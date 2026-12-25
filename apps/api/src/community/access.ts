@@ -10,6 +10,7 @@ import {
 import { Community } from './community.js';
 import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
 export interface Member {
+  method: string;
   headers: { authorization?: string };
   actor: string;
   moderator: boolean;
@@ -56,6 +57,7 @@ export class MemberAccess implements CanActivate {
     req.actor = JSON.stringify([issuer, p.sub]);
     if (!this.community) throw new ServiceUnavailableException();
     await this.community.requireOpen(req.actor);
+    if (req.method !== 'GET') await this.community.limit(req.actor, context.getHandler().name);
     return true;
   }
 }

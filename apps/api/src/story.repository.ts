@@ -3,6 +3,7 @@ import type { Story } from '@footballfan/contracts';
 import { fixtureStory, fixtureReview } from './fixture.js';
 
 export interface Revision {
+  discussionScore?: number;
   story: Story;
   review: Review;
   approvedVersion: number | null;

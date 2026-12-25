@@ -63,6 +63,12 @@ export class CommunityController {
   notices(@Req() req: Member) {
     return this.store.safety.list(req.actor);
   }
+  @Get('admin/vote-bursts')
+  @Header('Cache-Control', 'private, no-store')
+  bursts(@Req() req: Member) {
+    if (!req.moderator) throw new ForbiddenException();
+    return this.store.bursts();
+  }
   @Get('admin/appeals')
   @Header('Cache-Control', 'private, no-store')
   appeals(@Req() req: Member) {

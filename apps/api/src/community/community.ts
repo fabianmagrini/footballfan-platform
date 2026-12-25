@@ -1,3 +1,4 @@
+import { charge, deliverRanks } from './ranking.js';
 import { Safety, writable } from './safety.js';
 import { Moderation } from './moderation.js';
 import type postgres from 'postgres';
@@ -23,6 +24,26 @@ export class Community {
     this.safety = new Safety(db);
     this.moderation = new Moderation(db);
   }
+  private timer?: NodeJS.Timeout;
+  limit(actor: string, scope: string) {
+    return charge(this.db, actor, scope);
+  }
+  bursts() {
+    return this
+      .db`select story_id as "storyId",voters,computed from discussion_rank where burst order by computed desc limit 100`;
+  }
+  onModuleInit() {
+    let busy = false;
+    this.timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void deliverRanks(this.db)
+        .catch(() => console.error(JSON.stringify({ event: 'discussion.delivery.failed' })))
+        .finally(() => {
+          busy = false;
+        });
+    }, 5000).unref();
+  }
   async requireOpen(actor: string) {
     if (
       (
@@ -36,6 +57,7 @@ export class Community {
     await this.db.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
       await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
+      await tx`delete from account_limits where actor=${actor}`;
       await tx`delete from boundaries where viewer=${actor} or subject=${actor}`;
       await tx`delete from votes where user_id=${actor}`;
       await tx`delete from submission_keys where actor=${actor}`;
@@ -45,6 +67,7 @@ export class Community {
     return { closed: true };
   }
   async onModuleDestroy() {
+    clearInterval(this.timer);
     await this.db.end();
   }
   private async visible(tx: postgres.TransactionSql, id: string) {

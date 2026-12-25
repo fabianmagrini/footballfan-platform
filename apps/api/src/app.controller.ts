@@ -48,13 +48,7 @@ export class AppController {
     await this.stamp(res);
     if (!['top', 'latest', 'discussed'].includes(view))
       throw new NotFoundException('Unknown feed view');
-    const stories = await this.stories.published();
-    if (view === 'discussed')
-      stories.sort(
-        (a, b) =>
-          b.engagement.commentCount - a.engagement.commentCount ||
-          b.engagement.upvotes - a.engagement.upvotes
-      );
+    const stories = await this.stories.published(undefined, view === 'discussed');
     return feedResponseSchema.parse({
       snapshotId: createHash('sha256')
         .update(JSON.stringify([view, stories]))

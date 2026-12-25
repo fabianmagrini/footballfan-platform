@@ -13,3 +13,9 @@ Migration 009 adds member controls by comment ID without public identity disclos
 ## H9-03 • Staff triage and owner notifications
 
 Migration 010 stores a single immutable decision per suggestion. In Moderator workspace load Review suggestions. Pending items exclude the reviewer's submissions and links already attached to published stories. Advance pages even when a filtered page is empty. Only moderator MFA can act. Decisions are serialized and notifications read the same record through owner-only joins. Review feedback is visible to the submitter. Acceptance does not fetch a link or grant rights. Community integration tests race decisions and check private visibility.
+
+## H9-04 • Distributed account limits and discussion ranking
+
+Migration 011 enforces 30 mutations per account per handler per minute across replicas. A PostgreSQL queue coalesces changes by story. API instances claim 50 at a time every five seconds using skip locked. Snapshot, queue acknowledgement and reader invalidation commit together. Grant the API role access to these tables before enabling it. Monitor discussion.delivery.failed, pending rows and oldest queue age.
+
+Discussed weights log unique visible commenters twice as strongly as log votes and decays with days since latest activity. Eight distinct voters in sixty seconds flag a possible burst and cap vote weight at seven while the burst remains in the tally. Check voting alerts in Moderator workspace. These are initial thresholds, not proof of abuse. No account is sanctioned automatically. Test with pnpm test:community and pnpm test:community:browser.

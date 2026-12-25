@@ -98,10 +98,12 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 
 [Community operations and verification](adr/0007-community.md). Remaining work before community launch
 
-- [ ] Connect interactive sign-in, key rotation, account deletion, blocking and muting.
-- [ ] Add staff triage of unmatched suggestions, submission decisions and owner notifications.
-- [ ] Add account warnings, timed restrictions, appeals, retention and staffed safety escalation.
-- [ ] Add distributed account limits, coordinated voting detection, discussion ranking and ranking event delivery.
+- [x] Connect interactive sign-in, key rotation, account deletion, blocking and muting.
+- [ ] Exercise the registered identity provider and key rollover in staging.
+- [x] Add staff triage of unmatched suggestions, submission decisions and owner notifications.
+- [x] Add account warnings, timed restrictions and appeals.
+- [ ] Confirm retention and staffed safety escalation.
+- [x] Add distributed account limits, coordinated voting detection, discussion ranking and ranking event delivery.
 
 ## H10 AI
 
@@ -234,17 +236,21 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-12b Verify signed promotion and rollback rehearsals.
 - [x] RC-12c Bind protected approvals to a specific release plan.
 - [x] RC-12d Exercise end-to-end promotion and rollback gates without deploying.
-- [ ] Configure the protected environment and verify actual candidate evidence and approvals before any live transition.
+- [x] Configure the protected environment for sole owner review.
+- [ ] Verify actual production evidence and approvals before any live transition.
 
 ## RC-13 through FE-11
 
 - [x] RC-13 Protect main with mandatory up-to-date Actions checks (verify and staging-plan), PRs, conversation resolution and admin enforcement. Sole owner approval on release-approval, main only, no admin bypass.
 
 - [x] RC-14 Integrate Dependabot #1–4, #6–8 and #10–12 together. Regenerate the shared lock with pnpm 10.12.1. Verify frozen installation, audit, security tests and all workspace checks.
-- [ ] RC-15 Verify fresh hosted artifacts for both architectures and record owner review of a rehearsal-only fingerprint.
+- [x] RC-15 Verify signed AMD64 and ARM64 artifacts and rollback rehearsals in [run 51722837143](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51722837143).
+- [ ] Record [manual owner dry review](https://github.com/fabianmagrini/footballfan-platform/actions/runs/51723902819).
 
 - [x] H9-01 Interactive sign-in, key rotation and account closure
 
 - [x] H9-02 Boundaries, account notices and appeals
 
 - [x] H9-03 Staff triage and owner notifications
+
+- [x] H9-04 Distributed account limits and discussion ranking

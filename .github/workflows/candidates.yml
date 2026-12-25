@@ -96,6 +96,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASELINE: ${{ inputs.baseline }}
         run: node infra/rehearse.mjs
+      - name: Attest the successful baseline, promotion and rollback rehearsal
+        if: inputs.baseline != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ runner.temp }}/rehearsal.json
+          create-storage-record: false
       - name: Generate per-image CycloneDX inventories
         run: node infra/security/sbom.mjs generate "$RUNNER_TEMP"
       - name: Attest scan results and inventory checksums

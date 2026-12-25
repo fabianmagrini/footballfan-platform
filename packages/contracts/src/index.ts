@@ -250,3 +250,5 @@ export * from './proposals.js';
 export const readerVersionSchema = z.object({ version: z.string().uuid() }).strict();
 
 export * from './operations.js';
+
+export * from './transition.js';

@@ -1,5 +1,7 @@
 # Release operations
 
+Follow the [release authorization procedure](PROMOTION.md) before promotion or rollback.
+
 ## H11a • Security
 
 Use Node 22.22.2+ on the 22 line, pnpm 10.12.1, Docker Compose v2 and Trivy 0.76.2. Use a frozen install. Run pnpm security:deps, pnpm security:source and pnpm security:compose. CI checks the lockfile including dev dependencies and scans the checkout before installation. Docker Compose is checked separately for local-only ports and privileges. Working tree scans do not cover Git history.

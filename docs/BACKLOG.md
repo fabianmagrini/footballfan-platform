@@ -228,6 +228,10 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-11d Test the [release command](runbooks/OPERATIONS.md) against missing, altered and mismatched operational evidence.
 - [ ] Conduct staffed staging exercises and obtain authentic owner sign-offs before release.
 
-### Remaining release increments
+### RC-12 • Release automation
 
-- [ ] RC-12 Release automation. Consolidate release evidence and enforce protected approvals, promotion controls and rollback gates.
+- [x] RC-12a Assemble private release evidence and verify its contents.
+- [x] RC-12b Verify signed promotion and rollback rehearsals.
+- [x] RC-12c Bind protected approvals to a specific release plan.
+- [x] RC-12d Exercise end-to-end promotion and rollback gates without deploying.
+- [ ] Configure the protected environment and verify actual candidate evidence and approvals before any live transition.

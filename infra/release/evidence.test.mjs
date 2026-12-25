@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync, statSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { assemble, save, checksum, validateRelease } from './evidence.mjs';
+import { checks } from '../release.mjs';
+test('assembly preserves signed fields, requires exact checklist and never overwrites', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'ff-evidence-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const put = (name, value) => writeFileSync(join(dir, name), JSON.stringify(value));
+  const entries = Object.fromEntries(checks.map((name) => [name, { passed: true }]));
+  put('scanned.json', { commit: 'test' });
+  put('checks.json', { ...entries, extra: {} });
+  assert.throws(() => assemble(dir));
+  put('checks.json', {});
+  assert.throws(() => assemble(dir));
+  put('checks.json', entries);
+  const record = assemble(dir);
+  assert.deepEqual(record, { commit: 'test', checks: entries });
+  assert((await validateRelease(record, dir, 'test')).includes('operations'));
+  const file = join(dir, 'evidence.json');
+  assert.equal(save(dir, record), checksum(readFileSync(file)));
+  assert.equal(statSync(file).mode & 0o077, 0);
+  assert.throws(() => save(dir, record));
+  put('scanned.json', { checks: entries });
+  assert.throws(() => assemble(dir));
+});

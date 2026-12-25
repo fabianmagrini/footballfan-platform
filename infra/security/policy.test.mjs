@@ -95,3 +95,17 @@ test('coordinate Nest framework and test peer versions', () => {
     '@nestjs/testing'
   ]);
 });
+
+test('release review is protected and candidate rehearsals are attested', () => {
+  const workflow = read('.github/workflows/release-approval.yml');
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  assert.match(workflow.jobs.validate.if, /github\.ref_protected/);
+  assert.equal(workflow.jobs.review.needs, 'validate');
+  assert.equal(workflow.jobs.review.environment, 'release-approval');
+  const steps = Object.values(read('.github/workflows/candidates.yml').jobs).flatMap(
+    (job) => job.steps ?? []
+  );
+  const signed = steps.find((step) => step.with?.['subject-path']?.endsWith('/rehearsal.json'));
+  assert.match(signed.uses, /^actions\/attest@/);
+  assert.equal(signed.if, "inputs.baseline != ''");
+});

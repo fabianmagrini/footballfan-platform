@@ -106,7 +106,7 @@ See the [observability runbook](docs/runbooks/OBSERVABILITY.md) for structured l
 
 Run `pnpm test:security` for offline policies and `pnpm security:upstream` for live upstream checks. See [release security](docs/runbooks/SECURITY.md) for signed inventory verification.
 
-See the [release runbook](docs/runbooks/RELEASE.md) for security scans, readiness probes, telemetry, drills, evidence and rollback. After building the app and verifying the database image, run `pnpm test:load` and `pnpm test:recovery` with local Docker. They create isolated synthetic clusters. Use the [candidate procedure](docs/runbooks/RELEASE.md#application-candidate-procedure) to lock and scan all three application images. Run `pnpm test:release` to verify the evidence checker. Running `pnpm release:check` without a completed private evidence file intentionally fails.
+See the [release runbook](docs/runbooks/RELEASE.md) for security scans, readiness probes, telemetry, drills, evidence and rollback. After building the app and verifying the database image, run `pnpm test:load` and `pnpm test:recovery` with local Docker. They create isolated synthetic clusters. Use the [candidate procedure](docs/runbooks/RELEASE.md#application-candidate-procedure) to lock and scan all three application images. Review the [promotion and rollback gates](docs/runbooks/PROMOTION.md). Run `pnpm test:release` to verify the evidence checker. Running `pnpm release:check` without a completed private evidence file intentionally fails.
 
 ## Cross-client reader updates
 

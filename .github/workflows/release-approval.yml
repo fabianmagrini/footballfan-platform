@@ -1,0 +1,40 @@
+name: Release approval
+run-name: Release ${{ inputs.action }} ${{ inputs.fingerprint }}
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [promote, rollback]
+        required: true
+      fingerprint:
+        description: SHA-256 of the privately reviewed release plan
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: footballfan-release-review
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'fabianmagrini/footballfan-platform' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validate public review identifier
+        env:
+          FINGERPRINT: ${{ inputs.fingerprint }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          [[ "$FINGERPRINT" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$ACTION" == promote || "$ACTION" == rollback ]]
+          test "$GITHUB_RUN_ATTEMPT" = 1
+  review:
+    needs: validate
+    environment: release-approval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Record review only
+        run: echo 'Review completed. No deployment credentials or traffic changes.'

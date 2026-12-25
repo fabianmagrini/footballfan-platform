@@ -81,6 +81,26 @@ try {
   await call('get', 'submissions/' + a.body.id, bob).expect(404);
   await call('get', 'submissions/' + a.body.id).expect(200, a.body);
   console.log('Verified identity, ownership and concurrent submissions passed');
+  const pending = (
+    await call('post', 'submissions').send({ url: 'https://example.org/new' }).expect(202)
+  ).body;
+  await call('get', 'admin/submissions').expect(403);
+  const triage = (await call('get', 'admin/submissions', mod).expect(200)).body;
+  assert.deepEqual(
+    triage.map((x) => x.id),
+    [pending.id]
+  );
+  const decideLink = (id) =>
+    call('post', 'admin/submissions/' + id, mod).send({
+      outcome: 'accepted',
+      reason: 'Review separately'
+    });
+  await decideLink(a.body.id).expect(409);
+  const decisions = await Promise.all([decideLink(pending.id), decideLink(pending.id)]);
+  assert.deepEqual(decisions.map((r) => r.status).sort(), [201, 409]);
+  assert.equal((await call('get', 'notifications')).body[0].reason, 'Review separately');
+  assert.equal((await call('get', 'notifications', bob)).body.length, 0);
+  assert.equal((await call('get', 'submissions/' + pending.id)).body.state, 'accepted');
   const story = 'stories/' + fixtureStory.id;
   await Promise.all(Array.from({ length: 10 }, () => call('put', story + '/vote').expect(200)));
   await call('put', story + '/vote', bob).expect(200);

@@ -20,6 +20,7 @@ import {
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
+  submissionDecision,
   actionInput,
   boundaryInput,
   sanctionInput,
@@ -92,6 +93,27 @@ export class CommunityController {
   close(@Req() req: Member, @Headers('x-confirm-closure') confirm: string) {
     if (confirm !== 'DELETE') throw new BadRequestException();
     return this.store.close(req.actor);
+  }
+  @Get('notifications')
+  @Header('Cache-Control', 'private, no-store')
+  notifications(@Req() req: Member, @Query('page') page: unknown = '0') {
+    return this.store.notifications(req.actor, this.pageNumber(page));
+  }
+  private pageNumber(page: unknown) {
+    if (typeof page !== 'string' || !/^\d{1,6}$/.test(page)) throw new BadRequestException();
+    return Number(page);
+  }
+  @Get('admin/submissions')
+  @Header('Cache-Control', 'private, no-store')
+  triage(@Req() req: Member, @Query('page') page: unknown = '0') {
+    if (!req.moderator) throw new ForbiddenException();
+    return this.store.pending(req.actor, this.pageNumber(page));
+  }
+  @Post('admin/submissions/:id')
+  decideSuggestion(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    if (!req.moderator) throw new ForbiddenException();
+    const { outcome, reason } = parse(submissionDecision, body);
+    return this.store.decideSuggestion(req.actor, parse(decisionKey, id), outcome, reason);
   }
   @Post('submissions')
   @HttpCode(202)

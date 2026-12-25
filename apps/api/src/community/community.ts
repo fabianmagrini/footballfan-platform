@@ -91,25 +91,57 @@ export class Community {
     });
     return this.status(actor, id);
   }
-  async status(actor: string, id: string) {
+  notifications(actor: string, page: number) {
+    return this
+      .db`select id,url,outcome,reason,decided from suggestions join suggestion_decisions using(id) where owner_id=${actor} order by decided desc,id limit 30 offset ${page * 30}`;
+  }
+  async pending(actor: string, page: number) {
+    const rows = await this.db<
+      { id: string; owner_id: string; url: string; context: string }[]
+    >`select id,owner_id,url,context from suggestions s where owner_id<>${actor} and not exists(select from suggestion_decisions d where d.id=s.id) order by created_at,id limit 30 offset ${page * 30}`;
+    const items = [];
+    for (const row of rows) {
+      if ((await this.status(row.owner_id, row.id)).state === 'pending')
+        items.push({ id: row.id, url: row.url, context: row.context });
+    }
+    return items;
+  }
+  async decideSuggestion(actor: string, id: string, outcome: string, reason: string) {
     return this.db.begin(async (tx) => {
       const [row] = await tx<
-        { url: string }[]
-      >`select url from suggestions where id=${id} and owner_id=${actor}`;
+        { owner_id: string }[]
+      >`select owner_id from suggestions where id=${id} and owner_id<>${actor} for update`;
       if (!row) throw new NotFoundException();
-      const matches = await tx<
-        { id: string }[]
-      >`select distinct s.id from source_items i join source_revisions o on i.id=o.item_id join revision_sources l on l.revision_id=o.id join stories s on s.id=l.story_id and s.current_version=l.version where i.canonical_url=${row.url} order by s.id`;
-      for (const match of matches) {
-        try {
-          const story = await this.visible(tx, match.id);
-          return { id, state: 'matched', slug: story.slug };
-        } catch (error) {
-          if (!(error instanceof NotFoundException)) throw error;
-        }
-      }
-      return { id, state: 'pending' };
+      if ((await this.lookup(tx, row.owner_id, id)).state !== 'pending')
+        throw new ConflictException();
+      await tx`insert into suggestion_decisions(id,staff,outcome,reason) values(${id},${actor},${outcome},${reason})`;
+      return { outcome };
     });
+  }
+  async status(actor: string, id: string) {
+    return this.db.begin((tx) => this.lookup(tx, actor, id));
+  }
+  private async lookup(tx: postgres.TransactionSql, actor: string, id: string) {
+    const [row] = await tx<
+      { url: string }[]
+    >`select url from suggestions where id=${id} and owner_id=${actor}`;
+    if (!row) throw new NotFoundException();
+    const [decision] = await tx<
+      { outcome: string; reason: string }[]
+    >`select outcome,reason from suggestion_decisions where id=${id}`;
+    if (decision) return { id, state: decision.outcome, reason: decision.reason };
+    const matches = await tx<
+      { id: string }[]
+    >`select distinct s.id from source_items i join source_revisions o on i.id=o.item_id join revision_sources l on l.revision_id=o.id join stories s on s.id=l.story_id and s.current_version=l.version where i.canonical_url=${row.url} order by s.id`;
+    for (const match of matches) {
+      try {
+        const story = await this.visible(tx, match.id);
+        return { id, state: 'matched', slug: story.slug };
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
+    }
+    return { id, state: 'pending' };
   }
 
   private async thread(tx: postgres.TransactionSql, id: string, write = false) {

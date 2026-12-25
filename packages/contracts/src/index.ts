@@ -242,7 +242,8 @@ export const moderationQueue = z.array(
 export const voteResult = z.object({ voted: z.boolean() });
 export const suggestionResult = z.object({
   id: z.string().uuid(),
-  state: z.enum(['matched', 'pending']),
+  state: z.enum(['matched', 'pending', 'accepted', 'declined']),
+  reason: z.string().optional(),
   slug: z.string().optional()
 });
 
@@ -270,4 +271,14 @@ export const safetyList = z.array(
     lift: z.boolean().nullable(),
     decision: z.string().nullable()
   })
+);
+
+export const submissionDecision = z
+  .object({ outcome: z.enum(['accepted', 'declined']), reason: explanation })
+  .strict();
+export const triageList = z.array(
+  z.object({ id: z.string().uuid(), url: z.string(), context: z.string() })
+);
+export const decisionList = z.array(
+  submissionDecision.extend({ id: z.string().uuid(), url: z.string(), decided: z.string() })
 );

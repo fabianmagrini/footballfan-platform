@@ -1,6 +1,8 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  triageList,
+  decisionList,
   safetyList,
   discussionPage,
   moderationQueue,
@@ -61,6 +63,10 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
   const client = useQueryClient();
   const [page, setPage] = useState<Page>();
   const [reportPage, setReportPage] = useState(0);
+  const [links, setLinks] = useState<ReturnType<typeof triageList.parse>>([]);
+  const [updates, setUpdates] = useState<ReturnType<typeof decisionList.parse>>([]);
+  const [linkPage, setLinkPage] = useState(0);
+  const [updatePage, setUpdatePage] = useState(0);
   const [notices, setNotices] = useState<ReturnType<typeof safetyList.parse>>([]);
   const [appeals, setAppeals] = useState<ReturnType<typeof safetyList.parse>>([]);
   const [queue, setQueue] = useState<Queue>();
@@ -138,6 +144,69 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         {fields}
         <Button type="submit">{label}</Button>
       </form>
+    );
+  }
+  function inbox(staff: boolean) {
+    const pageNumber = staff ? linkPage : updatePage;
+    function load(index: number) {
+      void run(async () => {
+        const rows = await api((staff ? 'admin/submissions' : 'notifications') + '?page=' + index);
+        if (staff) {
+          setLinks(triageList.parse(rows));
+          setLinkPage(index);
+        } else {
+          setUpdates(decisionList.parse(rows));
+          setUpdatePage(index);
+        }
+        return (staff ? triageList : decisionList).parse(rows).length
+          ? ''
+          : 'No items on this page.';
+      });
+    }
+    return (
+      <details>
+        <summary>{staff ? 'Review suggestions' : 'Submission notifications'}</summary>
+        <Button onClick={() => load(0)}>Load first page</Button>
+        {pageNumber > 0 && <Button onClick={() => load(pageNumber - 1)}>Previous page</Button>}
+        <Button onClick={() => load(pageNumber + 1)}>Next page</Button>
+        {staff
+          ? links.map((link) => (
+              <article key={link.id}>
+                <p>
+                  {link.url} · {link.context}
+                </p>
+                {form(
+                  'Decide suggestion',
+                  async (data) => {
+                    await api('admin/submissions/' + link.id, 'POST', {
+                      outcome: data.get('outcome'),
+                      reason: data.get('reason')
+                    });
+                    setLinks([]);
+                    return 'Decision saved. Reload the queue.';
+                  },
+                  <>
+                    <label>
+                      Decision
+                      <select name="outcome">
+                        <option>declined</option>
+                        <option>accepted</option>
+                      </select>
+                    </label>
+                    <label>
+                      Feedback to submitter
+                      <textarea name="reason" maxLength={1000} required />
+                    </label>
+                  </>
+                )}
+              </article>
+            ))
+          : updates.map((item) => (
+              <p key={item.id}>
+                {item.url} · {item.outcome} · {item.reason}
+              </p>
+            ))}
+      </details>
     );
   }
   function report(item?: Item) {
@@ -379,6 +448,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                 </article>
               ))}
             </details>
+            {inbox(false)}
             {report()}
             <details>
               <summary>Suggest a link</summary>
@@ -393,7 +463,11 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                     })
                   );
                   setMatch(result.slug ?? '');
-                  return result.slug ? 'Already covered.' : 'Pending review · ' + result.id;
+                  return result.slug
+                    ? 'Already covered.'
+                    : result.reason
+                      ? result.state + ' · ' + result.reason
+                      : 'Pending review · ' + result.id;
                 },
                 <>
                   <label>
@@ -425,6 +499,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         {token && (
           <details>
             <summary>Moderator workspace</summary>
+            {inbox(true)}
             <Button onClick={() => void run(review)}>Load reports</Button>
             <Button
               onClick={() =>

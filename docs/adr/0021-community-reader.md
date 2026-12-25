@@ -9,3 +9,7 @@ Migration 008 stores a subject hash for permanent local closure. Remove votes an
 ## H9-02 • Boundaries, account notices and appeals
 
 Migration 009 adds member controls by comment ID without public identity disclosure. Mute hides one direction. Block hides both authenticated views and prevents direct replies. Public threads remain public. Use the same placeholder to undo a preference. Moderators with MFA may issue one notice per open comment report. Zero hours warns, 1–168 restricts posting, editing, voting and submissions. Reporting, appeal and vote removal stay available. Check Account notices for decisions. A moderator other than the subject may resolve once, including the original moderator under single-staff operation. Sanctions and appeal decisions are immutable. Integration checks exercise owner isolation, reply denial, MFA, replay, restrictions and lifting.
+
+## H9-03 • Staff triage and owner notifications
+
+Migration 010 stores a single immutable decision per suggestion. In Moderator workspace load Review suggestions. Pending items exclude the reviewer's submissions and links already attached to published stories. Advance pages even when a filtered page is empty. Only moderator MFA can act. Decisions are serialized and notifications read the same record through owner-only joins. Review feedback is visible to the submitter. Acceptance does not fetch a link or grant rights. Community integration tests race decisions and check private visibility.

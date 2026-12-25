@@ -246,3 +246,5 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] H9-01 Interactive sign-in, key rotation and account closure
 
 - [x] H9-02 Boundaries, account notices and appeals
+
+- [x] H9-03 Staff triage and owner notifications

@@ -1,3 +1,4 @@
+import { charge, deliverRanks } from '../dist/community/ranking.js';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -81,6 +82,26 @@ try {
   await call('get', 'submissions/' + a.body.id, bob).expect(404);
   await call('get', 'submissions/' + a.body.id).expect(200, a.body);
   console.log('Verified identity, ownership and concurrent submissions passed');
+  const pending = (
+    await call('post', 'submissions').send({ url: 'https://example.org/new' }).expect(202)
+  ).body;
+  await call('get', 'admin/submissions').expect(403);
+  const triage = (await call('get', 'admin/submissions', mod).expect(200)).body;
+  assert.deepEqual(
+    triage.map((x) => x.id),
+    [pending.id]
+  );
+  const decideLink = (id) =>
+    call('post', 'admin/submissions/' + id, mod).send({
+      outcome: 'accepted',
+      reason: 'Review separately'
+    });
+  await decideLink(a.body.id).expect(409);
+  const decisions = await Promise.all([decideLink(pending.id), decideLink(pending.id)]);
+  assert.deepEqual(decisions.map((r) => r.status).sort(), [201, 409]);
+  assert.equal((await call('get', 'notifications')).body[0].reason, 'Review separately');
+  assert.equal((await call('get', 'notifications', bob)).body.length, 0);
+  assert.equal((await call('get', 'submissions/' + pending.id)).body.state, 'accepted');
   const story = 'stories/' + fixtureStory.id;
   await Promise.all(Array.from({ length: 10 }, () => call('put', story + '/vote').expect(200)));
   await call('put', story + '/vote', bob).expect(200);
@@ -116,6 +137,37 @@ try {
   const queue = async () => (await call('get', 'admin/reports', mod).expect(200)).body;
   const [flag, storyFlag] = await queue();
   assert.equal(flag.reason, 'safety');
+  const prefer = (mode) =>
+    call('put', 'comments/' + id + '/preference', bob)
+      .send({ mode })
+      .expect(200);
+  await prefer('mute');
+  assert.equal((await call('get', story + '/discussion', bob)).body.comments[1].body, null);
+  await prefer('block');
+  await post({ body: 'blocked', parentId: id }, bob).expect(404);
+  await prefer('clear');
+  const issue = (token) =>
+    call('post', 'admin/reports/' + flag.id + '/sanction', token).send({
+      hours: 1,
+      reason: 'Rules'
+    });
+  await issue(bob).expect(403);
+  await issue(mod).expect(201);
+  await issue(mod).expect(409);
+  await post({ body: 'restricted' }).expect(403);
+  await call('put', story + '/vote').expect(403);
+  const notice = (await call('get', 'notices').expect(200)).body[0];
+  assert.equal((await call('get', 'notices', bob)).body.length, 0);
+  const appeal = (who) =>
+    call('post', 'notices/' + notice.id + '/appeal', who).send({ detail: 'Context' });
+  await appeal(bob).expect(409);
+  await appeal(alice).expect(201);
+  await appeal(alice).expect(409);
+  assert.equal((await call('get', 'admin/appeals', mod).expect(200)).body[0].detail, 'Context');
+  await call('post', 'admin/appeals/' + notice.id, mod)
+    .send({ lift: true, reason: 'Reviewed' })
+    .expect(201);
+  await call('put', story + '/vote').expect(200);
   const decide = (r, action, token = mod, k = crypto.randomUUID()) =>
     call('post', 'admin/reports/' + r.id + '/actions', token, k).send({
       action,
@@ -152,7 +204,50 @@ try {
   const last = (await call('get', story + '/comments?cursor=' + first.next).expect(200)).body;
   assert.equal(last.next, null);
   assert.equal(new Set([...first.comments, ...last.comments].map((c) => c.id)).size, 33);
+  const former = await sign('former');
+  await post({ body: 'Leaving' }, former).expect(201);
+  await call('delete', 'account', former).expect(400);
+  await call('delete', 'account', former).set('X-Confirm-Closure', 'DELETE').expect(200);
+  await call('get', story + '/discussion', former).expect(403);
+  assert.equal((await db`select from comments where body='Leaving'`).length, 0);
+  process.env.COMMUNITY_JWKS_URL = 'http://invalid';
+  await call('get', story + '/discussion').expect(503);
+  delete process.env.COMMUNITY_JWKS_URL;
+  const limits = await Promise.allSettled(
+    Array.from({ length: 33 }, () => charge(db, 'quota', 'post'))
+  );
+  assert.equal(limits.filter((r) => r.status === 'fulfilled').length, 30);
+  await db`update account_limits set started=now()-interval '2 minutes' where actor='quota'`;
+  await charge(db, 'quota', 'post');
+  await db`insert into votes(story_id,user_id) select ${fixtureStory.id},'burst'||i from generate_series(1,8) i`;
+  await Promise.all([deliverRanks(db), deliverRanks(db)]);
+  assert.equal(await deliverRanks(db), 0);
+  await call('get', 'admin/vote-bursts').expect(403);
+  assert.equal((await call('get', 'admin/vote-bursts', mod)).body[0].storyId, fixtureStory.id);
+  const [rank] = await db`select * from discussion_rank where story_id=${fixtureStory.id}`;
+  assert(rank.contributors < 5 && rank.burst);
+  await db`delete from votes where user_id like 'burst%'`;
+  await deliverRanks(db);
+  assert.equal((await call('get', 'admin/vote-bursts', mod)).body.length, 0);
+  await call('get', 'feed?view=discussed').expect(200);
+  for (const q of ['Football Australia', 'squad', 'competition', 'Sydney Australia'])
+    assert.equal(
+      (await call('get', 'search?q=' + encodeURIComponent(q)).expect(200)).body.stories.length,
+      1
+    );
+  await call('get', 'search?q=...').expect(400);
+  await call('put', 'me/follows/unknown').send({ frequency: 'all' }).expect(404);
+  const club = 'me/follows/australia-women';
+  await call('put', club).send({ frequency: 'all' }).expect(200);
+  assert.equal((await call('get', 'me/following')).body.length, 1);
+  assert.equal((await call('get', 'me/following', bob)).body.length, 0);
+  await call('put', 'me/follows/topic:competition').send({ frequency: 'mute' }).expect(200);
+  assert.equal((await call('get', 'me/following')).body.length, 0);
+  assert.equal((await call('get', 'feed')).body.stories.length, 1);
+  await call('delete', 'me/follows/topic:competition').expect(200);
   await db`update stories set state='WITHDRAWN'`;
+  assert.equal((await call('get', 'search?q=squad')).body.stories.length, 0);
+  assert.equal((await call('get', 'me/following')).body.length, 0);
   await call('put', story + '/vote').expect(404);
   await call('get', story + '/comments').expect(404);
   console.log(

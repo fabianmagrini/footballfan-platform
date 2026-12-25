@@ -1,3 +1,4 @@
+import { followsStory } from '@footballfan/contracts';
 import { Test } from '@nestjs/testing';
 import { expect, it } from 'vitest';
 import { AppModule } from './app.module.js';
@@ -85,4 +86,18 @@ it('withholds unsupported uncertainty', async () => {
     review: fixtureReview
   });
   await expect(api.story(fixtureStory.id)).rejects.toThrow();
+});
+
+it('combines teams and lets explicit mutes win over overlapping interests', () => {
+  const choices = [
+    { interest: 'juve', frequency: 'all' as const },
+    { interest: 'sydney', frequency: 'major' as const }
+  ];
+  const club = (id: string) => ({ ...fixtureStory, entities: [{ id, name: id, type: 'club' }] });
+  expect(followsStory(club('juve'), choices)).toBe(true);
+  expect(followsStory(club('sydney'), choices)).toBe(true);
+  expect(followsStory({ ...club('sydney'), evidenceStatus: 'reported' }, choices)).toBe(false);
+  expect(
+    followsStory(club('juve'), [...choices, { interest: 'topic:competition', frequency: 'mute' }])
+  ).toBe(false);
 });

@@ -39,3 +39,12 @@ export const storyQuery = (slug: string) =>
 export async function checkVersion(signal: AbortSignal) {
   return readerVersionSchema.parse((await read('reader/version', signal)).body).version;
 }
+
+export const searchQuery = (q: string) =>
+  queryOptions({
+    queryKey: ['feed', 'search', q],
+    queryFn: async ({ signal }) => {
+      const { body, readerVersion } = await read('search?q=' + encodeURIComponent(q), signal);
+      return { ...feedResponseSchema.parse(body), readerVersion };
+    }
+  });

@@ -11,7 +11,12 @@ export async function migrate(db: postgres.Sql) {
       [4, '004_community.sql'],
       [5, '005_proposals.sql'],
       [6, '006_reader_version.sql'],
-      [7, '007_merges.sql']
+      [7, '007_merges.sql'],
+      [8, '008_accounts.sql'],
+      [9, '009_safety.sql'],
+      [10, '010_triage.sql'],
+      [11, '011_discussion.sql'],
+      [12, '012_discovery.sql']
     ] as const) {
       if ((await tx`select version from reader_migrations where version=${version}`).length)
         continue;

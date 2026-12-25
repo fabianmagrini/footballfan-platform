@@ -21,6 +21,8 @@ for (const width of [390, 1440]) {
     test.use({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     for (const [url, heading] of [
       ['/', 'Top stories'],
+      ['/following', 'Following'],
+      ['/search?q=Australia', 'Search'],
       ['/latest', 'Latest stories'],
       ['/discussed', 'Most discussed'],
       [
@@ -43,6 +45,8 @@ for (const width of [390, 1440]) {
         'Top',
         'Latest',
         'Discussed',
+        'Following',
+        'Search',
         'Matildas name squad for the Sydney international window'
       ]) {
         await page.keyboard.press(

@@ -370,3 +370,50 @@ body {
 .community p {
   white-space: pre-wrap;
 }
+
+.discover {
+  display: grid;
+  gap: 0.85rem;
+  margin: 1.5rem 0;
+  font-weight: 600;
+}
+.discover input,
+.discover select {
+  font: inherit;
+  min-height: 46px;
+  padding: 0.6rem 0.8rem;
+  background: white;
+  color: inherit;
+  border: 1px solid var(--color-muted-foreground);
+  border-radius: 0.6rem;
+  min-width: 0;
+}
+.discover input {
+  width: 100%;
+}
+.search-row,
+.interest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+.interest {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid #c7d5c9;
+}
+.interest select {
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .masthead nav {
+    gap: 0 0.35rem;
+  }
+  .masthead nav a {
+    flex: 1 0 auto;
+    font-size: 0.875rem;
+  }
+  .discover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -12,8 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DiscussedRouteImport } from './routes/discussed'
 import { Route as EditorialRouteImport } from './routes/editorial'
+import { Route as FollowingRouteImport } from './routes/following'
 import { Route as LatestRouteImport } from './routes/latest'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoriesSlugRouteImport } from './routes/stories.$slug'
 
@@ -32,6 +35,11 @@ const EditorialRoute = EditorialRouteImport.update({
   path: '/editorial',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FollowingRoute = FollowingRouteImport.update({
+  id: '/following',
+  path: '/following',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LatestRoute = LatestRouteImport.update({
   id: '/latest',
   path: '/latest',
@@ -40,6 +48,16 @@ const LatestRoute = LatestRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -57,8 +75,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/discussed': typeof DiscussedRoute
   '/editorial': typeof EditorialRoute
+  '/following': typeof FollowingRoute
   '/latest': typeof LatestRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/search': typeof SearchRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories/$slug': typeof StoriesSlugRoute
 }
@@ -66,8 +87,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/discussed': typeof DiscussedRoute
   '/editorial': typeof EditorialRoute
+  '/following': typeof FollowingRoute
   '/latest': typeof LatestRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/search': typeof SearchRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories/$slug': typeof StoriesSlugRoute
 }
@@ -76,8 +100,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/discussed': typeof DiscussedRoute
   '/editorial': typeof EditorialRoute
+  '/following': typeof FollowingRoute
   '/latest': typeof LatestRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/search': typeof SearchRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories/$slug': typeof StoriesSlugRoute
 }
@@ -87,8 +114,11 @@ export interface FileRouteTypes {
     | '/'
     | '/discussed'
     | '/editorial'
+    | '/following'
     | '/latest'
     | '/robots.txt'
+    | '/search'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/stories/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -96,8 +126,11 @@ export interface FileRouteTypes {
     | '/'
     | '/discussed'
     | '/editorial'
+    | '/following'
     | '/latest'
     | '/robots.txt'
+    | '/search'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/stories/$slug'
   id:
@@ -105,8 +138,11 @@ export interface FileRouteTypes {
     | '/'
     | '/discussed'
     | '/editorial'
+    | '/following'
     | '/latest'
     | '/robots.txt'
+    | '/search'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/stories/$slug'
   fileRoutesById: FileRoutesById
@@ -115,8 +151,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DiscussedRoute: typeof DiscussedRoute
   EditorialRoute: typeof EditorialRoute
+  FollowingRoute: typeof FollowingRoute
   LatestRoute: typeof LatestRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SearchRoute: typeof SearchRoute
+  SignInRoute: typeof SignInRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoriesSlugRoute: typeof StoriesSlugRoute
 }
@@ -144,6 +183,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EditorialRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/following': {
+      id: '/following'
+      path: '/following'
+      fullPath: '/following'
+      preLoaderRoute: typeof FollowingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/latest': {
       id: '/latest'
       path: '/latest'
@@ -156,6 +202,20 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -179,8 +239,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DiscussedRoute: DiscussedRoute,
   EditorialRoute: EditorialRoute,
+  FollowingRoute: FollowingRoute,
   LatestRoute: LatestRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SearchRoute: SearchRoute,
+  SignInRoute: SignInRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoriesSlugRoute: StoriesSlugRoute,
 }

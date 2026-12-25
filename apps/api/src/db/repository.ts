@@ -32,7 +32,7 @@ export class PostgresStories implements StoryRepository {
     return row.token;
   }
   async probe() {
-    const [row] = await this.db`select version from reader_migrations where version=7 `;
+    const [row] = await this.db`select version from reader_migrations where version=10 `;
     if (!row) throw Error('Missing migration');
     await this.readerVersion();
     await readRevisions(this.db, this.production, '');
@@ -46,15 +46,16 @@ export class PostgresStories implements StoryRepository {
     >`select m.canonical_id from story_merges m join stories s on s.id=m.duplicate_id where (s.slug=${key} or s.id=${key}) and s.state='ARCHIVED' and exists(select 1 from story_revisions r where r.story_id=s.id and r.approved_at is not null)`;
     return row?.canonical_id;
   }
-  async current(key?: string): Promise<Revision[]> {
-    return readerQuery(() => readRevisions(this.db, this.production, key));
+  async current(key?: string, query?: string): Promise<Revision[]> {
+    return readerQuery(() => readRevisions(this.db, this.production, key, false, query));
   }
 }
 export async function readRevisions(
   sql: postgres.ISql,
   production: boolean,
   key?: string,
-  editorial = false
+  editorial = false,
+  query?: string
 ): Promise<Revision[]> {
   const rows = await sql<
     {
@@ -67,6 +68,7 @@ export async function readRevisions(
       support: unknown;
       sources: unknown;
       summary_allowed: boolean;
+      score: number;
       upvotes: number;
       comments: number;
     }[]
@@ -74,6 +76,7 @@ export async function readRevisions(
  select s.id,s.slug,s.state,r.version,r.material_at,r.body,r.support,
  jsonb_agg(jsonb_build_object('id',o.id,'publisher',p.publisher,'url',i.canonical_url,'role',l.role) order by l.position) sources,
  bool_and(p.allow_summary) summary_allowed,
+ coalesce((select (2*ln(1+contributors)+ln(1+least(voters,case when burst then 7 else 100 end)))/(1+greatest(0,extract(epoch from now()-latest))/86400) from discussion_rank where story_id=s.id),0)::float8 score,
  (select count(*)::int from votes where story_id=s.id) upvotes,
  (select count(*)::int from comments where story_id=s.id and not hidden) comments
  from stories s join story_revisions r on (s.id,s.current_version)=(r.story_id,r.version)
@@ -82,6 +85,13 @@ export async function readRevisions(
  join source_items i on i.id=o.item_id join sources p on p.id=i.source_id
  where ${editorial ? sql`s.state in ('REVIEW_REQUIRED','READY','PUBLISHED','DEVELOPING')` : sql`s.state in ('PUBLISHED','DEVELOPING') and r.approved_at is not null`}
  ${key === undefined ? sql`` : sql`and (s.id=${key} or s.slug=${key})`}
+ ${
+   query
+     ? sql`and (story_text(r.body) @@ plainto_tsquery('simple',${query}) or exists(
+ select from revision_sources rs join source_revisions sr on sr.id=rs.revision_id join source_items si on si.id=sr.item_id join sources pub on pub.id=si.source_id
+ where rs.story_id=s.id and rs.version=r.version and (story_text(r.body)||to_tsvector('simple',pub.publisher)) @@ plainto_tsquery('simple',${query})))`
+     : sql``
+ }
  group by s.id,r.story_id,r.version
  having bool_and(p.enabled and p.review_state='approved' and p.allow_links and (p.allow_headline or not exists(select 1 from feed_outbox f where f.revision_id=o.id)) and (p.method<>'fixture' or ${!production}))
  order by r.material_at desc,s.id`;
@@ -109,6 +119,7 @@ export async function readRevisions(
     return [
       {
         story: parsed.data,
+        discussionScore: row.score,
         approvedVersion: row.version,
         review: {
           storyId: row.id,

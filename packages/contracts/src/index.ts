@@ -216,6 +216,7 @@ export const discussionPage = z.object({
       body: z.string().nullable(),
       version: z.number(),
       mine: z.boolean(),
+      preference: z.enum(['mute', 'block']).nullish(),
       createdAt: z.string()
     })
   )
@@ -241,7 +242,8 @@ export const moderationQueue = z.array(
 export const voteResult = z.object({ voted: z.boolean() });
 export const suggestionResult = z.object({
   id: z.string().uuid(),
-  state: z.enum(['matched', 'pending']),
+  state: z.enum(['matched', 'pending', 'accepted', 'declined']),
+  reason: z.string().optional(),
   slug: z.string().optional()
 });
 
@@ -252,3 +254,71 @@ export const readerVersionSchema = z.object({ version: z.string().uuid() }).stri
 export * from './operations.js';
 
 export * from './transition.js';
+
+export const boundaryInput = z.object({ mode: z.enum(['mute', 'block', 'clear']) }).strict();
+const explanation = z.string().trim().min(1).max(1000);
+export const sanctionInput = z
+  .object({ hours: z.number().int().min(0).max(168), reason: explanation })
+  .strict();
+export const appealInput = z.object({ detail: explanation }).strict();
+export const appealResult = z.object({ lift: z.boolean(), reason: explanation }).strict();
+export const safetyList = z.array(
+  z.object({
+    id: z.string().uuid(),
+    reason: z.string(),
+    until: z.string().nullable(),
+    detail: z.string().nullable(),
+    lift: z.boolean().nullable(),
+    decision: z.string().nullable()
+  })
+);
+
+export const submissionDecision = z
+  .object({ outcome: z.enum(['accepted', 'declined']), reason: explanation })
+  .strict();
+export const triageList = z.array(
+  z.object({ id: z.string().uuid(), url: z.string(), context: z.string() })
+);
+export const decisionList = z.array(
+  submissionDecision.extend({ id: z.string().uuid(), url: z.string(), decided: z.string() })
+);
+
+export const voteBursts = z.array(
+  z.object({ storyId: z.string(), voters: z.number().int(), computed: z.string() })
+);
+
+export const searchText = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/[\p{L}\p{N}]/u)
+  .refine((q) => !q.includes('\0'));
+export const interestId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(180)
+  .refine((q) => !q.includes('\0'));
+export const followInput = z.object({ frequency: z.enum(['all', 'major', 'mute']) }).strict();
+export const preferences = z.array(followInput.extend({ interest: interestId })).max(200);
+export type Preferences = z.infer<typeof preferences>;
+export function interests(story: Story) {
+  return [
+    ...story.entities.map((e) => ({ id: e.id, label: e.name, kind: e.type })),
+    { id: 'topic:' + story.category, label: story.category, kind: 'topic' }
+  ];
+}
+export function followsStory(story: Story, choices: Preferences) {
+  const ids = new Set(interests(story).map((i) => i.id));
+  const matches = choices.filter((p) => ids.has(p.interest));
+  return (
+    !matches.some((p) => p.frequency === 'mute') &&
+    matches.some(
+      (p) =>
+        p.frequency === 'all' ||
+        story.evidenceStatus === 'officially_announced' ||
+        story.evidenceStatus === 'corroborated'
+    )
+  );
+}

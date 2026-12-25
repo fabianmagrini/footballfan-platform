@@ -1,5 +1,7 @@
 # H9 Community
 
+See [the community extensions](0021-community-reader.md) for updated controls.
+
 ## Ownership
 
 The community API verifies RS256 bearer tokens against COMMUNITY_PUBLIC_KEY and COMMUNITY_ISSUER. Require audience footballfan-community, sub, iat, exp, email_verified=true, lifetime since issue at most 15 minutes and role contributor or moderator. Moderators require mfa in amr. The issuer and subject identify an account. No request body can select the owner. Use a separate COMMUNITY_DATABASE_URL for scoped database access, otherwise DATABASE_URL is used.

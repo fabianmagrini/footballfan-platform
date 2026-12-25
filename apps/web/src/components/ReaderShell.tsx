@@ -24,6 +24,8 @@ export function ReaderShell({ children }: { children: ReactNode }) {
             </Link>
             <Link to="/latest">Latest</Link>
             <Link to="/discussed">Discussed</Link>
+            <Link to="/following">Following</Link>
+            <Link to="/search">Search</Link>
           </nav>
           <span className="demo">Fictional demo data</span>
         </div>

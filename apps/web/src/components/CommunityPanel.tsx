@@ -1,6 +1,10 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  voteBursts,
+  triageList,
+  decisionList,
+  safetyList,
   discussionPage,
   moderationQueue,
   voteResult,
@@ -18,6 +22,7 @@ async function call(token: string, path: string, method = 'GET', body?: unknown)
     method,
     cache: 'no-store',
     headers: {
+      ...(path === 'account' && method === 'DELETE' ? { 'X-Confirm-Closure': 'DELETE' } : {}),
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
       ...(body
         ? { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }
@@ -59,6 +64,13 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
   const client = useQueryClient();
   const [page, setPage] = useState<Page>();
   const [reportPage, setReportPage] = useState(0);
+  const [bursts, setBursts] = useState<ReturnType<typeof voteBursts.parse>>([]);
+  const [links, setLinks] = useState<ReturnType<typeof triageList.parse>>([]);
+  const [updates, setUpdates] = useState<ReturnType<typeof decisionList.parse>>([]);
+  const [linkPage, setLinkPage] = useState(0);
+  const [updatePage, setUpdatePage] = useState(0);
+  const [notices, setNotices] = useState<ReturnType<typeof safetyList.parse>>([]);
+  const [appeals, setAppeals] = useState<ReturnType<typeof safetyList.parse>>([]);
   const [queue, setQueue] = useState<Queue>();
   const [voted, setVoted] = useState(false);
   const previous = useRef<HTMLElement | null>(null);
@@ -136,6 +148,69 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
       </form>
     );
   }
+  function inbox(staff: boolean) {
+    const pageNumber = staff ? linkPage : updatePage;
+    function load(index: number) {
+      void run(async () => {
+        const rows = await api((staff ? 'admin/submissions' : 'notifications') + '?page=' + index);
+        if (staff) {
+          setLinks(triageList.parse(rows));
+          setLinkPage(index);
+        } else {
+          setUpdates(decisionList.parse(rows));
+          setUpdatePage(index);
+        }
+        return (staff ? triageList : decisionList).parse(rows).length
+          ? ''
+          : 'No items on this page.';
+      });
+    }
+    return (
+      <details>
+        <summary>{staff ? 'Review suggestions' : 'Submission notifications'}</summary>
+        <Button onClick={() => load(0)}>Load first page</Button>
+        {pageNumber > 0 && <Button onClick={() => load(pageNumber - 1)}>Previous page</Button>}
+        <Button onClick={() => load(pageNumber + 1)}>Next page</Button>
+        {staff
+          ? links.map((link) => (
+              <article key={link.id}>
+                <p>
+                  {link.url} · {link.context}
+                </p>
+                {form(
+                  'Decide suggestion',
+                  async (data) => {
+                    await api('admin/submissions/' + link.id, 'POST', {
+                      outcome: data.get('outcome'),
+                      reason: data.get('reason')
+                    });
+                    setLinks([]);
+                    return 'Decision saved. Reload the queue.';
+                  },
+                  <>
+                    <label>
+                      Decision
+                      <select name="outcome">
+                        <option>declined</option>
+                        <option>accepted</option>
+                      </select>
+                    </label>
+                    <label>
+                      Feedback to submitter
+                      <textarea name="reason" maxLength={1000} required />
+                    </label>
+                  </>
+                )}
+              </article>
+            ))
+          : updates.map((item) => (
+              <p key={item.id}>
+                {item.url} · {item.outcome} · {item.reason}
+              </p>
+            ))}
+      </details>
+    );
+  }
   function report(item?: Item) {
     return (
       <details>
@@ -201,7 +276,28 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
           {item.mine ? 'You' : 'Fan'} · {new Date(item.createdAt).toLocaleString()}
         </small>
         {item.parentId && <p>In reply to {parent?.body?.slice(0, 90) ?? 'an earlier comment'}</p>}
-        <p>{item.body ?? 'Hidden by moderation'}</p>
+        <p>{item.body ?? (token ? 'Comment unavailable' : 'Hidden by moderation')}</p>
+        {token &&
+          !item.mine &&
+          (item.preference || item.body) &&
+          (item.preference ? ['clear'] : ['mute', 'block']).map((mode) => (
+            <Button
+              key={mode}
+              variant="outline"
+              onClick={() =>
+                void run(async () => {
+                  await api('comments/' + item.id + '/preference', 'PUT', { mode });
+                  await refresh();
+                })
+              }
+            >
+              {mode === 'clear'
+                ? 'Undo ' + item.preference
+                : mode === 'mute'
+                  ? 'Mute author'
+                  : 'Block author'}
+            </Button>
+          ))}
         {token && item.body && (
           <>
             {!page?.locked && (
@@ -231,26 +327,62 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         {!token ? (
           <details>
             <summary>Participate</summary>
-            {form(
-              'Connect',
-              async (data) => {
-                const raw = data.get('token');
-                const value = typeof raw === 'string' ? raw.trim() : '';
-                if (!value) throw Error('401');
-                await call(value, path + '/vote');
-                sign(value);
-                return '';
-              },
-              <label>
-                Community access token
-                <input required name="token" type="password" autoComplete="off" />
-              </label>
+            {import.meta.env.VITE_COMMUNITY_CLIENT_ID ? (
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    const { manager } = await import('../login');
+                    const user = await manager().signinPopup();
+                    await call(user.access_token, path + '/vote');
+                    sign(user.access_token);
+                  })
+                }
+              >
+                Sign in
+              </Button>
+            ) : (
+              form(
+                'Connect',
+                async (data) => {
+                  const raw = data.get('token');
+                  const value = typeof raw === 'string' ? raw.trim() : '';
+                  if (!value) throw Error('401');
+                  await call(value, path + '/vote');
+                  sign(value);
+                  return '';
+                },
+                <label>
+                  Community access token
+                  <input required name="token" type="password" autoComplete="off" />
+                </label>
+              )
             )}
           </details>
         ) : (
-          <Button variant="outline" onClick={() => sign('')}>
-            Sign out
-          </Button>
+          <>
+            <details>
+              <summary>Close account</summary>
+              <p>
+                Remove comments, votes and suggestions permanently. Moderation records are retained.
+                Your identity provider account remains active.
+              </p>
+              <Button
+                onClick={() => {
+                  if (window.confirm('Permanently close your Football Fan account?'))
+                    void run(async () => {
+                      await api('account', 'DELETE');
+                      sign('');
+                      await client.invalidateQueries();
+                    });
+                }}
+              >
+                Delete my account
+              </Button>
+            </details>
+            <Button variant="outline" onClick={() => sign('')}>
+              Sign out
+            </Button>
+          </>
         )}
         <div className="tools">
           <Button onClick={() => void run(() => refresh())}>
@@ -274,6 +406,51 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         </div>
         {token && (
           <>
+            <details>
+              <summary>Account notices</summary>
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    const list = safetyList.parse(await api('notices'));
+                    setNotices(list);
+                    return list.length ? '' : 'No account notices.';
+                  })
+                }
+              >
+                Check notices
+              </Button>
+              {notices.map((n) => (
+                <article key={n.id}>
+                  <p>
+                    {n.until ? 'Restricted until ' + new Date(n.until).toLocaleString() : 'Warning'}{' '}
+                    · {n.reason}
+                  </p>
+                  {n.detail ? (
+                    <p>
+                      {n.decision
+                        ? (n.lift ? 'Lifted · ' : 'Upheld · ') + n.decision
+                        : 'Appeal pending'}
+                    </p>
+                  ) : (
+                    form(
+                      'Appeal',
+                      async (data) => {
+                        await api('notices/' + n.id + '/appeal', 'POST', {
+                          detail: data.get('detail')
+                        });
+                        setNotices(safetyList.parse(await api('notices')));
+                        return 'Appeal received.';
+                      },
+                      <label>
+                        Appeal details
+                        <textarea required name="detail" maxLength={1000} />
+                      </label>
+                    )
+                  )}
+                </article>
+              ))}
+            </details>
+            {inbox(false)}
             {report()}
             <details>
               <summary>Suggest a link</summary>
@@ -288,7 +465,11 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                     })
                   );
                   setMatch(result.slug ?? '');
-                  return result.slug ? 'Already covered.' : 'Pending review · ' + result.id;
+                  return result.slug
+                    ? 'Already covered.'
+                    : result.reason
+                      ? result.state + ' · ' + result.reason
+                      : 'Pending review · ' + result.id;
                 },
                 <>
                   <label>
@@ -320,7 +501,67 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         {token && (
           <details>
             <summary>Moderator workspace</summary>
+            {inbox(true)}
+            <Button
+              onClick={() =>
+                void run(async () => {
+                  const list = voteBursts.parse(await api('admin/vote-bursts'));
+                  setBursts(list);
+                  return list.length ? '' : 'No voting alerts.';
+                })
+              }
+            >
+              Check voting alerts
+            </Button>
+            {bursts.map((item) => (
+              <p key={item.storyId}>
+                Review {item.storyId} · {item.voters} votes · burst detected, influence capped.
+                Check for legitimate news interest.
+              </p>
+            ))}
             <Button onClick={() => void run(review)}>Load reports</Button>
+            <Button
+              onClick={() =>
+                void run(async () => {
+                  const list = safetyList.parse(await api('admin/appeals'));
+                  setAppeals(list);
+                  return list.length ? '' : 'No appeals.';
+                })
+              }
+            >
+              Load appeals
+            </Button>
+            {appeals.map((a) => (
+              <article key={a.id}>
+                <p>
+                  {a.reason} · {a.detail}
+                </p>
+                {form(
+                  'Resolve appeal',
+                  async (data) => {
+                    await api('admin/appeals/' + a.id, 'POST', {
+                      lift: data.get('result') === 'Lift',
+                      reason: data.get('reason')
+                    });
+                    setAppeals([]);
+                    return 'Appeal resolved.';
+                  },
+                  <>
+                    <label>
+                      Outcome
+                      <select name="result">
+                        <option>Lift</option>
+                        <option>Uphold</option>
+                      </select>
+                    </label>
+                    <label>
+                      Response
+                      <textarea name="reason" required maxLength={1000} />
+                    </label>
+                  </>
+                )}
+              </article>
+            ))}
             {queue && reportPage > 0 && (
               <Button onClick={() => void run(() => review(reportPage - 1))}>
                 Previous reports
@@ -343,6 +584,31 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                     <p>Reported text · {r.original}</p>
                     <p>Current text · {r.body}</p>
                   </>
+                )}
+                {r.original && !r.resolved && (
+                  <details>
+                    <summary>Account action</summary>
+                    {form(
+                      'Issue notice',
+                      async (data) => {
+                        await api('admin/reports/' + r.id + '/sanction', 'POST', {
+                          hours: Number(data.get('hours')),
+                          reason: data.get('reason')
+                        });
+                        return 'Notice issued.';
+                      },
+                      <>
+                        <label>
+                          Restriction hours (0 for warning)
+                          <input type="number" name="hours" min="0" max="168" required />
+                        </label>
+                        <label>
+                          Reason for member
+                          <textarea name="reason" required maxLength={1000} />
+                        </label>
+                      </>
+                    )}
+                  </details>
                 )}
                 {r.history.map((h, i) => (
                   <p key={i}>

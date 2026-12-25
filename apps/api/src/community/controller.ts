@@ -20,7 +20,14 @@ import {
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
+  followInput,
+  interestId,
+  submissionDecision,
   actionInput,
+  boundaryInput,
+  sanctionInput,
+  appealInput,
+  appealResult,
   reportInput,
   commentInput,
   editInput,
@@ -44,6 +51,97 @@ export class CommunityController {
   private get store() {
     if (!this.service) throw new ServiceUnavailableException();
     return this.service;
+  }
+  @Put('comments/:id/preference')
+  boundary(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    return this.store.safety.boundary(
+      req.actor,
+      parse(decisionKey, id),
+      parse(boundaryInput, body).mode
+    );
+  }
+  @Get('notices')
+  @Header('Cache-Control', 'private, no-store')
+  notices(@Req() req: Member) {
+    return this.store.safety.list(req.actor);
+  }
+  @Get('admin/vote-bursts')
+  @Header('Cache-Control', 'private, no-store')
+  bursts(@Req() req: Member) {
+    if (!req.moderator) throw new ForbiddenException();
+    return this.store.bursts();
+  }
+  @Get('admin/appeals')
+  @Header('Cache-Control', 'private, no-store')
+  appeals(@Req() req: Member) {
+    if (!req.moderator) throw new ForbiddenException();
+    return this.store.safety.list(req.actor, true);
+  }
+  @Post('admin/reports/:id/sanction')
+  sanction(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    if (!req.moderator) throw new ForbiddenException();
+    const { hours, reason } = parse(sanctionInput, body);
+    return this.store.safety.sanction(req.actor, parse(decisionKey, id), hours, reason);
+  }
+  @Post('notices/:id/appeal')
+  appeal(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    return this.store.safety.appeal(
+      req.actor,
+      parse(decisionKey, id),
+      parse(appealInput, body).detail
+    );
+  }
+  @Post('admin/appeals/:id')
+  resolve(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    if (!req.moderator) throw new ForbiddenException();
+    const { lift, reason } = parse(appealResult, body);
+    return this.store.safety.resolve(req.actor, parse(decisionKey, id), lift, reason);
+  }
+  @Delete('account')
+  close(@Req() req: Member, @Headers('x-confirm-closure') confirm: string) {
+    if (confirm !== 'DELETE') throw new BadRequestException();
+    return this.store.close(req.actor);
+  }
+  @Get('me/follows')
+  @Header('Cache-Control', 'private, no-store')
+  follows(@Req() req: Member) {
+    return this.store.preferences(req.actor);
+  }
+  @Get('me/following')
+  @Header('Cache-Control', 'private, no-store')
+  following(@Req() req: Member) {
+    return this.store.following(req.actor);
+  }
+  @Put('me/follows/:id')
+  @Header('Cache-Control', 'private, no-store')
+  follow(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    return this.store.follow(req.actor, parse(interestId, id), parse(followInput, body).frequency);
+  }
+  @Delete('me/follows/:id')
+  @Header('Cache-Control', 'private, no-store')
+  unfollow(@Req() req: Member, @Param('id') id: string) {
+    return this.store.follow(req.actor, parse(interestId, id));
+  }
+  @Get('notifications')
+  @Header('Cache-Control', 'private, no-store')
+  notifications(@Req() req: Member, @Query('page') page: unknown = '0') {
+    return this.store.notifications(req.actor, this.pageNumber(page));
+  }
+  private pageNumber(page: unknown) {
+    if (typeof page !== 'string' || !/^\d{1,6}$/.test(page)) throw new BadRequestException();
+    return Number(page);
+  }
+  @Get('admin/submissions')
+  @Header('Cache-Control', 'private, no-store')
+  triage(@Req() req: Member, @Query('page') page: unknown = '0') {
+    if (!req.moderator) throw new ForbiddenException();
+    return this.store.pending(req.actor, this.pageNumber(page));
+  }
+  @Post('admin/submissions/:id')
+  decideSuggestion(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    if (!req.moderator) throw new ForbiddenException();
+    const { outcome, reason } = parse(submissionDecision, body);
+    return this.store.decideSuggestion(req.actor, parse(decisionKey, id), outcome, reason);
   }
   @Post('submissions')
   @HttpCode(202)

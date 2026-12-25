@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import {
+  BadRequestException,
   Header,
   Res,
   Controller,
@@ -11,6 +12,7 @@ import {
   Query
 } from '@nestjs/common';
 import {
+  searchText,
   feedResponseSchema,
   publicStorySchema,
   type FeedResponse,
@@ -40,6 +42,18 @@ export class AppController {
       res.setHeader('X-Reader-Version', (await this.version()).version);
     }
   }
+  @Get('search')
+  async search(@Query('q') q: unknown, @Res({ passthrough: true }) res?: ServerResponse) {
+    const input = searchText.safeParse(q);
+    if (!input.success) throw new BadRequestException();
+    await this.stamp(res);
+    const stories = await this.stories.published(undefined, false, input.data);
+    return feedResponseSchema.parse({
+      stories,
+      nextCursor: null,
+      snapshotId: createHash('sha256').update(JSON.stringify(stories)).digest('hex')
+    });
+  }
   @Get('feed')
   async feed(
     @Query('view') view = 'top',
@@ -48,13 +62,7 @@ export class AppController {
     await this.stamp(res);
     if (!['top', 'latest', 'discussed'].includes(view))
       throw new NotFoundException('Unknown feed view');
-    const stories = await this.stories.published();
-    if (view === 'discussed')
-      stories.sort(
-        (a, b) =>
-          b.engagement.commentCount - a.engagement.commentCount ||
-          b.engagement.upvotes - a.engagement.upvotes
-      );
+    const stories = await this.stories.published(undefined, view === 'discussed');
     return feedResponseSchema.parse({
       snapshotId: createHash('sha256')
         .update(JSON.stringify([view, stories]))

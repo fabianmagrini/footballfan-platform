@@ -1,21 +1,103 @@
+import { interests, preferences, followsStory, type Preferences } from '@footballfan/contracts';
+import { charge, deliverRanks } from './ranking.js';
+import { Safety, writable } from './safety.js';
 import { Moderation } from './moderation.js';
 import type postgres from 'postgres';
 import { createHash, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  BadRequestException,
+  ConflictException,
+  NotFoundException
+} from '@nestjs/common';
 import { canonicalisePublicUrl } from '@footballfan/domain';
 import { readRevisions } from '../db/repository.js';
 import { PublicStories } from '../public-stories.js';
 
 export class Community {
+  readonly safety: Safety;
   readonly moderation: Moderation;
   constructor(
     private db: postgres.Sql,
     private production: boolean
   ) {
+    this.safety = new Safety(db);
     this.moderation = new Moderation(db);
   }
+  private timer?: NodeJS.Timeout;
+  limit(actor: string, scope: string) {
+    return charge(this.db, actor, scope);
+  }
+  bursts() {
+    return this
+      .db`select story_id as "storyId",voters,computed from discussion_rank where burst order by computed desc limit 100`;
+  }
+  onModuleInit() {
+    let busy = false;
+    this.timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void deliverRanks(this.db)
+        .catch(() => console.error(JSON.stringify({ event: 'discussion.delivery.failed' })))
+        .finally(() => {
+          busy = false;
+        });
+    }, 5000).unref();
+  }
+  async preferences(actor: string) {
+    return preferences.parse(
+      await this.db`select interest,frequency from follows where actor=${actor} order by interest`
+    );
+  }
+  private published() {
+    return new PublicStories({
+      current: () => readRevisions(this.db, this.production)
+    }).published();
+  }
+  async following(actor: string) {
+    const choices = await this.preferences(actor);
+    return (await this.published()).filter((story) => followsStory(story, choices));
+  }
+  async follow(actor: string, id: string, frequency?: Preferences[number]['frequency']) {
+    if (!frequency) await this.db`delete from follows where actor=${actor} and interest=${id}`;
+    else {
+      if (!(await this.published()).some((s) => interests(s).some((i) => i.id === id)))
+        throw new NotFoundException();
+      await this.db.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
+        const rows =
+          await tx`insert into follows select ${actor},${id},${frequency} where (select count(*) from follows where actor=${actor} and interest<>${id})<200 on conflict(actor,interest) do update set frequency=excluded.frequency returning interest`;
+        if (!rows.length) throw new ConflictException();
+      });
+    }
+    return this.preferences(actor);
+  }
+  async requireOpen(actor: string) {
+    if (
+      (
+        await this
+          .db`select 1 from closed_accounts where subject_hash=${createHash('sha256').update(actor).digest('hex')}`
+      ).length
+    )
+      throw new ForbiddenException();
+  }
+  async close(actor: string) {
+    await this.db.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
+      await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
+      await tx`delete from follows where actor=${actor}`;
+      await tx`delete from account_limits where actor=${actor}`;
+      await tx`delete from boundaries where viewer=${actor} or subject=${actor}`;
+      await tx`delete from votes where user_id=${actor}`;
+      await tx`delete from submission_keys where actor=${actor}`;
+      await tx`delete from suggestions where owner_id=${actor}`;
+      await tx`update comments set user_id='closed:'||id, body='Deleted', hidden=true,version=version+1 where user_id=${actor}`;
+    });
+    return { closed: true };
+  }
   async onModuleDestroy() {
+    clearInterval(this.timer);
     await this.db.end();
   }
   private async visible(tx: postgres.TransactionSql, id: string) {
@@ -45,6 +127,7 @@ export class Community {
       .update(JSON.stringify([url, context]))
       .digest('hex');
     const id = await this.db.begin(async (tx) => {
+      await writable(tx, actor);
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor + key},0))`;
       const [prior] = await tx<
         { suggestion: string; fingerprint: string }[]
@@ -61,25 +144,57 @@ export class Community {
     });
     return this.status(actor, id);
   }
-  async status(actor: string, id: string) {
+  notifications(actor: string, page: number) {
+    return this
+      .db`select id,url,outcome,reason,decided from suggestions join suggestion_decisions using(id) where owner_id=${actor} order by decided desc,id limit 30 offset ${page * 30}`;
+  }
+  async pending(actor: string, page: number) {
+    const rows = await this.db<
+      { id: string; owner_id: string; url: string; context: string }[]
+    >`select id,owner_id,url,context from suggestions s where owner_id<>${actor} and not exists(select from suggestion_decisions d where d.id=s.id) order by created_at,id limit 30 offset ${page * 30}`;
+    const items = [];
+    for (const row of rows) {
+      if ((await this.status(row.owner_id, row.id)).state === 'pending')
+        items.push({ id: row.id, url: row.url, context: row.context });
+    }
+    return items;
+  }
+  async decideSuggestion(actor: string, id: string, outcome: string, reason: string) {
     return this.db.begin(async (tx) => {
       const [row] = await tx<
-        { url: string }[]
-      >`select url from suggestions where id=${id} and owner_id=${actor}`;
+        { owner_id: string }[]
+      >`select owner_id from suggestions where id=${id} and owner_id<>${actor} for update`;
       if (!row) throw new NotFoundException();
-      const matches = await tx<
-        { id: string }[]
-      >`select distinct s.id from source_items i join source_revisions o on i.id=o.item_id join revision_sources l on l.revision_id=o.id join stories s on s.id=l.story_id and s.current_version=l.version where i.canonical_url=${row.url} order by s.id`;
-      for (const match of matches) {
-        try {
-          const story = await this.visible(tx, match.id);
-          return { id, state: 'matched', slug: story.slug };
-        } catch (error) {
-          if (!(error instanceof NotFoundException)) throw error;
-        }
-      }
-      return { id, state: 'pending' };
+      if ((await this.lookup(tx, row.owner_id, id)).state !== 'pending')
+        throw new ConflictException();
+      await tx`insert into suggestion_decisions(id,staff,outcome,reason) values(${id},${actor},${outcome},${reason})`;
+      return { outcome };
     });
+  }
+  async status(actor: string, id: string) {
+    return this.db.begin((tx) => this.lookup(tx, actor, id));
+  }
+  private async lookup(tx: postgres.TransactionSql, actor: string, id: string) {
+    const [row] = await tx<
+      { url: string }[]
+    >`select url from suggestions where id=${id} and owner_id=${actor}`;
+    if (!row) throw new NotFoundException();
+    const [decision] = await tx<
+      { outcome: string; reason: string }[]
+    >`select outcome,reason from suggestion_decisions where id=${id}`;
+    if (decision) return { id, state: decision.outcome, reason: decision.reason };
+    const matches = await tx<
+      { id: string }[]
+    >`select distinct s.id from source_items i join source_revisions o on i.id=o.item_id join revision_sources l on l.revision_id=o.id join stories s on s.id=l.story_id and s.current_version=l.version where i.canonical_url=${row.url} order by s.id`;
+    for (const match of matches) {
+      try {
+        const story = await this.visible(tx, match.id);
+        return { id, state: 'matched', slug: story.slug };
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
+    }
+    return { id, state: 'pending' };
   }
 
   private async thread(tx: postgres.TransactionSql, id: string, write = false) {
@@ -92,6 +207,7 @@ export class Community {
   async vote(actor: string, id: string, on?: boolean) {
     return this.db.begin(async (tx) => {
       await this.thread(tx, id);
+      if (on) await writable(tx, actor);
       if (on === true)
         await tx`insert into votes(story_id,user_id) values(${id},${actor}) on conflict do nothing`;
       if (on === false) await tx`delete from votes where story_id=${id} and user_id=${actor}`;
@@ -102,11 +218,12 @@ export class Community {
   }
   async post(actor: string, id: string, body: string, parent?: string) {
     return this.db.begin(async (tx) => {
+      await writable(tx, actor);
       await this.thread(tx, id, true);
       if (
         parent &&
         !(
-          await tx`select id from comments where story_id=${id} and id=${parent} and not hidden for share`
+          await tx`select id from comments where story_id=${id} and id=${parent} and not hidden and not exists(select from boundaries where mode='block' and ((viewer=${actor} and subject=comments.user_id) or (viewer=comments.user_id and subject=${actor}))) for share`
         ).length
       )
         throw new NotFoundException();
@@ -117,6 +234,7 @@ export class Community {
   }
   async edit(actor: string, id: string, version: number, body: string) {
     return this.db.begin(async (tx) => {
+      await writable(tx, actor);
       const [comment] = await tx<
         { story_id: string }[]
       >`select story_id from comments where user_id=${actor} and id=${id} and not hidden`;
@@ -133,7 +251,8 @@ export class Community {
       const locked = await this.thread(tx, id);
       const rows = await tx<
         { id: string }[]
-      >`select id,parent_id as "parentId",version,case when hidden then null else body end body,
+      >`select id,parent_id as "parentId",version,(select mode from boundaries where viewer=${actor ?? ''} and subject=comments.user_id) preference,
+ case when hidden or exists(select from boundaries where (viewer=${actor ?? ''} and subject=comments.user_id) or (mode='block' and viewer=comments.user_id and subject=${actor ?? ''})) then null else body end body,
  (not hidden and user_id=${actor ?? ''}) mine,created_at as "createdAt"
  from comments where story_id=${id}
  ${cursor ? tx`and (created_at,id)<(select created_at,id from comments where story_id=${id} and id=${cursor})` : tx``}

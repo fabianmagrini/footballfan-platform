@@ -286,3 +286,39 @@ export const decisionList = z.array(
 export const voteBursts = z.array(
   z.object({ storyId: z.string(), voters: z.number().int(), computed: z.string() })
 );
+
+export const searchText = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/[\p{L}\p{N}]/u)
+  .refine((q) => !q.includes('\0'));
+export const interestId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(180)
+  .refine((q) => !q.includes('\0'));
+export const followInput = z.object({ frequency: z.enum(['all', 'major', 'mute']) }).strict();
+export const preferences = z.array(followInput.extend({ interest: interestId })).max(200);
+export type Preferences = z.infer<typeof preferences>;
+export function interests(story: Story) {
+  return [
+    ...story.entities.map((e) => ({ id: e.id, label: e.name, kind: e.type })),
+    { id: 'topic:' + story.category, label: story.category, kind: 'topic' }
+  ];
+}
+export function followsStory(story: Story, choices: Preferences) {
+  const ids = new Set(interests(story).map((i) => i.id));
+  const matches = choices.filter((p) => ids.has(p.interest));
+  return (
+    !matches.some((p) => p.frequency === 'mute') &&
+    matches.some(
+      (p) =>
+        p.frequency === 'all' ||
+        story.evidenceStatus === 'officially_announced' ||
+        story.evidenceStatus === 'corroborated'
+    )
+  );
+}

@@ -10,8 +10,8 @@ export class PublicStories {
     if (!this.repository.readerVersion) throw Error('Reader version unavailable');
     return this.repository.readerVersion();
   }
-  async published(key?: string, discussed = false) {
-    const revisions = [...(await this.repository.current(key))];
+  async published(key?: string, discussed = false, query?: string) {
+    const revisions = [...(await this.repository.current(key, query))];
     if (discussed) {
       const score = (r: (typeof revisions)[number]) =>
         r.discussionScore ??

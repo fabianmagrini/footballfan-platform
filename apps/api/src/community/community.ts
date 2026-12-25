@@ -1,3 +1,4 @@
+import { interests, preferences, followsStory, type Preferences } from '@footballfan/contracts';
 import { charge, deliverRanks } from './ranking.js';
 import { Safety, writable } from './safety.js';
 import { Moderation } from './moderation.js';
@@ -44,6 +45,34 @@ export class Community {
         });
     }, 5000).unref();
   }
+  async preferences(actor: string) {
+    return preferences.parse(
+      await this.db`select interest,frequency from follows where actor=${actor} order by interest`
+    );
+  }
+  private published() {
+    return new PublicStories({
+      current: () => readRevisions(this.db, this.production)
+    }).published();
+  }
+  async following(actor: string) {
+    const choices = await this.preferences(actor);
+    return (await this.published()).filter((story) => followsStory(story, choices));
+  }
+  async follow(actor: string, id: string, frequency?: Preferences[number]['frequency']) {
+    if (!frequency) await this.db`delete from follows where actor=${actor} and interest=${id}`;
+    else {
+      if (!(await this.published()).some((s) => interests(s).some((i) => i.id === id)))
+        throw new NotFoundException();
+      await this.db.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
+        const rows =
+          await tx`insert into follows select ${actor},${id},${frequency} where (select count(*) from follows where actor=${actor} and interest<>${id})<200 on conflict(actor,interest) do update set frequency=excluded.frequency returning interest`;
+        if (!rows.length) throw new ConflictException();
+      });
+    }
+    return this.preferences(actor);
+  }
   async requireOpen(actor: string) {
     if (
       (
@@ -57,6 +86,7 @@ export class Community {
     await this.db.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
       await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
+      await tx`delete from follows where actor=${actor}`;
       await tx`delete from account_limits where actor=${actor}`;
       await tx`delete from boundaries where viewer=${actor} or subject=${actor}`;
       await tx`delete from votes where user_id=${actor}`;

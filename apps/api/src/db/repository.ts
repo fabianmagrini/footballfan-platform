@@ -46,15 +46,16 @@ export class PostgresStories implements StoryRepository {
     >`select m.canonical_id from story_merges m join stories s on s.id=m.duplicate_id where (s.slug=${key} or s.id=${key}) and s.state='ARCHIVED' and exists(select 1 from story_revisions r where r.story_id=s.id and r.approved_at is not null)`;
     return row?.canonical_id;
   }
-  async current(key?: string): Promise<Revision[]> {
-    return readerQuery(() => readRevisions(this.db, this.production, key));
+  async current(key?: string, query?: string): Promise<Revision[]> {
+    return readerQuery(() => readRevisions(this.db, this.production, key, false, query));
   }
 }
 export async function readRevisions(
   sql: postgres.ISql,
   production: boolean,
   key?: string,
-  editorial = false
+  editorial = false,
+  query?: string
 ): Promise<Revision[]> {
   const rows = await sql<
     {
@@ -84,6 +85,13 @@ export async function readRevisions(
  join source_items i on i.id=o.item_id join sources p on p.id=i.source_id
  where ${editorial ? sql`s.state in ('REVIEW_REQUIRED','READY','PUBLISHED','DEVELOPING')` : sql`s.state in ('PUBLISHED','DEVELOPING') and r.approved_at is not null`}
  ${key === undefined ? sql`` : sql`and (s.id=${key} or s.slug=${key})`}
+ ${
+   query
+     ? sql`and (story_text(r.body) @@ plainto_tsquery('simple',${query}) or exists(
+ select from revision_sources rs join source_revisions sr on sr.id=rs.revision_id join source_items si on si.id=sr.item_id join sources pub on pub.id=si.source_id
+ where rs.story_id=s.id and rs.version=r.version and (story_text(r.body)||to_tsvector('simple',pub.publisher)) @@ plainto_tsquery('simple',${query})))`
+     : sql``
+ }
  group by s.id,r.story_id,r.version
  having bool_and(p.enabled and p.review_state='approved' and p.allow_links and (p.allow_headline or not exists(select 1 from feed_outbox f where f.revision_id=o.id)) and (p.method<>'fixture' or ${!production}))
  order by r.material_at desc,s.id`;

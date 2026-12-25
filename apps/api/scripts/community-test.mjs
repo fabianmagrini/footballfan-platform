@@ -230,7 +230,24 @@ try {
   await deliverRanks(db);
   assert.equal((await call('get', 'admin/vote-bursts', mod)).body.length, 0);
   await call('get', 'feed?view=discussed').expect(200);
+  for (const q of ['Football Australia', 'squad', 'competition', 'Sydney Australia'])
+    assert.equal(
+      (await call('get', 'search?q=' + encodeURIComponent(q)).expect(200)).body.stories.length,
+      1
+    );
+  await call('get', 'search?q=...').expect(400);
+  await call('put', 'me/follows/unknown').send({ frequency: 'all' }).expect(404);
+  const club = 'me/follows/australia-women';
+  await call('put', club).send({ frequency: 'all' }).expect(200);
+  assert.equal((await call('get', 'me/following')).body.length, 1);
+  assert.equal((await call('get', 'me/following', bob)).body.length, 0);
+  await call('put', 'me/follows/topic:competition').send({ frequency: 'mute' }).expect(200);
+  assert.equal((await call('get', 'me/following')).body.length, 0);
+  assert.equal((await call('get', 'feed')).body.stories.length, 1);
+  await call('delete', 'me/follows/topic:competition').expect(200);
   await db`update stories set state='WITHDRAWN'`;
+  assert.equal((await call('get', 'search?q=squad')).body.stories.length, 0);
+  assert.equal((await call('get', 'me/following')).body.length, 0);
   await call('put', story + '/vote').expect(404);
   await call('get', story + '/comments').expect(404);
   console.log(

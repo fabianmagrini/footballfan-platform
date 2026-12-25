@@ -254,3 +254,5 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] H9-03 Staff triage and owner notifications
 
 - [x] H9-04 Distributed account limits and discussion ranking
+
+- [x] FE-11a Published search and private follows

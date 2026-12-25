@@ -20,6 +20,8 @@ import {
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
+  followInput,
+  interestId,
   submissionDecision,
   actionInput,
   boundaryInput,
@@ -99,6 +101,26 @@ export class CommunityController {
   close(@Req() req: Member, @Headers('x-confirm-closure') confirm: string) {
     if (confirm !== 'DELETE') throw new BadRequestException();
     return this.store.close(req.actor);
+  }
+  @Get('me/follows')
+  @Header('Cache-Control', 'private, no-store')
+  follows(@Req() req: Member) {
+    return this.store.preferences(req.actor);
+  }
+  @Get('me/following')
+  @Header('Cache-Control', 'private, no-store')
+  following(@Req() req: Member) {
+    return this.store.following(req.actor);
+  }
+  @Put('me/follows/:id')
+  @Header('Cache-Control', 'private, no-store')
+  follow(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
+    return this.store.follow(req.actor, parse(interestId, id), parse(followInput, body).frequency);
+  }
+  @Delete('me/follows/:id')
+  @Header('Cache-Control', 'private, no-store')
+  unfollow(@Req() req: Member, @Param('id') id: string) {
+    return this.store.follow(req.actor, parse(interestId, id));
   }
   @Get('notifications')
   @Header('Cache-Control', 'private, no-store')

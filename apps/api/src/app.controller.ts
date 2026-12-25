@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import {
+  BadRequestException,
   Header,
   Res,
   Controller,
@@ -11,6 +12,7 @@ import {
   Query
 } from '@nestjs/common';
 import {
+  searchText,
   feedResponseSchema,
   publicStorySchema,
   type FeedResponse,
@@ -39,6 +41,18 @@ export class AppController {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Reader-Version', (await this.version()).version);
     }
+  }
+  @Get('search')
+  async search(@Query('q') q: unknown, @Res({ passthrough: true }) res?: ServerResponse) {
+    const input = searchText.safeParse(q);
+    if (!input.success) throw new BadRequestException();
+    await this.stamp(res);
+    const stories = await this.stories.published(undefined, false, input.data);
+    return feedResponseSchema.parse({
+      stories,
+      nextCursor: null,
+      snapshotId: createHash('sha256').update(JSON.stringify(stories)).digest('hex')
+    });
   }
   @Get('feed')
   async feed(

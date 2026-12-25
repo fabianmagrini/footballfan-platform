@@ -16,3 +16,7 @@ Read `football-intelligence-platform-spec.md`, `README.md`, and the relevant ADR
 ## Required verification
 
 Run the narrowest test during iteration, then `pnpm check` and `pnpm format:check` before handoff. Report what ran and any checks that could not run. Do not claim a requirement is met without evidence.
+
+## Operating profiles
+
+Default to local. Follow [the profile runbook](docs/runbooks/PROFILES.md). Keep changes to forecasts, ceilings, access and topology explicit in review. Regenerate the projection after building contracts and run pnpm test:profiles plus mock Terraform tests. Do not change reviewed baselines to clear failures without owner review. Profile tooling must stay offline. Never provision, activate schedules, widen ingress or change live grants with a profile command.

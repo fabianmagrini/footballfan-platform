@@ -11,6 +11,7 @@ import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import {
   BasicTracerProvider,
+  TraceIdRatioBasedSampler,
   BatchSpanProcessor,
   type SpanExporter
 } from '@opentelemetry/sdk-trace-base';
@@ -24,7 +25,16 @@ let provider: BasicTracerProvider | undefined;
 export function setupTracing(service: Service, exporter?: SpanExporter) {
   const url = process.env.FF_TRACES_URL;
   if (!url && !exporter) return;
+  const ratio = Number(process.env.FF_TRACE_RATIO ?? 1);
+  if (
+    !Number.isFinite(ratio) ||
+    ratio < 0 ||
+    ratio > 1 ||
+    process.env.FF_TRACE_RATIO?.trim() === ''
+  )
+    throw Error('Invalid trace ratio');
   provider = new BasicTracerProvider({
+    sampler: new TraceIdRatioBasedSampler(ratio),
     resource: resourceFromAttributes({ 'service.name': 'footballfan-' + service }),
     spanProcessors: [
       new BatchSpanProcessor(exporter ?? new OTLPTraceExporter({ url, timeoutMillis: 2500 }), {

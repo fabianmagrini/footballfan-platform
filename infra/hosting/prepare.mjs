@@ -6,9 +6,12 @@ import { mirroredSlots, manifestDigest } from './mirror.mjs';
 import { attest, verifyEvidence } from '../security/inventory.mjs';
 import { readFileSync } from 'node:fs';
 import { deploymentImages } from './images.mjs';
-const [, , blue, green, option, project, ...extra] = process.argv;
+const [, , blue, green, option, project, profile, ...extra] = process.argv;
 assert(
-  blue && green && !extra.length && ((!option && !project) || (option === '--gcp' && project))
+  blue &&
+    green &&
+    !extra.length &&
+    ((!option && !project && !profile) || (option === '--gcp' && project))
 );
 const records = {};
 let images = {};
@@ -26,11 +29,16 @@ if (option === '--gcp') {
   const rehearsal = JSON.parse(bytes);
   const age = Date.now() - Date.parse(rehearsal.at);
   assert(age >= 0 && age <= 86400000);
-  images = mirroredSlots(project, records, rehearsal, (ref) =>
-    manifestDigest(
-      execFileSync('crane', ['manifest', ref], { timeout: 30000, maxBuffer: 4194304 }),
-      ref
-    )
+  images = mirroredSlots(
+    project,
+    records,
+    rehearsal,
+    (ref) =>
+      manifestDigest(
+        execFileSync('crane', ['manifest', ref], { timeout: 30000, maxBuffer: 4194304 }),
+        ref
+      ),
+    profile
   );
 }
-console.log(JSON.stringify({ images }, null, 2));
+console.log(JSON.stringify({ images, profile }, null, 2));

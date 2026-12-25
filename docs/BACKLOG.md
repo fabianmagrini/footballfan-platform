@@ -267,3 +267,21 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] INF-09 Rehearse local staging and rollback
 
 - [ ] INF-09 hosted qualification requires an approved staging project, private networking, operator identity, billing and delivery checks, live pgvector and PITR qualification, actual traffic rehearsal and owner sign-off. See [portable staging](runbooks/PORTABILITY.md).
+
+## Operating profiles
+
+- [x] OP-01 Separate operating capacity from deployment environment
+- [x] OP-02 Validate inherited profile contracts
+- [x] OP-03 Forecast and compare AUD costs
+- [x] OP-04 Personal GCP capacity
+- [x] OP-05 Scheduled processing
+- [x] OP-06 Resource protection
+- [x] OP-07 Membership admission
+- [x] OP-08 Logging, trace sampling and spend alerts
+- [x] OP-09 Temporary beta staging
+- [x] OP-10 Production capacity rehearsal
+- [x] OP-11 Upgrade and downgrade plans
+- [x] OP-12 CI and agent controls
+- [x] OP-13 Offline qualification
+
+- [ ] [Operating profiles](runbooks/PROFILES.md) hosted qualification is on hold. Reconcile illustrative forecasts with targets, obtain owner approval for spend and infrastructure, then verify restricted identities, retention, alerts, expiry handling, capacity and recovery. Offline completion does not grant deployment approval.

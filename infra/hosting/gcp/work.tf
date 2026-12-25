@@ -2,15 +2,16 @@ variable "job_slot" {
   type    = string
   default = null
   validation {
-    condition     = var.job_slot == null ? true : contains(["blue", "green"], var.job_slot)
+    condition     = var.job_slot == null ? true : contains(local.slots, var.job_slot)
     error_message = "Jobs require a reviewed slot."
   }
 }
 locals {
-  jobs = var.job_slot == null ? {} : {
+  jobs = merge(var.job_slot == null ? {} : {
     poll     = { role = "worker", script = "dist/ingest.js" }
     delivery = { role = "api", script = "dist/db/dispatch.js" }
-  }
+  }, var.job_slot != null && try(local.capacity.rank > 0, false) ? { ranking = { role = "api", script = "dist/community/rank-once.js" } } : {})
+  periods = { for name, job in local.jobs : name => try(local.capacity[name == "ranking" ? "rank" : name], 1) }
 }
 resource "google_cloud_run_v2_job" "batch" {
   for_each = local.jobs
@@ -21,7 +22,7 @@ resource "google_cloud_run_v2_job" "batch" {
     template {
       service_account = "ff-${each.key}@${var.project}.iam.gserviceaccount.com"
       max_retries     = 0
-      timeout         = "240s"
+      timeout         = "${try(local.capacity.timeout, 240)}s"
       vpc_access {
         egress = "ALL_TRAFFIC"
         network_interfaces {
@@ -30,6 +31,13 @@ resource "google_cloud_run_v2_job" "batch" {
         }
       }
       containers {
+        dynamic "env" {
+          for_each = local.runtime_env
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
         image = var.images[var.job_slot][each.value.role]
         args  = [each.value.script]
         env {
@@ -53,7 +61,7 @@ resource "google_cloud_scheduler_job" "batch" {
   for_each  = local.jobs
   name      = "ff-${each.key}"
   region    = local.region
-  schedule  = "* * * * *"
+  schedule  = local.periods[each.key] == 1 ? "* * * * *" : "${each.key == "poll" ? 2 : each.key == "ranking" ? 1 : 0}-59/${local.periods[each.key]} * * * *"
   time_zone = "Etc/UTC"
   paused    = true
   http_target {
@@ -63,7 +71,7 @@ resource "google_cloud_scheduler_job" "batch" {
   }
 }
 resource "google_cloud_run_v2_worker_pool" "ranking" {
-  count    = var.job_slot == null ? 0 : 1
+  count    = var.job_slot == null || try(local.capacity.rank > 0, false) ? 0 : 1
   location = local.region
   name     = "ff-ranking"
   scaling {
@@ -80,6 +88,13 @@ resource "google_cloud_run_v2_worker_pool" "ranking" {
       }
     }
     containers {
+      dynamic "env" {
+        for_each = local.runtime_env
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
       image = var.images[var.job_slot].api
       args  = ["dist/community/rank-worker.js"]
       env {

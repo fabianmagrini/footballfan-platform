@@ -10,7 +10,7 @@ The worker feed tests compare all four mappings, hostile XML, destination checks
 
 Migration 003 adds an explicit headline right, default off. Only enabled reviewed sources with link, fetch and headline rights and supported parser version enter the poll view. A registry update invalidates cached validators and fences in-flight results. A one-minute lease with a random token lets another worker reclaim stalled requests. Network I/O happens outside transactions. IPv4 DNS answers must all be public unicast. The connection pins one answer while retaining the original TLS hostname. Redirects and compressed responses are refused. Use isolated outbound networking in deployment.
 
-Successful batches commit observations, outbox events, ETag, Last-Modified and next due time together. Failed attempts back off from 30 seconds with jitter and stop on the fifth failure. Inspect feed_polls.last_error and dead_at. After resolving the fault reset failures to zero, dead_at to null and due_at to now() for the affected source only. Registry changes also reset polling. The ingestion integration test covers revocation during fetch and dead-letter recovery.
+Successful batches commit observations, outbox events, ETag, Last-Modified and next due time together. Failed attempts back off from 30 seconds with jitter and stop on the fifth failure locally or after three retries under hosted [operating profiles](../runbooks/PROFILES.md). Inspect feed_polls.last_error and dead_at. After resolving the fault reset failures to zero, dead_at to null and due_at to now() for the affected source only. Registry changes also reset polling. The ingestion integration test covers revocation during fetch and dead-letter recovery.
 
 ## H8c • Review delivery
 

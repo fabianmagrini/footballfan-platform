@@ -50,6 +50,8 @@ jobs:
           timeout 60 bash -c 'until docker exec ci-postgres pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done'
       - run: pnpm format:check
       - run: pnpm check
+      - run: pnpm test:profiles
+      - run: pnpm profile:test
       - run: pnpm test:ai
       - run: pnpm test:release
       - run: pnpm test:operations

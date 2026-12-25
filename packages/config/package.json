@@ -16,7 +16,11 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json"
   },
+  "devDependencies": {
+    "postgres": "^3.4.7"
+  },
   "dependencies": {
+    "@footballfan/contracts": "workspace:*",
     "zod": "4.6.7"
   }
 }

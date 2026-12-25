@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { charge, deliverRanks } from '../dist/community/ranking.js';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
@@ -58,6 +59,29 @@ try {
     http[method]('/api/v1/' + path)
       .set('Authorization', 'Bearer ' + token)
       .set('Idempotency-Key', key);
+  process.env.FF_PROFILE = 'personal';
+  const access = (token) => call('get', 'notifications', token);
+  await access(alice).expect(403);
+  const hash = (id) =>
+    createHash('sha256')
+      .update(JSON.stringify(['test', id]))
+      .digest('hex');
+  await db`insert into profile_members(profile,subject_hash,approved_by,activated_at) select 'personal',lpad(i::text,64,'0'),'fixture',now() from generate_series(1,24)i`;
+  for (const user of ['alice', 'bob'])
+    await db`insert into profile_members(profile,subject_hash,approved_by) values('personal',${hash(user)},'fixture')`;
+  const attempts = await Promise.all([access(alice), access(bob)]);
+  assert.deepEqual(attempts.map((a) => a.status).sort(), [200, 403]);
+  const [winner, waiting] = attempts[0].status === 200 ? [alice, bob] : [bob, alice];
+  await db`update profile_members set revoked_at=now() where activated_at is not null and subject_hash in (${hash('alice')},${hash('bob')})`;
+  await access(winner).expect(403);
+  await access(waiting).expect(200);
+  for (const profile of ['beta', 'production']) {
+    process.env.FF_PROFILE = profile;
+    await access(waiting).expect(403);
+    await db`insert into profile_members(profile,subject_hash,approved_by) values(${profile},${hash('alice')},'fixture')`;
+    await access(alice).expect(200);
+  }
+  delete process.env.FF_PROFILE;
   const editorialQueue = 'admin/editorial/queue';
   await call('get', editorialQueue, alice).expect(401);
   const contributor = await sign('alice', 'contributor', true, true, 'footballfan-editorial');

@@ -1,3 +1,4 @@
+import { operatingProfile } from '@footballfan/contracts/profiles';
 import type postgres from 'postgres';
 import { randomUUID, createHash } from 'node:crypto';
 import { parseFeed } from './feed.js';
@@ -9,8 +10,14 @@ interface Lease extends FeedRequest {
   policy_version: string;
   cadence_seconds: number;
 }
-async function claim(db: postgres.Sql, token: string) {
+const exhausted = new Error('Daily poll quota exhausted');
+async function claim(db: postgres.Sql, token: string, policy: ReturnType<typeof operatingProfile>) {
   return db.begin(async (tx) => {
+    if (
+      policy.provider !== 'local' &&
+      (await tx`select 1 from pollable_sources offset ${policy.sources} limit 1`).length
+    )
+      throw Error('Source limit exceeded');
     await tx`insert into feed_polls(source_id,policy_version) select id,policy_version from pollable_sources order by id on conflict do nothing`;
     const [source] = await tx<Lease[]>`with next as (
  select p.source_id from feed_polls p join pollable_sources s on s.id=p.source_id
@@ -25,6 +32,11 @@ async function claim(db: postgres.Sql, token: string) {
  dead_at=null,policy_version=s.policy_version
  from next n join pollable_sources s on s.id=n.source_id where p.source_id=n.source_id
  returning s.id,s.method,s.policy_version,s.cadence_seconds,s.domain,s.feed_url,p.etag,p.modified`;
+    if (source && policy.provider !== 'local') {
+      const usage =
+        await tx`insert into poll_usage values((now() at time zone 'UTC')::date,1) on conflict(day) do update set used=poll_usage.used+1 where poll_usage.used<${policy.requests} returning used`;
+      if (!usage.length) throw exhausted;
+    }
     return source;
   });
 }
@@ -46,7 +58,11 @@ async function record(
 
 export async function poll(db: postgres.Sql, fetcher = fetchFeed) {
   const token = randomUUID();
-  const source = await claim(db, token);
+  const policy = operatingProfile(process.env.FF_PROFILE);
+  const source = await claim(db, token, policy).catch((err: unknown) => {
+    if (err !== exhausted) throw err;
+    return undefined;
+  });
   if (!source) return 'idle';
   let stage = 'transport';
   try {
@@ -70,7 +86,7 @@ export async function poll(db: postgres.Sql, fetcher = fetchFeed) {
     });
   } catch {
     const [row] = await db`update feed_polls set token=null,lease_until=null,last_error=${stage},
- failures=failures+1,dead_at=case when failures>=4 then now() end,
+ failures=failures+1,dead_at=case when failures>=${policy.provider === 'local' ? 4 : policy.retries} then now() end,
  due_at=now()+make_interval(secs=>30*power(2,failures)+random()*10)
  where source_id=${source.id} and token=${token} returning dead_at`;
     return !row ? 'stale' : row.dead_at ? 'dead' : 'retry';

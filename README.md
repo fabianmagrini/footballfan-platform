@@ -4,6 +4,10 @@ Football Fan is a story-first football intelligence platform for [footballfan.co
 
 This repository currently contains the Phase 1 foundation: a responsive reader experience, contract-validated NestJS API, permission-gated ingestion worker, pure domain policies, fictional fixtures, and automated quality gates. The API reads PostgreSQL when DATABASE_URL is set. Development without a database uses the in-memory fixture.
 
+## Operating profiles
+
+Development defaults to local. After building, use `pnpm profile:compare personal beta` or `pnpm profile:test` to review capacity, cost and unresolved gates offline. See the [operating profiles runbook](docs/runbooks/PROFILES.md) for local, personal, beta and production.
+
 ## Quick start
 
 Use Node.js 22.22.2 or newer on the 22 line, Corepack and Docker for infrastructure and drills. Install Trivy for local security checks.

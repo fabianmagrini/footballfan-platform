@@ -73,3 +73,104 @@ run "invalid_budget" {
   }
   expect_failures = [var.billing]
 }
+
+run "personal" {
+  command = plan
+  variables {
+    profile = "personal"
+    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+  }
+  assert {
+    condition     = length(google_cloud_run_v2_service.slot) == 1 && google_cloud_run_v2_service.slot["blue"].template[0].scaling[0].min_instance_count == 0 && google_cloud_run_v2_service.slot["blue"].template[0].scaling[0].max_instance_count == 2 && length(google_compute_region_url_map.staging) == 0 && length(google_compute_region_backend_service.slot) == 0 && google_sql_database_instance.staging.settings[0].tier == "db-f1-micro" && google_sql_database_instance.staging.settings[0].availability_type == "ZONAL" && google_sql_database_instance.staging.settings[0].disk_size == 10
+    error_message = "Unexpected personal capacity or load balancer."
+  }
+}
+run "no_local" {
+  command = plan
+  variables { profile = "local" }
+  expect_failures = [var.profile]
+}
+
+run "personal_jobs" {
+  command = plan
+  variables {
+    profile  = "personal"
+    job_slot = "blue"
+    images   = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+  }
+  assert {
+    condition     = length(google_cloud_run_v2_worker_pool.ranking) == 0 && length(google_cloud_run_v2_job.batch) == 3 && google_cloud_scheduler_job.batch["ranking"].schedule == "1-59/15 * * * *" && google_cloud_scheduler_job.batch["poll"].schedule == "2-59/30 * * * *" && alltrue([for j in google_cloud_scheduler_job.batch : j.paused]) && google_cloud_run_v2_job.batch["delivery"].template[0].template[0].timeout == "120s"
+    error_message = "Personal jobs must be staggered, finite and paused."
+  }
+}
+
+run "personal_alerts" {
+  command = plan
+  variables {
+    profile = "personal"
+    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    billing = { account = "AAAAAA-BBBBBB-CCCCCC", project_number = "123456789012", currency = "AUD", monthly = 30, channel = "projects/ff-staging-example/notificationChannels/1234" }
+  }
+  assert {
+    condition     = google_logging_project_bucket_config.application[0].retention_days == 14 && local.runtime_env.FF_TRACE_RATIO == "0.01" && alltrue([for t in google_billing_budget.staging[0].threshold_rules : contains([15, 25, 40], floor(t.threshold_percent * 30 + 0.5))])
+    error_message = "Check profile log retention, sampling and AUD alerts."
+  }
+}
+
+run "beta" {
+  command = plan
+  variables {
+    profile    = "beta"
+    expires_at = timeadd(timestamp(), "24h")
+    job_slot   = "blue"
+    images     = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+  }
+  assert {
+    condition     = google_sql_database_instance.staging.settings[0].tier == "db-g1-small" && google_cloud_run_v2_service.slot["blue"].template[0].scaling[0].max_instance_count == 5 && length(google_cloud_run_v2_job.batch) == 3 && google_cloud_scheduler_job.batch["delivery"].schedule == "* * * * *"
+    error_message = "Beta temporary capacity mismatch."
+  }
+}
+run "expired" {
+  command = plan
+  variables {
+    profile    = "beta"
+    expires_at = "2020-01-01T00:00:00Z"
+    images     = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+  }
+  expect_failures = [var.expires_at]
+}
+
+run "production_rehearsal" {
+  command = plan
+  variables {
+    profile     = "production"
+    job_slot    = "green"
+    active_slot = "green"
+  }
+  assert {
+    condition     = google_sql_database_instance.staging.settings[0].availability_type == "REGIONAL" && google_sql_database_instance.staging.settings[0].backup_configuration[0].point_in_time_recovery_enabled && google_sql_database_instance.staging.settings[0].disk_size == 50 && length(google_compute_region_url_map.staging) == 1 && length(google_cloud_run_v2_service.slot) == 2 && alltrue([for svc in google_cloud_run_v2_service.slot : svc.template[0].scaling[0].min_instance_count == 1 && svc.deletion_protection])
+    error_message = "Require recovery and two warm protected slots."
+  }
+  assert {
+    condition     = length(google_cloud_run_v2_job.batch) == 2 && length(google_cloud_run_v2_worker_pool.ranking) == 1 && google_cloud_run_v2_worker_pool.ranking[0].scaling[0].manual_instance_count == 0
+    error_message = "One parked continuous ranking pool with no duplicate ranking job."
+  }
+}
+
+run "wrong_budget" {
+  command = plan
+  variables {
+    profile = "personal"
+    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    billing = { account = "AAAAAA-BBBBBB-CCCCCC", project_number = "123456789012", currency = "AUD", monthly = 100, channel = "projects/ff-staging-example/notificationChannels/1234" }
+  }
+  expect_failures = [var.billing]
+}
+run "beta_missing_expiry" {
+  command = plan
+  variables {
+    profile = "beta"
+    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+  }
+  expect_failures = [var.expires_at]
+}

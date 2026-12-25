@@ -9,6 +9,14 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "profile:generate": "node infra/profiles/projection.mjs && prettier --write infra/hosting/gcp/profiles.json",
+    "profile:test": "node infra/profiles/cli.mjs test",
+    "profile:plan": "node infra/profiles/cli.mjs plan",
+    "profile:transition": "node infra/profiles/cli.mjs transition",
+    "profile:estimate": "node infra/profiles/cli.mjs estimate",
+    "profile:compare": "node infra/profiles/cli.mjs compare",
+    "profile:validate": "node infra/profiles/cli.mjs validate",
+    "test:profiles": "node --test infra/profiles/*.test.mjs",
     "test:shell": "pnpm --filter @footballfan/web exec playwright test shell.spec.ts --project=chromium",
     "test:a11y": "pnpm --filter @footballfan/web exec playwright test accessibility.spec.ts",
     "test:e2e": "pnpm --filter @footballfan/web exec playwright test",

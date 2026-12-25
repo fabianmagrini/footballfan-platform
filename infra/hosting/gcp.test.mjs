@@ -71,6 +71,14 @@ test('promotion binds each role and slot to an identical remote manifest', () =>
     run().green.worker,
     /australia-southeast1-docker.pkg.dev\/ff-staging-test\/footballfan\/worker@sha256:b{64}$/
   );
+  const selected = (profile, get = lookup) =>
+    mirroredSlots('ff-staging-test', { blue, green }, rehearsal, get, profile);
+  for (const profile of ['personal', 'beta']) {
+    assert.deepEqual(selected(profile), { blue: run().green });
+    assert.throws(() => selected(profile, () => green.digest));
+  }
+  assert.deepEqual(selected('production'), run());
+  assert.throws(() => selected('local'));
   assert.throws(() => run(() => blue.digest));
   assert.throws(() => run(lookup, { ...rehearsal, baseline: green }));
   assert.throws(() => registryCopies('production', green.images));

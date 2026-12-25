@@ -235,3 +235,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] RC-12c Bind protected approvals to a specific release plan.
 - [x] RC-12d Exercise end-to-end promotion and rollback gates without deploying.
 - [ ] Configure the protected environment and verify actual candidate evidence and approvals before any live transition.
+
+## RC-13 through FE-11
+
+- [x] RC-13 Protect main with mandatory up-to-date Actions checks (verify and staging-plan), PRs, conversation resolution and admin enforcement. Sole owner approval on release-approval, main only, no admin bypass.

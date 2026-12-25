@@ -31,7 +31,7 @@ const review = { state: 'approved', user: { id: 23, type: 'User' }, environments
 function check(r = run, rules = [rule], history = [review], at = now) {
   const data = {
     'actions/runs/10': r,
-    'environments/release-approval': { ...env, protection_rules: rules },
+    'environments/release-approval': { ...env, can_admins_bypass: false, protection_rules: rules },
     'actions/runs/10/approvals': history
   };
   return verifyApproval(plan, '10', (path) => data[path], at);
@@ -68,4 +68,17 @@ test('missing protections, bypass, teams, rejection or environment changes fail 
     [{ ...review, environments: [{ ...env, id: 22 }] }]
   ])
     assert.throws(() => check(run, [rule], history));
+});
+
+test('owner-only approval still requires a matching recorded decision', () => {
+  const actor = { id: 1428227, type: 'User' };
+  const rules = [
+    { ...rule, prevent_self_review: false, reviewers: [{ type: 'User', reviewer: actor }] }
+  ];
+  const r = { ...run, actor },
+    history = [{ ...review, user: actor }];
+  assert.equal(check(r, rules, history), actor.id);
+  assert.throws(() => check(run, rules, history));
+  assert.throws(() => check(r, rules, []));
+  assert.throws(() => check(r, rules, [review]));
 });

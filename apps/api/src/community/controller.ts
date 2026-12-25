@@ -45,6 +45,11 @@ export class CommunityController {
     if (!this.service) throw new ServiceUnavailableException();
     return this.service;
   }
+  @Delete('account')
+  close(@Req() req: Member, @Headers('x-confirm-closure') confirm: string) {
+    if (confirm !== 'DELETE') throw new BadRequestException();
+    return this.store.close(req.actor);
+  }
   @Post('submissions')
   @HttpCode(202)
   submit(@Req() req: Member, @Headers('idempotency-key') key: unknown, @Body() body: unknown) {

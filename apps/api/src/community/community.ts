@@ -2,7 +2,12 @@ import { Moderation } from './moderation.js';
 import type postgres from 'postgres';
 import { createHash, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  BadRequestException,
+  ConflictException,
+  NotFoundException
+} from '@nestjs/common';
 import { canonicalisePublicUrl } from '@footballfan/domain';
 import { readRevisions } from '../db/repository.js';
 import { PublicStories } from '../public-stories.js';
@@ -14,6 +19,26 @@ export class Community {
     private production: boolean
   ) {
     this.moderation = new Moderation(db);
+  }
+  async requireOpen(actor: string) {
+    if (
+      (
+        await this
+          .db`select 1 from closed_accounts where subject_hash=${createHash('sha256').update(actor).digest('hex')}`
+      ).length
+    )
+      throw new ForbiddenException();
+  }
+  async close(actor: string) {
+    await this.db.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
+      await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
+      await tx`delete from votes where user_id=${actor}`;
+      await tx`delete from submission_keys where actor=${actor}`;
+      await tx`delete from suggestions where owner_id=${actor}`;
+      await tx`update comments set user_id='closed:'||id, body='Deleted', hidden=true,version=version+1 where user_id=${actor}`;
+    });
+    return { closed: true };
   }
   async onModuleDestroy() {
     await this.db.end();

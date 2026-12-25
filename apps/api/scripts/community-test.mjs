@@ -152,6 +152,15 @@ try {
   const last = (await call('get', story + '/comments?cursor=' + first.next).expect(200)).body;
   assert.equal(last.next, null);
   assert.equal(new Set([...first.comments, ...last.comments].map((c) => c.id)).size, 33);
+  const former = await sign('former');
+  await post({ body: 'Leaving' }, former).expect(201);
+  await call('delete', 'account', former).expect(400);
+  await call('delete', 'account', former).set('X-Confirm-Closure', 'DELETE').expect(200);
+  await call('get', story + '/discussion', former).expect(403);
+  assert.equal((await db`select from comments where body='Leaving'`).length, 0);
+  process.env.COMMUNITY_JWKS_URL = 'http://invalid';
+  await call('get', story + '/discussion').expect(503);
+  delete process.env.COMMUNITY_JWKS_URL;
   await db`update stories set state='WITHDRAWN'`;
   await call('put', story + '/vote').expect(404);
   await call('get', story + '/comments').expect(404);

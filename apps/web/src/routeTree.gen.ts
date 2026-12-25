@@ -14,6 +14,7 @@ import { Route as DiscussedRouteImport } from './routes/discussed'
 import { Route as EditorialRouteImport } from './routes/editorial'
 import { Route as LatestRouteImport } from './routes/latest'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoriesSlugRouteImport } from './routes/stories.$slug'
 
@@ -42,6 +43,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/editorial': typeof EditorialRoute
   '/latest': typeof LatestRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories/$slug': typeof StoriesSlugRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/editorial': typeof EditorialRoute
   '/latest': typeof LatestRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories/$slug': typeof StoriesSlugRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/editorial': typeof EditorialRoute
   '/latest': typeof LatestRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories/$slug': typeof StoriesSlugRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/editorial'
     | '/latest'
     | '/robots.txt'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/stories/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/editorial'
     | '/latest'
     | '/robots.txt'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/stories/$slug'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/editorial'
     | '/latest'
     | '/robots.txt'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/stories/$slug'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   EditorialRoute: typeof EditorialRoute
   LatestRoute: typeof LatestRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SignInRoute: typeof SignInRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoriesSlugRoute: typeof StoriesSlugRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditorialRoute: EditorialRoute,
   LatestRoute: LatestRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SignInRoute: SignInRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoriesSlugRoute: StoriesSlugRoute,
 }

@@ -2,11 +2,13 @@ import {
   type CanActivate,
   type ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException
 } from '@nestjs/common';
-import { importSPKI, jwtVerify } from 'jose';
+import { Community } from './community.js';
+import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
 export interface Member {
   headers: { authorization?: string };
   actor: string;
@@ -15,15 +17,24 @@ export interface Member {
 
 @Injectable()
 export class MemberAccess implements CanActivate {
+  constructor(@Inject(Community) private community: Community | null) {}
+  private jwks?: ReturnType<typeof createRemoteJWKSet>;
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<Member>();
     const token = req.headers.authorization?.match(/^Bearer ([^ ]+)$/i)?.[1];
     if (!token) throw new UnauthorizedException();
     const { COMMUNITY_PUBLIC_KEY: key, COMMUNITY_ISSUER: issuer } = process.env;
-    if (!key || !issuer) throw new ServiceUnavailableException();
-    const publicKey = await importSPKI(key.replaceAll('\\n', '\n'), 'RS256').catch(() => {
+    const uri = process.env.COMMUNITY_JWKS_URL;
+    if ((!key && !uri) || !issuer || (uri && !uri.startsWith('https://')))
       throw new ServiceUnavailableException();
-    });
+    const publicKey = uri
+      ? (this.jwks ??= createRemoteJWKSet(new URL(uri), {
+          cacheMaxAge: 300000,
+          cooldownDuration: 30000
+        }))
+      : await importSPKI(key!.replaceAll('\\n', '\n'), 'RS256').catch(() => {
+          throw new ServiceUnavailableException();
+        });
     const { payload: p } = await jwtVerify(token, publicKey, {
       issuer,
       audience: 'footballfan-community',
@@ -43,6 +54,8 @@ export class MemberAccess implements CanActivate {
     req.moderator = p.role === 'moderator' && Array.isArray(p.amr) && p.amr.includes('mfa');
     if (!req.moderator && p.role !== 'contributor') throw new ForbiddenException();
     req.actor = JSON.stringify([issuer, p.sub]);
+    if (!this.community) throw new ServiceUnavailableException();
+    await this.community.requireOpen(req.actor);
     return true;
   }
 }

@@ -242,3 +242,5 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 
 - [x] RC-14 Integrate Dependabot #1–4, #6–8 and #10–12 together. Regenerate the shared lock with pnpm 10.12.1. Verify frozen installation, audit, security tests and all workspace checks.
 - [ ] RC-15 Verify fresh hosted artifacts for both architectures and record owner review of a rehearsal-only fingerprint.
+
+- [x] H9-01 Interactive sign-in, key rotation and account closure

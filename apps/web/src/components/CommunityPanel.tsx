@@ -18,6 +18,7 @@ async function call(token: string, path: string, method = 'GET', body?: unknown)
     method,
     cache: 'no-store',
     headers: {
+      ...(path === 'account' && method === 'DELETE' ? { 'X-Confirm-Closure': 'DELETE' } : {}),
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
       ...(body
         ? { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }
@@ -231,26 +232,62 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         {!token ? (
           <details>
             <summary>Participate</summary>
-            {form(
-              'Connect',
-              async (data) => {
-                const raw = data.get('token');
-                const value = typeof raw === 'string' ? raw.trim() : '';
-                if (!value) throw Error('401');
-                await call(value, path + '/vote');
-                sign(value);
-                return '';
-              },
-              <label>
-                Community access token
-                <input required name="token" type="password" autoComplete="off" />
-              </label>
+            {import.meta.env.VITE_COMMUNITY_CLIENT_ID ? (
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    const { manager } = await import('../login');
+                    const user = await manager().signinPopup();
+                    await call(user.access_token, path + '/vote');
+                    sign(user.access_token);
+                  })
+                }
+              >
+                Sign in
+              </Button>
+            ) : (
+              form(
+                'Connect',
+                async (data) => {
+                  const raw = data.get('token');
+                  const value = typeof raw === 'string' ? raw.trim() : '';
+                  if (!value) throw Error('401');
+                  await call(value, path + '/vote');
+                  sign(value);
+                  return '';
+                },
+                <label>
+                  Community access token
+                  <input required name="token" type="password" autoComplete="off" />
+                </label>
+              )
             )}
           </details>
         ) : (
-          <Button variant="outline" onClick={() => sign('')}>
-            Sign out
-          </Button>
+          <>
+            <details>
+              <summary>Close account</summary>
+              <p>
+                Remove comments, votes and suggestions permanently. Moderation records are retained.
+                Your identity provider account remains active.
+              </p>
+              <Button
+                onClick={() => {
+                  if (window.confirm('Permanently close your Football Fan account?'))
+                    void run(async () => {
+                      await api('account', 'DELETE');
+                      sign('');
+                      await client.invalidateQueries();
+                    });
+                }}
+              >
+                Delete my account
+              </Button>
+            </details>
+            <Button variant="outline" onClick={() => sign('')}>
+              Sign out
+            </Button>
+          </>
         )}
         <div className="tools">
           <Button onClick={() => void run(() => refresh())}>

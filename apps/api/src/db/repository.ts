@@ -32,7 +32,7 @@ export class PostgresStories implements StoryRepository {
     return row.token;
   }
   async probe() {
-    const [row] = await this.db`select version from reader_migrations where version=7 `;
+    const [row] = await this.db`select version from reader_migrations where version=8 `;
     if (!row) throw Error('Missing migration');
     await this.readerVersion();
     await readRevisions(this.db, this.production, '');

@@ -5,6 +5,19 @@ variables {
   db_secret_version = "2"
   images            = { for slot in ["blue", "green"] : slot => { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256("${slot}-${role}")}" } }
 }
+run "database_diagnostics" {
+  command = plan
+  assert {
+    condition = alltrue([for name, value in {
+      log_temp_files     = "0"
+      log_connections    = "on"
+      log_lock_waits     = "on"
+      log_disconnections = "on"
+      log_checkpoints    = "on"
+    } : anytrue([for flag in google_sql_database_instance.staging.settings[0].database_flags : flag.name == name && flag.value == value])])
+    error_message = "Cloud SQL must log connections, disconnections, lock waits, checkpoints and all temporary files."
+  }
+}
 run "staging" {
   command = plan
   assert {

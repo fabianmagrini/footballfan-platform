@@ -37,6 +37,26 @@ resource "google_sql_database_instance" "staging" {
     availability_type           = "REGIONAL"
     disk_size                   = 20
     deletion_protection_enabled = true
+    database_flags {
+      name  = "log_temp_files"
+      value = "0"
+    }
+    database_flags {
+      name  = "log_connections"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_lock_waits"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_disconnections"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_checkpoints"
+      value = "on"
+    }
     ip_configuration {
       ipv4_enabled    = false
       private_network = local.network

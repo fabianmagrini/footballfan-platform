@@ -25,6 +25,7 @@ for role in api worker web; do
     fi
   done
   if [[ "$role" == web ]]; then
+    cp apps/web/scripts/sidecar.mjs "$dir/$app/dist/"
     cp apps/web/scripts/serve.mjs "$dir/$app/dist/main.js"
   else
     cp -R "$app/migrations" "$dir/$app/"

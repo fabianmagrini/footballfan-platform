@@ -1,5 +1,7 @@
 # RC-05 • Staging operations
 
+This runbook covers AWS. See [portable staging](PORTABILITY.md) for the Google Cloud evaluation, edge policy and provider-neutral qualification steps.
+
 Status: proposed AWS Sydney environment. No billable resources or public access are required for tests. Live provisioning requires an approved dedicated account, operator role and budget. Two internal load balancers and RDS incur charges even with no tasks running. See [architecture](../adr/0013-staging.md).
 
 ## Prepare

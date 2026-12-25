@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { postgres, vector } from './security/upstream.mjs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -44,11 +45,9 @@ try {
   assert.equal(sql("select extversion from pg_extension where extname='vector'"), vector);
   assert.equal(sql("select '[0,0]'::halfvec <-> '[3,4]'::halfvec"), '5');
   assert.equal(
-    sql(`create table samples(id int primary key, embedding vector(2));
- insert into samples values(1,'[2,1]'),(2,'[3,4]');
- create index on samples using hnsw(embedding vector_l2_ops);
- set enable_seqscan=off;
- select id from samples order by embedding <-> '[3,3]' limit 1`),
+    sql(
+      'BEGIN;' + readFileSync(new URL('./hosting/vector.sql', import.meta.url), 'utf8') + 'COMMIT;'
+    ),
     '2'
   );
   console.log(

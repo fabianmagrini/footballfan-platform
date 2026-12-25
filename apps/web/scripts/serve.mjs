@@ -1,3 +1,4 @@
+import { localApi } from './sidecar.mjs';
 import { setupTelemetry, shutdown, requestLog, webRoute } from '@footballfan/observability';
 import { serve } from 'srvx/node';
 import { staticMiddleware } from 'srvx/static';
@@ -13,7 +14,13 @@ const listener = serve({
     const { requestId, finish, run } = requestLog('web', request.method);
     const route = webRoute(request.url);
     try {
-      const response = await run(() => server.fetch(request));
+      const api =
+        process.env.FF_LOCAL_API === 'true' && new URL(request.url).pathname.startsWith('/api/');
+      const response = await run(() =>
+        api ? localApi(request, requestId) : server.fetch(request)
+      );
+      if (process.env.FF_STAGING_SLOT)
+        response.headers.set('x-ff-slot', process.env.FF_STAGING_SLOT);
       response.headers.set('x-request-id', requestId);
       finish(route, response.status);
       return response;

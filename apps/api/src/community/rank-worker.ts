@@ -1,0 +1,15 @@
+import postgres from 'postgres';
+import { rankLoop } from './rank-loop.js';
+import { deliverRanks } from './ranking.js';
+import { setupTelemetry, shutdown } from '@footballfan/observability';
+const url = process.env.COMMUNITY_DATABASE_URL;
+if (!url) throw Error('COMMUNITY_DATABASE_URL required');
+setupTelemetry('api');
+const db = postgres(url, { max: 1, connect_timeout: 5 });
+const stop = new AbortController();
+for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => stop.abort());
+try {
+  await rankLoop(stop.signal, () => deliverRanks(db));
+} finally {
+  await Promise.all([db.end(), shutdown()]);
+}

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { localApi } from '../../apps/web/scripts/sidecar.mjs';
+test('fixed private sidecar forwards member mutations and reader version without caching', async () => {
+  const response = await localApi(
+    new Request('https://untrusted.invalid/api/v1/comments?q=1', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer test',
+        cookie: 'bad',
+        'x-forwarded-for': 'bad',
+        'idempotency-key': 'key'
+      },
+      body: '{}'
+    }),
+    'trace',
+    async (url, init) => {
+      assert.equal(url, 'http://127.0.0.1:3001/api/v1/comments?q=1');
+      assert.equal(init.method, 'POST');
+      assert.equal(init.redirect, 'error');
+      assert.equal(init.headers.get('authorization'), 'Bearer test');
+      assert.equal(init.headers.get('idempotency-key'), 'key');
+      assert.equal(init.headers.has('cookie'), false);
+      assert.equal(init.headers.has('x-forwarded-for'), false);
+      assert.equal(await new Response(init.body).text(), '{}');
+      return new Response('ok', {
+        status: 201,
+        headers: { 'x-reader-version': 'v', 'cache-control': 'public', 'set-cookie': 'bad' }
+      });
+    }
+  );
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get('x-reader-version'), 'v');
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.equal(response.headers.has('set-cookie'), false);
+  assert.equal(
+    (await localApi(new Request('https://example.org/api/../admin'), 'trace', assert.fail)).status,
+    404
+  );
+});
+
+test('an unavailable sidecar fails closed without caching or exposing error text', async () => {
+  const result = await localApi(new Request('http://example.org/api/v1/ready'), 'trace', () =>
+    Promise.reject(Error('private'))
+  );
+  assert.equal(result.status, 503);
+  assert.equal(await result.text(), '');
+  assert.match(result.headers.get('cache-control'), /no-store/);
+});

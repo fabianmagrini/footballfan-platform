@@ -1,0 +1,25 @@
+{
+  "note": "Illustrative AUD inputs only. Replace with reviewed Sydney rates before budgeting.",
+  "currency": "AUD",
+  "budget": 400,
+  "usage": {
+    "regionalDbHours": 730,
+    "storageGiB": 20,
+    "requestMillion": 1,
+    "pairedInstanceHours": 100,
+    "workerHours": 730,
+    "batchHours": 20,
+    "networkAndEdge": 1,
+    "backupsAndLogs": 1
+  },
+  "rates": {
+    "regionalDbHours": 0.4,
+    "storageGiB": 0.45,
+    "requestMillion": 0.65,
+    "pairedInstanceHours": 0.3,
+    "workerHours": 0.08,
+    "batchHours": 0.1,
+    "networkAndEdge": 45,
+    "backupsAndLogs": 15
+  }
+}

@@ -253,3 +253,17 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] H9-04 Distributed account limits and discussion ranking
 - [x] FE-11a Published search and private follows
 - [x] FE-11b Following and Search reader journeys
+
+## Infrastructure portability
+
+- [x] INF-01 Define the staging contract
+- [x] INF-02 Separate provider traffic checks
+- [x] INF-03 Stage a Cloudflare cache policy
+- [x] INF-04 Model Sydney staging
+- [x] INF-05 Separate continuous ranking from scheduled jobs
+- [x] INF-06 Qualify managed PostgreSQL
+- [x] INF-07 Verify immutable registry copies and staging switches
+- [x] INF-08 Model expenditure and alert thresholds
+- [x] INF-09 Rehearse local staging and rollback
+
+- [ ] INF-09 hosted qualification requires an approved staging project, private networking, operator identity, billing and delivery checks, live pgvector and PITR qualification, actual traffic rehearsal and owner sign-off. See [portable staging](runbooks/PORTABILITY.md).

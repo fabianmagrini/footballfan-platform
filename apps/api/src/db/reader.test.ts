@@ -64,6 +64,11 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
     db = connect();
     const storage = new PostgresStories(db);
     await storage.probe();
+    for (const version of [10, 11, 12]) {
+      await db`delete from reader_migrations where version=${version}`;
+      await expect(storage.probe()).rejects.toThrow('Missing migration');
+      await db`insert into reader_migrations(version) values(${version})`;
+    }
     const token = await storage.readerVersion();
     await expect(
       db.begin(async (tx) => {

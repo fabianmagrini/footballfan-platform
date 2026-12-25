@@ -113,3 +113,5 @@ See the [release runbook](docs/runbooks/RELEASE.md) for security scans, readines
 Run `pnpm build` and `pnpm db:migrate` before starting the updated API. Migration 006 adds the reader version used by foreground tabs to reconcile publication, correction, withdrawal and source rights changes. Follow the [FE-10 rollout notes](docs/adr/0010-reader-invalidation.md) for proxy configuration, cache purging and verification.
 
 See [community and reader extensions](docs/adr/0021-community-reader.md) for identity configuration, account controls, moderation, ranking and discovery.
+
+See [Portable staging](docs/runbooks/PORTABILITY.md) for the AWS and Google Cloud adapters, Cloudflare rules, cost model, local rehearsal and outstanding hosted checks. Run `bash infra/hosting/check.sh` for mock Terraform plans and `pnpm test:hosting` for the provider controls.

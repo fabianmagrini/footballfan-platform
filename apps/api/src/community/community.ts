@@ -34,6 +34,7 @@ export class Community {
       .db`select story_id as "storyId",voters,computed from discussion_rank where burst order by computed desc limit 100`;
   }
   onModuleInit() {
+    if (process.env.FF_RANKING_MODE === 'external') return;
     let busy = false;
     this.timer = setInterval(() => {
       if (busy) return;

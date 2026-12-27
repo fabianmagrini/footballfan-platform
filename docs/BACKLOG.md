@@ -295,7 +295,11 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
   - [x] PRE-03b Integrate verified API principals and revocable browser sessions.
   - [x] PRE-03c Connect reader, Following and editorial sign-in through the same-origin proxy.
   - [x] PRE-03d Rehearse sign-in and denial paths offline and document rollout.
-- [ ] PRE-04 Design authenticated private access for invited friends and test denial paths.
+- [x] PRE-04 Authenticated private access for invited friends. [Offline verification and operator drills](runbooks/PRIVATE-ACCESS.md).
+  - [x] PRE-04a Issue read-only sessions and enforce live membership.
+  - [x] PRE-04b Protect hosted pages and API traffic before dispatch.
+  - [x] PRE-04c Add private login, logout and expiry handling.
+  - [x] PRE-04d Verify production server boundaries locally and document operator drills.
 - [ ] PRE-05 Define GCP project bootstrap and protected Terraform state management.
 - [ ] PRE-06 Define GitHub Actions workload identity federation with restricted claims.
 - [ ] PRE-07 Implement least-privilege IAM and secret rotation policies.
@@ -306,6 +310,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
 - [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
 
+- [ ] Before private cutover, qualify the invited HTTPS journey and protected release probes with a short-lived reader session. Confirm direct API isolation and emergency withdrawal.
 - [ ] Qualify the real Auth0 tenant after approval. Verify actual claims, MFA, key rotation, private origin and session cookies. Review pricing and data residency. Mobile clients require separate approval and client binding.
 - [ ] Verify Personal hosted queue latency and full costs before activation. The model exceeds A$30 in a 31-day month or with exhausted allowances.
 - [ ] Review Beta pricing variance of A$5.62 over the original OP ceiling. Keep the ceiling and activation hold pending owner review.

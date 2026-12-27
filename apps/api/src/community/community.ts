@@ -79,6 +79,15 @@ export class Community {
     }
     return this.preferences(actor);
   }
+  // A read must never activate a pending seat, including after re-invitation.
+  async requireActiveReader(actor: string) {
+    const subject = createHash('sha256').update(actor).digest('hex');
+    const [grant] = await this.db`select 1 from profile_members
+      where profile=${operatingProfile(process.env.FF_PROFILE).name} and subject_hash=${subject}
+      and activated_at is not null and revoked_at is null
+      and not exists (select 1 from closed_accounts where subject_hash=${subject})`;
+    if (!grant) throw new ForbiddenException();
+  }
   async requireOpen(actor: string) {
     if (
       (

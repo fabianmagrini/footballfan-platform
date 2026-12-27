@@ -99,6 +99,9 @@ try {
       call('post', 'auth/' + area, token).set('Origin', site);
     await http.get('/api/v1/auth/config').expect(200, { mode: 'auth0', issuer, clientId });
     await login(first).expect(403);
+    await login(first, 'reader').expect(403);
+    await login(first, 'reader', 'https://other.example').expect(403);
+    await call('get', 'auth/reader', first).expect(401);
     await login(first, 'community', 'https://wrong.example').expect(403);
     await login(alice).expect(401);
     await login(first, 'editorial').expect(401);
@@ -114,6 +117,29 @@ try {
     const attempts = await Promise.all([access(first), access(second)]);
     assert.deepEqual(attempts.map((a) => a.status).sort(), [200, 403]);
     const [winner, waiting] = attempts[0].status === 200 ? [first, second] : [second, first];
+    await login(waiting, 'reader').expect(403);
+    const readerLogin = async () => {
+      const result = await login(winner, 'reader').expect(201, {});
+      const cookie = result.headers['set-cookie'][0];
+      assert.match(
+        cookie,
+        /^__Host-ff-reader=[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=\d+$/
+      );
+      return cookie.split(';')[0];
+    };
+    const read = (cookie) => http.get('/api/v1/auth/reader').set('Cookie', cookie);
+    const leave = (cookie) => http.delete('/api/v1/auth/reader').set('Cookie', cookie);
+    const old = await readerLogin();
+    await read(old).expect(204);
+    await read(old + '; ' + old).expect(401);
+    await http.get('/api/v1/notifications').set('Cookie', old).expect(401);
+    await leave(old).expect(403);
+    await leave(old).set('Origin', origin).expect(200);
+    await read(old).expect(401);
+    const expired = await readerLogin();
+    await db`update browser_sessions set expires_at=now()-interval '1 minute'`;
+    await read(expired).expect(401);
+    const reader = await readerLogin();
     const start = await login(winner).expect(201);
     const session = (path, receipt = start, method = 'get') =>
       http[method]('/api/v1/' + path)
@@ -133,6 +159,7 @@ try {
       .expect(401);
     await session('notifications').expect(200);
     process.env.FF_PROFILE = 'beta';
+    await read(reader).expect(401);
     await session('notifications').expect(401);
     process.env.FF_PROFILE = 'personal';
     await session('me/follows/test', start, 'delete')
@@ -141,6 +168,7 @@ try {
     await session('admin/editorial/queue').expect(401);
     await db`update profile_members set revoked_at=now() where activated_at is not null and subject_hash in (${hash('alice')},${hash('bob')})`;
     await access(winner).expect(403);
+    await read(reader).expect(403);
     await session('notifications').expect(403);
     await session('auth/community', start, 'delete').set('Origin', origin).expect(200);
     await session('notifications').expect(401);

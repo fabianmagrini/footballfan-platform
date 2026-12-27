@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 // Local-only slot exercise. No Terraform, DNS changes or cloud credentials.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -70,7 +71,16 @@ await admin`create schema ${admin(schema)}`;
 try {
   await migrate(db);
   await seed(db);
+  const issuer = 'https://fixture.au.auth0.com/',
+    clientId = 'fixture-reader';
   start('api', 'dist/main.js', {
+    FF_PROFILE: 'personal',
+    FF_AUTH0_ISSUER: issuer,
+    FF_AUTH0_CLIENT_ID: clientId,
+    WEB_ORIGIN: 'https://private.example',
+    SESSION_DATABASE_URL: url.href,
+    EDITOR_DATABASE_URL: url.href,
+    COMMUNITY_DATABASE_URL: url.href,
     API_HOST: '127.0.0.1',
     API_PORT: '3001',
     DATABASE_URL: url.href,
@@ -82,6 +92,58 @@ try {
     });
     assert.equal((await ready.json()).status, 'ready');
   });
+  start('web', 'scripts/serve.mjs', {
+    FF_PROFILE: 'personal',
+    WEB_HOST: '127.0.0.1',
+    WEB_PORT: '14175',
+    FF_LOCAL_API: 'true',
+    API_ORIGIN: 'http://127.0.0.1:3001'
+  });
+  const privateGet = (path, cookie = '') =>
+    fetch('http://127.0.0.1:14175' + path, {
+      redirect: 'manual',
+      headers: { cookie, 'x-forwarded-for': '127.0.0.1', authorization: 'Bearer forged' }
+    });
+  await eventually(async () => assert.equal((await privateGet('/')).status, 303));
+  for (const path of [
+    '/stories/' + fixtureStory.slug,
+    '/sitemap.xml',
+    '/following',
+    '/editorial'
+  ]) {
+    const response = await privateGet(path);
+    assert.equal(response.headers.get('location'), '/sign-in');
+    assert.match(response.headers.get('cache-control'), /no-store/);
+  }
+  assert.equal((await privateGet('/api/v1/feed')).status, 401);
+  const login = await privateGet('/sign-in');
+  assert.equal(login.status, 200);
+  const html = await login.text();
+  assert(!html.includes(fixtureStory.slug));
+  const asset = html.match(/\/assets\/[\w.-]+\.css/);
+  assert(asset);
+  assert.equal((await privateGet(asset[0])).status, 200);
+  const id = randomBytes(32).toString('base64url'),
+    cookie = '__Host-ff-reader=' + id;
+  const hash = (value) => createHash('sha256').update(value).digest('hex');
+  const subject = hash(JSON.stringify([issuer, 'friend']));
+  await db`insert into profile_members(profile,subject_hash,approved_by) values('personal',${subject},'fixture')`;
+  await db`insert into browser_sessions(digest,issuer,client_id,profile,surface,subject,role,expires_at)
+    values(${hash(id + '.reader')},${issuer},${clientId},'personal','community','friend','contributor',now()+interval '5 minutes')`;
+  assert.equal((await privateGet('/api/v1/feed', cookie)).status, 403);
+  await db`update profile_members set activated_at=now() where subject_hash=${subject}`;
+  await probe('http://127.0.0.1:14175', (url, options) =>
+    fetch(url, { ...options, headers: { ...options.headers, cookie } })
+  );
+  const admitted = await privateGet('/', cookie);
+  assert.equal(admitted.status, 200);
+  assert.match(admitted.headers.get('cache-control'), /private, no-store/);
+  assert((await admitted.text()).includes(fixtureStory.slug));
+  assert.equal((await privateGet('/api/v1/feed', cookie)).status, 200);
+  await db`update profile_members set revoked_at=now() where subject_hash=${subject}`;
+  assert.equal((await privateGet('/api/v1/feed', cookie)).status, 403);
+  assert.equal((await privateGet('/', cookie)).status, 303);
+  console.log('Private SSR, assets, feed, admission and revocation passed');
   for (const [slot, port] of Object.entries(ports)) {
     start('web', 'scripts/serve.mjs', {
       FF_STAGING_SLOT: slot,

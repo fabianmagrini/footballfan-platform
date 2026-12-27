@@ -1,7 +1,9 @@
+import { useIdentity, signOut } from '../identity';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 export function ReaderShell({ children }: { children: ReactNode }) {
+  const identity = useIdentity();
   return (
     <div className="reader">
       <a className="skip" href="#content">
@@ -36,6 +38,17 @@ export function ReaderShell({ children }: { children: ReactNode }) {
       <footer>
         <div className="wrap footer-inner">
           <strong>footballfan.com.au</strong>
+          {identity.mode === 'auth0' && location.pathname !== '/sign-in' && (
+            <button
+              onClick={() =>
+                void signOut('', 'reader')
+                  .then(() => location.replace('/sign-in'))
+                  .catch(() => alert('Sign-out failed. Please retry.'))
+              }
+            >
+              Leave private site
+            </button>
+          )}
           <a href="#content">Back to content ↑</a>
         </div>
       </footer>

@@ -37,11 +37,14 @@ export function headersFor(token: string): Record<string, string> {
     ? { 'X-FF-Session': token.slice(prefix.length) }
     : { Authorization: 'Bearer ' + token };
 }
-export async function signIn(config: SignInConfig, area: Surface) {
-  if (config.mode === 'disabled' || (config.mode === 'local' && area === 'editorial'))
+export async function signIn(config: SignInConfig, area: Surface | 'reader') {
+  if (config.mode === 'disabled' || (config.mode === 'local' && area !== 'community'))
     throw Error('Sign-in unavailable.');
   const { manager } = await import('./login');
-  const client = manager(config.mode === 'auth0' ? config : undefined, area);
+  const client = manager(
+    config.mode === 'auth0' ? config : undefined,
+    area === 'reader' ? 'community' : area
+  );
   const user = await client.signinPopup();
   if (config.mode === 'local') return user.access_token;
   try {
@@ -54,13 +57,14 @@ export async function signIn(config: SignInConfig, area: Surface) {
       signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) throw Error(String(response.status));
+    if (area === 'reader') return '';
     return prefix + sessionReceipt.parse(await response.json()).proof;
   } finally {
     await client.removeUser();
   }
 }
-export async function signOut(token: string, area: Surface) {
-  if (!token.startsWith(prefix)) return;
+export async function signOut(token: string, area: Surface | 'reader') {
+  if (area !== 'reader' && !token.startsWith(prefix)) return;
   const response = await fetch('/api/v1/auth/' + area, {
     method: 'DELETE',
     headers: headersFor(token),

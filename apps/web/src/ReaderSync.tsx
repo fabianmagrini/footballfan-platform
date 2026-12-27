@@ -31,7 +31,13 @@ export function watch(client: QueryClient, refresh: () => Promise<void>) {
     retry = false;
   }
   async function check() {
-    if (pending || document.hidden || lifetime.signal.aborted) return;
+    if (
+      pending ||
+      window.location.pathname === '/sign-in' ||
+      document.hidden ||
+      lifetime.signal.aborted
+    )
+      return;
     pending = true;
     try {
       let version: string;

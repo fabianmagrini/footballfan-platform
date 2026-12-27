@@ -10,7 +10,7 @@ Development defaults to local. After building, use `pnpm profile:compare persona
 
 ## Authentication
 
-See the [authentication runbook](docs/runbooks/IDENTITY.md) for the optional Auth0 integration, offline sign-in tests, session grants and rollback. No provider credentials are needed for local fixtures. Hosted sign-in remains disabled until explicitly configured.
+See the [authentication runbook](docs/runbooks/IDENTITY.md) for the optional Auth0 integration, offline sign-in tests, session grants and rollback. No provider credentials are needed for local fixtures. Hosted sign-in remains disabled until explicitly configured. Named hosted profiles require [private reader access](docs/runbooks/PRIVATE-ACCESS.md) before serving stories or API data.
 
 ## Quick start
 

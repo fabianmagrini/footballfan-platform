@@ -11,6 +11,12 @@ async function read(path: string, signal: AbortSignal) {
     cache: 'no-store',
     signal: AbortSignal.any([signal, AbortSignal.timeout(5000)])
   });
+  if (
+    !import.meta.env.SSR &&
+    response.headers.has('x-ff-private') &&
+    location.pathname !== '/sign-in'
+  )
+    location.replace('/sign-in');
   if (response.status === 404) notFound({ throw: true });
   if (!response.ok) throw Error('News unavailable');
   return {

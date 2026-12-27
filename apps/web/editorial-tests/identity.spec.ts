@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
-for (const view of ['following', 'editorial', 'story'])
+for (const view of ['following', 'editorial', 'story', 'sign-in'])
   test('mock Auth0 popup uses PKCE and scoped proof for ' + view, async ({ page, context }) => {
     const area = view === 'editorial' ? 'editorial' : 'community';
     const issuer = 'https://fixture.au.auth0.com/';
@@ -61,6 +61,39 @@ for (const view of ['following', 'editorial', 'story'])
       }
       return route.abort();
     });
+    if (view === 'sign-in') {
+      let denied = false;
+      await context.route('**/api/v1/auth/reader', async (route) => {
+        const req = route.request();
+        expect(req.headers()['x-ff-session']).toBeUndefined();
+        if (req.method() === 'POST') {
+          expect(req.headers().authorization).toBe('Bearer synthetic-access');
+          if (!denied) {
+            denied = true;
+            return route.fulfill({ status: 403 });
+          }
+          return route.fulfill({ status: 201, json: {} });
+        }
+        expect(req.method()).toBe('DELETE');
+        closed = true;
+        return route.fulfill({ json: { signedOut: true } });
+      });
+      await page.goto('/sign-in');
+      await page.getByRole('button', { name: 'Sign in to read' }).click();
+      await expect(page.getByRole('alert')).toContainText('Access unavailable');
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await page.getByRole('button', { name: 'Sign in to read' }).click();
+      await page.waitForURL('/');
+      await page.getByRole('button', { name: 'Leave private site' }).click();
+      await page.waitForURL('/sign-in');
+      expect(closed).toBe(true);
+      await context.route('**/api/v1/reader/version', (r) =>
+        r.fulfill({ status: 401, headers: { 'x-ff-private': 'denied' } })
+      );
+      await page.goto('/');
+      await expect(page).toHaveURL(/\/sign-in$/);
+      return;
+    }
     await context.route('**/api/v1/auth/' + area, async (route) => {
       const req = route.request();
       if (req.method() === 'POST') {

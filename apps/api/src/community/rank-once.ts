@@ -8,10 +8,12 @@ if (!url) throw Error('DATABASE_URL required');
 setupTelemetry('api');
 const db = postgres(url, { max: 2, connect_timeout: 5 });
 try {
-  await runBatch(db, operatingProfile(process.env.FF_PROFILE), async () => {
-    await deliverRanks(db);
-    return false;
-  });
+  const policy = operatingProfile(process.env.FF_PROFILE);
+  await runBatch(
+    db,
+    { ...policy, batch: policy.rankBatches },
+    async () => (await deliverRanks(db)) === 50
+  );
 } finally {
   await Promise.all([db.end(), shutdown()]);
 }

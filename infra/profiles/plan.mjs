@@ -1,9 +1,17 @@
+import usage from './usage.json' with { type: 'json' };
 import { estimate } from './cost.mjs';
 import { operatingProfile, profileName } from '../../packages/contracts/dist/profiles.js';
 import assert from 'node:assert/strict';
+export const reviewedCeilings = { local: 0, personal: 49.19, beta: 191.18, production: 942.92 };
 export function plan(name) {
   const p = operatingProfile(name);
   const forecast = estimate(p);
+  if (p.name === 'personal') {
+    forecast.sensitivityAUD = {
+      month31Days: estimate(p, undefined, { ...usage, hours: 744 }).monthly,
+      jobsAtTimeout: estimate(p, undefined, { ...usage, jobSeconds: p.timeout }).monthly
+    };
+  }
   const hosted = p.provider === 'gcp';
   const gates = hosted
     ? [
@@ -15,7 +23,12 @@ export function plan(name) {
         'retention and source rights review'
       ]
     : [];
+  if (forecast.monthly > reviewedCeilings[p.name])
+    gates.push('exceeds reviewed OP forecast ceiling');
   if (forecast.remaining < 0) gates.unshift('over target');
+  if (forecast.withoutAllowances > p.target && forecast.remaining >= 0)
+    gates.unshift('over target without free allowances');
+  if (forecast.sensitivityAUD?.month31Days > p.target) gates.push('31-day month exceeds target');
   if (p.staging === 'temporary') gates.push('expiry within seven days and retirement owner');
   if (p.ha) gates.push('two warm slots and regional failover rehearsal');
   return {

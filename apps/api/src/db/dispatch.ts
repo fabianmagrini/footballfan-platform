@@ -8,7 +8,7 @@ if (!process.env.DATABASE_URL) throw Error('DATABASE_URL required');
 const policy = operatingProfile(process.env.FF_PROFILE);
 const db = postgres(process.env.DATABASE_URL, { max: policy.pool });
 try {
-  await runBatch(db, policy.provider === 'local' ? { ...policy, batch: 100 } : policy, async () => {
+  await runBatch(db, { ...policy, batch: policy.deliveryBatch }, async () => {
     const result = await job('api', 'feed.delivery', () => deliver(db));
     if (result === 'idle') return false;
     if (result !== 'delivered') process.exitCode = 1;

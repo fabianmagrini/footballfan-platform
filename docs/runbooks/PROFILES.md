@@ -10,7 +10,7 @@ Run pnpm profile:validate for all profiles or pass one name. Strict Zod schemas 
 
 ## OP-03 • Forecast and compare AUD costs
 
-Run pnpm profile:estimate personal and pnpm profile:compare personal beta. The checked-in rates.json is illustrative, including HA pricing in the production compute rate. The scenario charges one minute per invocation, two warm production slots, one worker for continuous ranking and an allowance for spiky traffic. No credits or tax. Excludes AI, data rights, additional environments and professional services. Replace with dated Sydney quotes before funding. Personal at 30/5/15 minutes gives 13,140 scheduled runs per 730 hours. A negative remaining amount is an overrun. Alerts do not cap spending.
+Run `pnpm profile:estimate personal` and `pnpm profile:compare personal beta`. The [Sydney pricing worksheet](COSTS.md) lists the source rates, assumptions and exclusions. Both available and exhausted allowance cases are estimates. Negative remaining amounts indicate overruns. Alerts do not cap spending.
 
 ## OP-04 • Personal GCP capacity
 
@@ -18,7 +18,7 @@ Use `profile = "personal"` with only the blue digest bundle in an isolated stagi
 
 ## OP-05 • Scheduled processing
 
-Set job_slot to a configured slot to model paused UTC schedules. Personal runs delivery every five minutes, ranking every fifteen and polling every thirty with offsets of zero, one and two minutes. Ranking drains one queue batch then exits. Explicit cloud profiles suppress embedded ranking. Ingestion still requires independent rights and enablement.
+Set job_slot to a configured slot to model paused UTC schedules. Personal polls at minutes 00 and 30 UTC, delivers at 04, 19, 34 and 49, and ranks at 10 and 40. Each delivery drains up to 90 events. Each ranking run drains up to two batches of 50. See [cost and freshness trade-offs](COSTS.md). Explicit cloud profiles suppress embedded ranking. Ingestion still requires independent rights and enablement.
 
 ## OP-06 • Resource protection
 
@@ -46,18 +46,18 @@ Run `pnpm profile:plan beta` and `pnpm profile:transition production personal`. 
 
 ## OP-12 • CI and agent controls
 
-Run pnpm profile:generate after rebuilding contracts. CI compares the checked-in projection, proposed targets and static forecast ceilings and checks profile commands for unexpected execution paths. These regression checks supplement code review and isolation from credentials. Baselines are review thresholds only. All three hosted profiles currently exceed their targets and remain blocked. Keep Terraform backend disabled and use only mock providers.
+Run pnpm profile:generate after rebuilding contracts. CI compares the checked-in projection, proposed targets and static forecast ceilings and checks profile commands for unexpected execution paths. These regression checks supplement code review and isolation from credentials. Baselines are review thresholds only. All hosted profiles remain blocked. Personal depends on available allowances and exceeds target in a 31-day month. Keep Terraform backend disabled and use only mock providers.
 
 ## OP-13 • Offline qualification
 
 | Profile    | Slots × instances per slot | Database                    | Access                     | Scheduled polling / delivery / ranking in minutes | AUD target | Scenario AUD |
 | ---------- | -------------------------- | --------------------------- | -------------------------- | ------------------------------------------------- | ---------: | -----------: |
 | local      | Developer processes        | Local PostgreSQL or fixture | Fixtures                   | Manual, embedded ranking                          |          0 |            0 |
-| personal   | 1 × 0–2                    | Micro 10 GB                 | 25 invited                 | 30 / 5 / 15                                       |         30 |        49.19 |
-| beta       | 1 × 0–5                    | Small 20 GB                 | 1,000 approved             | 10 / 1 / 5                                        |        100 |       191.18 |
-| production | 2 × 1–10                   | Regional 50 GB              | 10,000 verified with grant | 5 / 1 / continuous                                |        500 |       942.92 |
+| personal   | 1 × 0–2                    | Micro 10 GB                 | 25 invited                 | 30 / 15 / 30                                      |         30 |        29.92 |
+| beta       | 1 × 0–5                    | Small 20 GB                 | 1,000 approved             | 10 / 1 / 5                                        |        100 |       196.80 |
+| production | 2 × 1–10                   | Regional 50 GB              | 10,000 verified with grant | 5 / 1 / continuous                                |        500 |       789.25 |
 
-The scenarios cover 730 hours of operation. They are independent of the seven-day limit on beta staging rehearsals. Cloud estimates assume activated jobs. Actual usage depends on batch duration and demand.
+The scenarios cover 730 hours of operation with the modelled free allowances available. See [pricing and stress cases](COSTS.md) for exclusions and exhausted allowances. They are independent of the seven-day limit on beta staging rehearsals. Cloud estimates assume activated jobs. Actual usage depends on batch duration and demand.
 
 1. Run `pnpm check`, `pnpm format:check`, `pnpm test:profiles` and `pnpm profile:test`. Pass a profile name to the last command to examine its offline results and unresolved gates.
 2. Run `bash infra/hosting/check.sh` for provider validation and mock-only plans. Check sample values in staging.tftest.hcl. No cloud account is required. Use a verified digest bundle per slot and a distinct state for each rehearsal.

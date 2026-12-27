@@ -24,6 +24,7 @@ switch (command) {
         offlineChecks: 'passed',
         transitions: transitions.length,
         forecastAUD: report.forecast.monthly,
+        withoutAllowancesAUD: report.forecast.withoutAllowances,
         unresolved: report.gates
       };
     });

@@ -200,3 +200,26 @@ run "reject_insecure_provider" {
   }
   expect_failures = [var.auth0]
 }
+
+run "scoped_rotation" {
+  command = plan
+  variables {
+    profile  = "personal"
+    images   = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    job_slot = "blue"
+    rotation = { oldest_issued_at = timeadd(timestamp(), "-24h"), job_versions = { poll = "4", delivery = "6", ranking = "8" } }
+    auth0    = { issuer = "https://fixture.au.auth0.com/", client_id = "fictional", session_version = "2", community_version = "3", editor_version = "5" }
+  }
+  assert {
+    condition     = length(google_service_account.runtime) == 5 && length(google_cloud_run_v2_job_iam_member.scheduled) == 3 && length(google_secret_manager_secret_iam_member.reader) == 7 && alltrue([for name, role in local.readers : role == "app" ? contains(["ff-runtime-db", "ff-session-db", "ff-community-db", "ff-editor-db"], name) : name == "ff-${role}-db"]) && alltrue([for b in google_secret_manager_secret_iam_member.reader : b.role == "roles/secretmanager.secretAccessor"])
+    error_message = "Limit readers by secret and scheduler by job."
+  }
+}
+run "expired_rotation" {
+  command = plan
+  variables {
+    profile  = "production"
+    rotation = { oldest_issued_at = "2020-01-01T00:00:00Z", job_versions = {} }
+  }
+  expect_failures = [var.rotation]
+}

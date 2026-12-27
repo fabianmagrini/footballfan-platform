@@ -1,0 +1,9 @@
+# PRE-09 · Staging DNS and TLS
+
+The optional private_https configuration owns only the private staging.footballfan.com.au zone in the PRE-08 VPC. Keep the apex, public DNS and mail records untouched. Reserve an unused 10.82.0.2–253 address. Review the 10.84.0.0/23 proxy-only range for overlap. Paired staging binds a pre-existing regional certificate named ff-staging-* to an internal HTTPS proxy on 443. Supply staging, blue.staging and green.staging names on that certificate. Single-slot profiles need an independently approved operator-only HTTPS endpoint at the private address. Keep Cloud Run invocation authenticated. No certificate keys belong in Terraform.
+
+Before any approved change, export the previous zone records and TTL, endpoint configuration, certificate resource and trusted SHA-256 fingerprint privately. Verify new certificate ownership, renewal and chain, inspect DNS delegation conflicts and confirm external resolvers cannot see the private answers. Retain the previous endpoint and certificate. Review cost before activation.
+
+From a later authorized private runner, call verifyHttps in infra/hosting/https.mjs with the reserved vip, paired boolean and colon-delimited uppercase certificate fingerprint. It validates each DNS answer, connects to that exact IP with SNI and trusted roots, requires TLS 1.2 or higher and more than 14 days remaining. Then test invitation enforcement, browser callbacks and revocation. Keep preview hosts operator-only. Recheck daily and renew at least 30 days before expiry.
+
+On failure restore prior records and certificate with a reviewed reverse plan. Wait for propagation beyond the previous TTL, revalidate the previous fingerprint and access controls, and keep traffic frozen on any mismatch. The verifyOrRestore rehearsal injects the restoration operation. No automatic DNS writes are provided. Run pnpm test:hosting and bash infra/hosting/check.sh. Actual certificate, DNS and cutover evidence remain pending.

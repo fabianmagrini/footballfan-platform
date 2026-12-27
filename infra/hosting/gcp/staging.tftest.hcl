@@ -243,3 +243,25 @@ run "insufficient_connections" {
   }
   expect_failures = [var.private_sql]
 }
+
+run "private_https" {
+  command = plan
+  variables {
+    profile       = "production"
+    private_sql   = { ca_pem = "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----", connection_limit = 600 }
+    private_https = { vip = "10.82.0.20", certificate = "ff-staging-v2" }
+  }
+  assert {
+    condition     = google_dns_managed_zone.staging[0].visibility == "private" && length(google_dns_record_set.staging) == 3 && alltrue([for r in google_dns_record_set.staging : r.ttl == 60 && one(r.rrdatas) == "10.82.0.20"]) && google_compute_region_ssl_policy.staging[0].min_tls_version == "TLS_1_2" && google_compute_forwarding_rule.staging[0].load_balancing_scheme == "INTERNAL_MANAGED" && google_compute_forwarding_rule.staging[0].port_range == "443"
+    error_message = "Serve staging only on approved private HTTPS."
+  }
+}
+run "deny_external_dns" {
+  command = plan
+  variables {
+    profile       = "production"
+    private_sql   = { ca_pem = "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----", connection_limit = 600 }
+    private_https = { vip = "8.8.8.8", certificate = "ff-staging-v2" }
+  }
+  expect_failures = [var.private_https]
+}

@@ -51,6 +51,7 @@
     "security:source": "trivy fs --scanners secret,misconfig --skip-dirs '**/node_modules' --skip-dirs '**/dist' --skip-dirs '**/storybook-static' --exit-code 1 --no-progress .",
     "security:image": "trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress",
     "test:portability": "node apps/api/scripts/portability.mjs",
+    "state:offline": "node infra/hosting/state-cli.mjs",
     "test:hosting": "node --test infra/hosting/*.test.mjs",
     "test:security": "node --test infra/security/*.test.mjs",
     "test:operations": "node --test infra/operations.test.mjs",

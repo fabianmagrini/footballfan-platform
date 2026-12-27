@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-for root in aws gcp edge; do
+export CHECKPOINT_DISABLE=1
+for root in aws bootstrap gcp edge; do
   (
     cd "$root"
     terraform fmt -check

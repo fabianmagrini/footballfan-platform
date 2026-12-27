@@ -26,6 +26,7 @@ updates:
   - package-ecosystem: terraform
     directories:
       - /infra/hosting/aws
+      - /infra/hosting/bootstrap
       - /infra/hosting/gcp
       - /infra/hosting/edge
     schedule:

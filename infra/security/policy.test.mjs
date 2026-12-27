@@ -20,6 +20,7 @@ test('weekly updates cover the workspace, actions, Dockerfiles and Terraform', (
       'github-actions:/',
       'npm:/',
       'terraform:/infra/hosting/aws',
+      'terraform:/infra/hosting/bootstrap',
       'terraform:/infra/hosting/gcp',
       'terraform:/infra/hosting/edge',
       ...readdirSync('infra/docker', { withFileTypes: true })

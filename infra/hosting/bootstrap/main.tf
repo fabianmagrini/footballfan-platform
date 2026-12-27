@@ -67,3 +67,5 @@ resource "google_project_service" "required" {
 }
 output "hosting_project" { value = google_project.isolated["hosting"].project_id }
 output "hosting_project_number" { value = google_project.isolated["hosting"].number }
+
+output "state_project_number" { value = google_project.isolated["state"].number }

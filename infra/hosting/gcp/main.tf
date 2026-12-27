@@ -103,7 +103,7 @@ resource "google_cloud_run_v2_service" "slot" {
     service_account                  = "ff-app@${var.project}.iam.gserviceaccount.com"
     max_instance_request_concurrency = try(local.capacity.concurrency, null)
     scaling {
-      min_instance_count = try(local.capacity.min, 0)
+      min_instance_count = var.spend_hold ? 0 : try(local.capacity.min, 0)
       max_instance_count = try(local.capacity.max, 3)
     }
     vpc_access {

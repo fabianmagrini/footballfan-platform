@@ -113,10 +113,10 @@ run "personal_alerts" {
   variables {
     profile = "personal"
     images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
-    billing = { account = "AAAAAA-BBBBBB-CCCCCC", project_number = "123456789012", currency = "AUD", monthly = 30, channel = "projects/ff-staging-example/notificationChannels/1234" }
+    billing = { account = "AAAAAA-BBBBBB-CCCCCC", project_number = "123456789012", currency = "AUD", state_number = "123456789013", monthly = 30, channel = "projects/ff-staging-example/notificationChannels/1234" }
   }
   assert {
-    condition     = google_logging_project_bucket_config.application[0].retention_days == 14 && local.runtime_env.FF_TRACE_RATIO == "0.01" && alltrue([for t in google_billing_budget.staging[0].threshold_rules : contains([15, 25, 40], floor(t.threshold_percent * 30 + 0.5))])
+    condition     = google_logging_project_bucket_config.application[0].retention_days == 14 && local.runtime_env.FF_TRACE_RATIO == "0.01" && alltrue([for t in google_billing_budget.staging[0].threshold_rules : contains([15, 25, 30, 40], floor(t.threshold_percent * 30 + 0.5))])
     error_message = "Check profile log retention, sampling and AUD alerts."
   }
 }
@@ -264,4 +264,18 @@ run "deny_external_dns" {
     private_https = { vip = "8.8.8.8", certificate = "ff-staging-v2" }
   }
   expect_failures = [var.private_https]
+}
+
+run "emergency_hold" {
+  command = plan
+  variables {
+    profile    = "production"
+    job_slot   = "blue"
+    spend_hold = true
+    billing    = { account = "AAAAAA-BBBBBB-CCCCCC", project_number = "123456789012", state_number = "123456789013", currency = "AUD", monthly = 500, channel = "projects/ff-staging-example/notificationChannels/1234" }
+  }
+  assert {
+    condition     = length(google_billing_budget.staging[0].budget_filter[0].projects) == 2 && anytrue([for t in google_billing_budget.staging[0].threshold_rules : t.spend_basis == "FORECASTED_SPEND" && t.threshold_percent == 1]) && local.runtime_env.FF_SPEND_HOLD == "true" && alltrue([for s in google_cloud_run_v2_service.slot : s.template[0].scaling[0].min_instance_count == 0]) && alltrue([for j in google_cloud_scheduler_job.batch : j.paused]) && google_cloud_run_v2_worker_pool.ranking[0].scaling[0].manual_instance_count == 0 && google_sql_database_instance.staging.deletion_protection
+    error_message = "Hold must cover both slots, preserve data and stop scheduled workers."
+  }
 }

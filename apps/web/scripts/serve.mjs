@@ -18,6 +18,13 @@ const listener = serve({
   port: Number(process.env.WEB_PORT ?? 3000),
   middleware: [
     (req, next) =>
+      process.env.FF_SPEND_HOLD === 'true'
+        ? new Response(null, {
+            status: 503,
+            headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' }
+          })
+        : next(),
+    (req, next) =>
       !restricted || /^\/assets\/[\w.-]+\.(js|css)$/.test(new URL(req.url).pathname)
         ? files(req, next)
         : next()

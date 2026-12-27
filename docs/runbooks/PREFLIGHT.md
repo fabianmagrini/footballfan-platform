@@ -25,4 +25,8 @@ Supply evidence.json from the [release assembly](PROMOTION.md) and prerequisites
 | PRE-11 | Disabled source inventory and policy tests | Publisher grants, retention and editorial approval                         |
 | PRE-12 | Budget filters and isolated hold           | Billing channel, residual costs and incident owner approval                |
 
+### Initial offline qualification
+
+The clean PRE-13 implementation checkout returned exit 2 for all three demo42 reports. All 12 prerequisite receipts and all 19 candidate evidence checks (commit, digest and 17 release entries) remain outstanding without private inputs. The model returned AUD 29.92 against 30 for Personal, 196.80 against 100 for Beta and 789.25 against 500 for paired production capacity. These are existing model outputs with exclusions, not quotes or spending authorization. Both larger profiles exceed their targets. See [cost assumptions](COSTS.md).
+
 Personal still has allowance and month-length risk. Beta exceeds the reviewed forecast ceiling. No approved upstream feeds or private candidate evidence were supplied for any profile. Do not turn synthetic data into approval records. Repeat the checks on the exact candidate after changes. See [the backlog](../BACKLOG.md) for remaining holds.

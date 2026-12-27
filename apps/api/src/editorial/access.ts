@@ -1,4 +1,4 @@
-import { provider } from '../auth/auth0.js';
+import { provider } from '../auth/runtime.js';
 import { Sessions } from '../auth/sessions.js';
 import {
   type CanActivate,

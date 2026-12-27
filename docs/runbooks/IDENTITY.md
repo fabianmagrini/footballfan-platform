@@ -38,3 +38,5 @@ Community discussions and Following request the community audience. Editorial re
 ### Rollback
 
 Restrict ingress and stop issuing sessions. Remove the optional provider settings together while retaining the named cloud profile. Hosted protected endpoints then fail closed. Invalidate outstanding sessions for the affected issuer and profile under operator approval before re-enabling. Keep migration 015 and existing audit identities. Preserve public read paths and verify denial before reopening. Never restore fixture authentication on a hosted project.
+
+See [the offline comparison](IDENTITY-EVALUATION.md) and [ADR 0030](../adr/0030-identity-selection.md) before changing providers.

@@ -5,6 +5,10 @@
   "sideEffects": false,
   "type": "module",
   "exports": {
+    "./google": {
+      "types": "./dist/google.d.ts",
+      "default": "./dist/google.js"
+    },
     "./mail": {
       "types": "./dist/mail.d.ts",
       "default": "./dist/mail.js"

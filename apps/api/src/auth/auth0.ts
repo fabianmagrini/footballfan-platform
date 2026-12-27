@@ -1,6 +1,13 @@
 import { authorize, bearer } from './identity.js';
 import { operatingProfile } from '@footballfan/contracts/profiles';
-import { auth0Settings, claimName, type Auth0Settings, type Surface } from '@footballfan/contracts';
+import {
+  auth0Settings,
+  claimName,
+  mfaName,
+  mfaTime,
+  type Auth0Settings,
+  type Surface
+} from '@footballfan/contracts';
 import { UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
@@ -67,10 +74,24 @@ export async function verifyAuth0(config: Auth0Settings, area: Surface, authoriz
     !Number.isSafeInteger(payload.exp)
   )
     throw new UnauthorizedException();
-  return authorize(
+  const identity = authorize(
     area,
     payload[claimName],
     payload.sub,
-    Math.min(payload.exp!, payload.iat! + 900)
+    Math.min(payload.exp!, payload.iat! + 900),
+    payload.iat!
   );
+  if (identity.role === 'contributor') return identity;
+  const factor = mfaTime.safeParse(payload[mfaName]);
+  if (
+    !factor.success ||
+    factor.data > identity.authenticatedAt ||
+    factor.data + 900 <= Math.floor(Date.now() / 1000)
+  )
+    throw new UnauthorizedException();
+  return {
+    ...identity,
+    authenticatedAt: factor.data,
+    expiry: Math.min(identity.expiry, factor.data + 900)
+  };
 }

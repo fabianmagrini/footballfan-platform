@@ -5,6 +5,10 @@
   "sideEffects": false,
   "type": "module",
   "exports": {
+    "./candidates": {
+      "types": "./dist/candidates.d.ts",
+      "default": "./dist/candidates.js"
+    },
     "./google": {
       "types": "./dist/google.d.ts",
       "default": "./dist/google.js"

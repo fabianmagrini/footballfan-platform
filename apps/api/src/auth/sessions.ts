@@ -48,6 +48,21 @@ export class Sessions {
     if (!this.db) throw new ServiceUnavailableException();
     return this.db;
   }
+  private async requireGrant(
+    config: IdentityProvider,
+    identity: { subject: string; role: string; authenticatedAt: number | null }
+  ) {
+    if (identity.role === 'contributor') return;
+    if (!identity.authenticatedAt) throw new ForbiddenException();
+    const subject = createHash('sha256')
+      .update(JSON.stringify([config.issuer, identity.subject]))
+      .digest('hex');
+    const [grant] = await this.storage()`select 1 from identity_grants
+        where profile=${profile()} and subject_hash=${subject} and role=${identity.role}
+          and revoked_at is null and approved_at<=to_timestamp(${identity.authenticatedAt})
+          and not exists(select 1 from closed_accounts where subject_hash=${subject})`;
+    if (!grant) throw new ForbiddenException();
+  }
   async exchange(
     config: IdentityProvider,
     area: Purpose,
@@ -59,6 +74,7 @@ export class Sessions {
       area === 'reader' ? 'community' : area,
       req.headers.authorization
     );
+    await this.requireGrant(config, identity);
     if (area !== 'editorial') {
       if (!community) throw new ServiceUnavailableException();
       await community.requireOpen(JSON.stringify([config.issuer, identity.subject]));
@@ -72,22 +88,25 @@ export class Sessions {
     const ttl = identity.expiry - Math.floor(Date.now() / 1000);
     if (ttl <= 0) throw new UnauthorizedException();
     await db`delete from browser_sessions where expires_at<=now()`;
-    await db`insert into browser_sessions(digest,issuer,client_id,profile,surface,subject,role,expires_at)
- values(${hash(id, proof)},${config.issuer},${config.clientId},${profile()},${surfaceFor(area)},${identity.subject},${identity.role},to_timestamp(${identity.expiry}))`;
+    await db`insert into browser_sessions(digest,issuer,client_id,profile,surface,subject,role,authenticated_at,expires_at)
+ values(${hash(id, proof)},${config.issuer},${config.clientId},${profile()},${surfaceFor(area)},${identity.subject},${identity.role},to_timestamp(${identity.authenticatedAt}),to_timestamp(${identity.expiry}))`;
     return { id, proof: area === 'reader' ? undefined : proof, ttl };
   }
   async resolve(config: IdentityProvider, area: Purpose, req: BrowserRequest) {
     if (area !== 'reader' && req.headers.authorization !== undefined) {
       if (!config.allowBearer) throw new UnauthorizedException();
-      return config.verify(area, req.headers.authorization);
+      const identity = await config.verify(area, req.headers.authorization);
+      await this.requireGrant(config, identity);
+      return identity;
     }
     if (req.method !== 'GET') checkOrigin(req);
     const key = digest(req, area);
     const [row] = await this.storage()<
-      { subject: string; role: string }[]
-    >`select subject,role from browser_sessions where digest=${key} and issuer=${config.issuer} and client_id=${config.clientId} and profile=${profile()} and surface=${surfaceFor(area)} and expires_at>now()`;
+      { subject: string; role: string; authenticatedAt: number | null }[]
+    >`select subject,role,extract(epoch from authenticated_at)::float8 as "authenticatedAt" from browser_sessions where digest=${key} and issuer=${config.issuer} and client_id=${config.clientId} and profile=${profile()} and surface=${surfaceFor(area)} and expires_at>now()`;
     if (!row) throw new UnauthorizedException();
-    return row;
+    await this.requireGrant(config, row);
+    return { subject: row.subject, role: row.role };
   }
   async revoke(req: BrowserRequest, area: Purpose) {
     checkOrigin(req);

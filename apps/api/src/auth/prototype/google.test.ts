@@ -46,7 +46,8 @@ it('pins distinct projects and limits lifetime from sign-in', async () => {
   expect(await community.verify('community', await sign())).toEqual({
     subject: 'alice',
     role: 'contributor',
-    expiry: now + 870
+    expiry: now + 870,
+    authenticatedAt: now - 30
   });
   await expect(community.verify('editorial', await sign())).rejects.toThrow();
   await expect(

@@ -8,7 +8,14 @@ exports.onExecutePostLogin = async (event, api) => {
   if (!Object.hasOwn(allowed, audience)) return;
   const roles = Array.isArray(event.authorization?.roles) ? event.authorization.roles : [];
   const matches = allowed[audience].filter((role) => roles.includes(role));
-  const mfa = event.authentication?.methods?.some((method) => method.name === 'mfa') === true;
+  const now = Math.floor(Date.now() / 1000);
+  const methods = Array.isArray(event.authentication?.methods) ? event.authentication.methods : [];
+  const latest = methods.reduce((previous, method) => {
+    if (method?.name !== 'mfa' || typeof method.timestamp !== 'string') return previous;
+    const time = Math.floor(Date.parse(method.timestamp) / 1000);
+    return time <= now && time > previous ? time : previous;
+  }, 0);
+  const mfa = latest > now - 900;
   if (
     event.user.email_verified !== true ||
     matches.length !== 1 ||
@@ -17,6 +24,8 @@ exports.onExecutePostLogin = async (event, api) => {
     api.access.deny('FootballFan access requirements unmet');
     return;
   }
+  if (matches[0] !== 'contributor')
+    api.accessToken.setCustomClaim('https://footballfan.com.au/mfa_at', latest);
   api.accessToken.setCustomClaim('https://footballfan.com.au/identity', {
     role: matches[0],
     verified: true,

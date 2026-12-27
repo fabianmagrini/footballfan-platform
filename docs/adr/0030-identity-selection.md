@@ -13,3 +13,5 @@ The [evaluation](../runbooks/IDENTITY-EVALUATION.md) found no base usage cost ad
 Obtain written confirmation of MFA entitlement and total price, residency and recovery before accepting Auth0. Reopen this decision if those terms exceed the approved budget or privacy requirements. Keep launch on hold until satisfied.
 
 Before any Google switch, require a reviewed client-binding design, real SDK integration, verified claim and revocation behavior, enrollment and recovery drills, and equivalent browser and API denial tests. Use a separately approved test environment. Reapprove grants by issuer and subject, audit ownership mapping and never link accounts by email. Invalidate old sessions at cutover. On failure close access, revoke candidate sessions and restore the previous issuer and audited grants before reopening. Never trust both issuers as a fallback.
+
+[ADR 0031](0031-identity-reassessment.md) revisits the decision and requires local privileged grants.

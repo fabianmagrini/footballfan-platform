@@ -16,6 +16,8 @@ export const providerClaim = z
     mfa: z.boolean()
   })
   .strict();
+export const mfaTime = z.number().int().positive();
+export const mfaName = 'https://footballfan.com.au/mfa_at';
 export const claimName = 'https://footballfan.com.au/identity';
 
 export const signInConfig = z.discriminatedUnion('mode', [

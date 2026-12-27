@@ -52,6 +52,7 @@
     "security:image": "trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress",
     "test:portability": "node apps/api/scripts/portability.mjs",
     "state:offline": "node infra/hosting/state-cli.mjs",
+    "mail:operator": "node apps/api/dist/mail-cli.js",
     "test:hosting": "node --test infra/hosting/*.test.mjs",
     "test:security": "node --test infra/security/*.test.mjs",
     "test:operations": "node --test infra/operations.test.mjs",

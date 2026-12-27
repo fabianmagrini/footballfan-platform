@@ -5,6 +5,10 @@
   "sideEffects": false,
   "type": "module",
   "exports": {
+    "./mail": {
+      "types": "./dist/mail.d.ts",
+      "default": "./dist/mail.js"
+    },
     "./profiles": {
       "types": "./dist/profiles.d.ts",
       "default": "./dist/profiles.js"

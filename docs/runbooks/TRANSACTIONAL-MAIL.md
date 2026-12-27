@@ -1,0 +1,11 @@
+# PRE-10 · Invitation delivery
+
+Use Resend for a single fixed staging invitation template. No application endpoint, sign-up trigger, bulk sends, schedule or tracking is enabled. Sending a notice never creates a grant. Review residency, privacy, cost, provider retention, sender verification and SPF, DKIM and DMARC separately before authorizing any delivery. Verify the approved recipient, existing grant and private access path first.
+
+Apply migration 016 after approval. The restricted mail role needs select, insert and update on transactional_mail plus select and insert on mail_suppression. Keep MAIL_DATABASE_URL, RESEND_API_KEY and an independent random MAIL_HMAC_KEY of at least 32 characters in a protected operator environment. Use a named staging FF_PROFILE with the PRE-08 database trust settings. Keep FF_MAIL_ENABLED unset except during an authorized operation. No secrets go in arguments or logs.
+
+After building, pnpm --silent mail:operator reads one strict JSON object on protected stdin. Use action invite with a unique UUID request and a single to address. For action status supply request only. For action suppress supply to only. No access token is sent. The local ledger stores keyed recipient hashes, request and provider identifiers, status and timestamps. Secure provider-side recipient data separately. Preserve the HMAC key across rotations until suppression records can be safely migrated.
+
+Use the same request after a timeout. The [send API](https://resend.com/docs/api-reference/emails/send-email) supports idempotency. Local retries stop after 23 hours and accepted requests never submit again. Reconcile unknown outcomes before creating another ID. Acceptance alone is not delivery. Run status to [retrieve the provider outcome](https://resend.com/docs/api-reference/emails/retrieve-email) before follow-up, and regularly review late bounces and complaints. This is operator-driven polling. Bounce, complaint, suppression and manual stop requests block future invitations. Stop sends if feedback cannot be reconciled. Revoke provider credentials on incident and retain suppression evidence.
+
+Run pnpm test:db with disposable PostgreSQL. Tests simulate upstream errors, retries, simultaneous sends, conflicting recipients, delivery, invalid outcomes, late feedback and durable suppression. Live mailbox testing remains pending.

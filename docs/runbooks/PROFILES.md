@@ -26,7 +26,7 @@ Migration 013 adds UTC usage counters. Grant poll workers SELECT, INSERT and UPD
 
 ## OP-07 • Membership admission
 
-Migration 014 scopes grants to the exact profile and SHA-256 hex of UTF-8 JSON.stringify([issuer, subject]). After identity verification, an operator records a personal invitation or beta approval by inserting profile, subject_hash and approved_by. Production also requires an explicit grant pending public registration review. Grant the community role SELECT plus UPDATE on activated_at and revoked_at only. The first authenticated request takes a seat atomically. Set revoked_at to revoke and release a seat. Closure revokes across profiles. Public reading is controlled separately by private ingress. Never route a hosted project to local fixture mode.
+Migration 014 scopes grants to the exact profile and SHA-256 hex of UTF-8 JSON.stringify([issuer, subject]). After identity verification, an operator records a personal invitation or beta approval by inserting profile, subject_hash and approved_by. Production also requires an explicit grant pending public registration review. Grant the community role SELECT plus UPDATE on activated_at and revoked_at only. The first authenticated request takes a seat atomically. Set revoked_at to revoke and release a seat. Closure revokes across profiles. Named hosted profiles require both private ingress and [reader admission](PRIVATE-ACCESS.md). Never route a hosted project to local fixture mode.
 
 ## OP-08 • Logging, trace sampling and spend alerts
 

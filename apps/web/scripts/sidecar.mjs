@@ -16,8 +16,11 @@ export async function localApi(request, requestId, send = fetch) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const sessionRoute = /^\/api\/v1\/auth\/(community|editorial)$/.exec(url.pathname);
-  if (headers.has('x-ff-session')) {
+  const sessionRoute = /^\/api\/v1\/auth\/(community|editorial|reader)$/.exec(url.pathname);
+  if (sessionRoute?.[1] === 'reader') {
+    const cookie = readerCookie(request);
+    if (cookie) headers.set('cookie', cookie);
+  } else if (headers.has('x-ff-session')) {
     const cookies = request.headers
       .get('cookie')
       ?.split(/;\s*/)
@@ -49,4 +52,55 @@ export async function localApi(request, requestId, send = fetch) {
       output.set('set-cookie', cookie);
   }
   return new Response(upstream.body, { status: upstream.status, headers: output });
+}
+
+function readerCookie(request) {
+  const matches = request.headers
+    .get('cookie')
+    ?.split(/;\s*/)
+    .filter((c) => c.startsWith('__Host-ff-reader='));
+  if (matches?.length === 1 && /^__Host-ff-reader=[\w-]{43}$/.test(matches[0])) return matches[0];
+}
+
+export async function privateAccess(request, dispatch, send = fetch) {
+  const path = new URL(request.url).pathname;
+  const route = request.method + ' ' + path;
+  const headers = {
+    'cache-control': 'private, no-store',
+    'x-robots-tag': 'noindex, nofollow',
+    'referrer-policy': 'no-referrer',
+    'x-frame-options': 'DENY'
+  };
+  const open = [
+    'GET /sign-in',
+    'GET /api/v1/auth/config',
+    'POST /api/v1/auth/reader',
+    'DELETE /api/v1/auth/reader'
+  ];
+  if (!open.includes(route)) {
+    const cookie = readerCookie(request);
+    let status = 401;
+    if (cookie) {
+      try {
+        const check = await send('http://127.0.0.1:3001/api/v1/auth/reader', {
+          headers: { cookie },
+          redirect: 'error',
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(4000)])
+        });
+        status = check.status;
+        await check.body?.cancel();
+      } catch {
+        status = 503;
+      }
+    }
+    if (status !== 204) {
+      if (![401, 403].includes(status)) status = 503;
+      if (!path.startsWith('/api/') && request.method === 'GET' && status !== 503)
+        return new Response(null, { status: 303, headers: { ...headers, location: '/sign-in' } });
+      return new Response(null, { status, headers: { ...headers, 'x-ff-private': 'denied' } });
+    }
+  }
+  const response = await dispatch();
+  for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+  return response;
 }

@@ -9,6 +9,7 @@ import {
   Inject,
   ForbiddenException,
   Header,
+  HttpCode,
   ServiceUnavailableException,
   UseGuards
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { Sessions, checkOrigin, cookieName, type BrowserRequest } from './sessio
 import type { ServerResponse } from 'node:http';
 const options = '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
 function target(value: string) {
+  if (value === 'reader') return value;
   const result = surface.safeParse(value);
   if (!result.success) throw new ForbiddenException();
   return result.data;
@@ -37,6 +39,15 @@ export class IdentityController {
     if (config) return { mode: 'auth0', ...config };
     return { mode: (process.env.FF_PROFILE ?? 'local') === 'local' ? 'local' : 'disabled' };
   }
+  @Get('reader')
+  @Header('Cache-Control', 'private, no-store')
+  @HttpCode(204)
+  async reader(@Req() req: BrowserRequest) {
+    const config = provider();
+    if (!config || !this.community) throw new ServiceUnavailableException();
+    const identity = await this.sessions.resolve(config, 'reader', req);
+    await this.community.requireActiveReader(JSON.stringify([config.issuer, identity.subject]));
+  }
   @Post(':area')
   @UseGuards(ThrottlerGuard)
   @Header('Cache-Control', 'private, no-store')
@@ -49,8 +60,12 @@ export class IdentityController {
     const config = provider(),
       area = target(value);
     if (!config) throw new ServiceUnavailableException();
-    const identity = await verifyAuth0(config, area, req.headers.authorization);
-    if (area === 'community') {
+    const identity = await verifyAuth0(
+      config,
+      area === 'reader' ? 'community' : area,
+      req.headers.authorization
+    );
+    if (area !== 'editorial') {
       if (!this.community) throw new ServiceUnavailableException();
       await this.community.requireOpen(JSON.stringify([config.issuer, identity.subject]));
     }

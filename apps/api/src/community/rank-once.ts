@@ -4,6 +4,7 @@ import { operatingProfile } from '@footballfan/contracts/profiles';
 import postgres from 'postgres';
 import { deliverRanks } from './ranking.js';
 import { setupTelemetry, shutdown } from '@footballfan/observability';
+if (process.env.FF_SPEND_HOLD === 'true') process.exit(0);
 const url = process.env.DATABASE_URL;
 if (!url) throw Error('DATABASE_URL required');
 setupTelemetry('api');

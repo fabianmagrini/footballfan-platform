@@ -3,6 +3,7 @@ import postgres from 'postgres';
 import { databaseTransport } from '@footballfan/config';
 import { mailer } from './mail.js';
 
+if (process.env.FF_SPEND_HOLD === 'true') process.exit(0);
 async function run() {
   const {
     MAIL_DATABASE_URL: url,

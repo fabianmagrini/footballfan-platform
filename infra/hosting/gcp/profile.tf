@@ -11,7 +11,7 @@ locals {
   profiles    = jsondecode(file("${path.module}/profiles.json"))
   capacity    = try(local.profiles[var.profile], null)
   paired      = try(local.capacity.slots == 2, true)
-  runtime_env = var.profile == null ? {} : { FF_PROFILE = var.profile, FF_TRACE_RATIO = tostring(local.capacity.trace) }
+  runtime_env = var.profile == null ? {} : { FF_SPEND_HOLD = tostring(var.spend_hold), FF_PROFILE = var.profile, FF_TRACE_RATIO = tostring(local.capacity.trace) }
 }
 moved {
   from = google_compute_region_url_map.staging

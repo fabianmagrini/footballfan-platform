@@ -3,6 +3,7 @@ import postgres from 'postgres';
 import { rankLoop } from './rank-loop.js';
 import { deliverRanks } from './ranking.js';
 import { setupTelemetry, shutdown } from '@footballfan/observability';
+if (process.env.FF_SPEND_HOLD === 'true') process.exit(0);
 const url = process.env.COMMUNITY_DATABASE_URL;
 if (!url) throw Error('COMMUNITY_DATABASE_URL required');
 setupTelemetry('api');

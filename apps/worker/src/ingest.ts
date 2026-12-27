@@ -5,6 +5,7 @@ import { operatingProfile } from '@footballfan/contracts/profiles';
 import { setupTelemetry, shutdown, job } from '@footballfan/observability';
 import postgres from 'postgres';
 import { poll } from './poll.js';
+if (process.env.FF_SPEND_HOLD === 'true') process.exit(0);
 setupTelemetry('worker');
 if (!process.env.DATABASE_URL || process.env.INGESTION_ENABLED !== 'true')
   throw Error('Explicit ingestion enablement and DATABASE_URL required');

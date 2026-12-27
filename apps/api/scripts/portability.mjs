@@ -144,6 +144,32 @@ try {
   assert.equal((await privateGet('/api/v1/feed', cookie)).status, 403);
   assert.equal((await privateGet('/', cookie)).status, 303);
   console.log('Private SSR, assets, feed, admission and revocation passed');
+  start('web', 'scripts/serve.mjs', {
+    FF_SPEND_HOLD: 'true',
+    WEB_HOST: '127.0.0.1',
+    WEB_PORT: '14176'
+  });
+  await eventually(async () => {
+    for (const path of ['/', '/api/v1/feed', '/sign-in', asset[0]]) {
+      const held = await fetch('http://127.0.0.1:14176' + path);
+      assert.equal(held.status, 503);
+      assert.equal(held.headers.get('cache-control'), 'no-store');
+    }
+  });
+  assert.equal((await fetch('http://127.0.0.1:3001/api/v1/ready')).status, 200);
+  for (const [app, script] of [
+    ['api', 'db/dispatch'],
+    ['api', 'community/rank-once'],
+    ['api', 'community/rank-worker'],
+    ['api', 'mail-cli'],
+    ['worker', 'ingest']
+  ]) {
+    const child = start(app, 'dist/' + script + '.js', { FF_SPEND_HOLD: 'true' });
+    const [exitCode] = await once(child, 'exit', { signal: AbortSignal.timeout(10000) });
+    assert.equal(exitCode, 0);
+    children.splice(children.indexOf(child), 1);
+  }
+  console.log('Emergency hold refused traffic and preserved database readiness');
   for (const [slot, port] of Object.entries(ports)) {
     start('web', 'scripts/serve.mjs', {
       FF_STAGING_SLOT: slot,

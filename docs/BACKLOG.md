@@ -315,7 +315,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] PRE-09 Define DNS and TLS configuration, validation and rollback. [Runbook](runbooks/STAGING-HTTPS.md).
 - [x] PRE-10 Integrate transactional email with delivery tests and suppression handling. [Runbook](runbooks/TRANSACTIONAL-MAIL.md).
 - [x] PRE-11 Complete the initial source rights register before ingestion. [Runbook](runbooks/SOURCE-RIGHTS.md).
-- [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
+- [x] PRE-12 Implement spending safeguards and rehearse emergency shutdown. [Runbook](runbooks/SPENDING.md).
 - [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
 
 - [ ] Obtain publisher evidence and independent approval before adding any live source grant. Initial external permissions are empty.

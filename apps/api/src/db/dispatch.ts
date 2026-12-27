@@ -4,6 +4,7 @@ import { operatingProfile } from '@footballfan/contracts/profiles';
 import { setupTelemetry, shutdown, job } from '@footballfan/observability';
 import postgres from 'postgres';
 import { deliver } from './delivery.js';
+if (process.env.FF_SPEND_HOLD === 'true') process.exit(0);
 setupTelemetry('api');
 if (!process.env.DATABASE_URL) throw Error('DATABASE_URL required');
 const policy = operatingProfile(process.env.FF_PROFILE);

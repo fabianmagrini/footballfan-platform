@@ -42,7 +42,7 @@ The optional billing input requires a verified billing account, matching numeric
 
 ## INF-09 • Rehearse local staging and rollback
 
-Run `bash infra/hosting/check.sh` from the root with Terraform 1.17.2. It initializes locked providers without a backend and runs mock tests in all four roots. Run `pnpm build`, `pnpm test:hosting`, then `pnpm test:portability` with TEST_DATABASE_URL pointing at disposable loopback PostgreSQL 17. Reserve ports 3001, 14173, 14174 and 14175. The test creates an isolated schema and starts two web processes, a shared API and external ranking consumer. It exercises real HTTP requests, simulates routing, injects a failed feed and checks rollback. It closes its processes and removes its test schema. The CI recovery drill exercises a logical restore into another container with vector support.
+Run `bash infra/hosting/check.sh` from the root with Terraform 1.17.2. It initializes locked providers without a backend and runs mock tests in all four roots. Run `pnpm build`, `pnpm test:hosting`, then `pnpm test:portability` with TEST_DATABASE_URL pointing at disposable loopback PostgreSQL 17. Reserve ports 3001, 14173, 14174, 14175 and 14176. The test creates an isolated schema and starts two web processes, a shared API and external ranking consumer. It exercises real HTTP requests, simulates routing, injects a failed feed and checks rollback. It closes its processes and removes its test schema. The CI recovery drill exercises a logical restore into another container with vector support.
 
 ### Before hosted acceptance
 

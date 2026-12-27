@@ -1,16 +1,7 @@
+import { authorize, bearer } from './identity.js';
 import { operatingProfile } from '@footballfan/contracts/profiles';
-import {
-  auth0Settings,
-  claimName,
-  providerClaim,
-  type Auth0Settings,
-  type Surface
-} from '@footballfan/contracts';
-import {
-  ForbiddenException,
-  UnauthorizedException,
-  ServiceUnavailableException
-} from '@nestjs/common';
+import { auth0Settings, claimName, type Auth0Settings, type Surface } from '@footballfan/contracts';
+import { UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 export function provider() {
@@ -44,8 +35,7 @@ export function validateIdentityRuntime() {
 }
 let cached: { issuer: string; keys: ReturnType<typeof createRemoteJWKSet> } | undefined;
 export async function verifyAuth0(config: Auth0Settings, area: Surface, authorization?: string) {
-  const token = authorization?.match(/^Bearer ([^ ]+)$/i)?.[1];
-  if (!token || token.length > 16384) throw new UnauthorizedException();
+  const token = bearer(authorization);
   if (cached?.issuer !== config.issuer)
     cached = {
       issuer: config.issuer,
@@ -77,13 +67,10 @@ export async function verifyAuth0(config: Auth0Settings, area: Surface, authoriz
     !Number.isSafeInteger(payload.exp)
   )
     throw new UnauthorizedException();
-  const claim = providerClaim.safeParse(payload[claimName]);
-  if (!claim.success) throw new ForbiddenException();
-  const { role, mfa } = claim.data;
-  if (
-    (area === 'community') !== (role === 'contributor' || role === 'moderator') ||
-    (role !== 'contributor' && !mfa)
-  )
-    throw new ForbiddenException();
-  return { subject: payload.sub, role, expiry: Math.min(payload.exp!, payload.iat! + 900) };
+  return authorize(
+    area,
+    payload[claimName],
+    payload.sub,
+    Math.min(payload.exp!, payload.iat! + 900)
+  );
 }

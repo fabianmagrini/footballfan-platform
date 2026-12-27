@@ -1,3 +1,4 @@
+import type { Community } from '../community/community.js';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   ForbiddenException,
@@ -5,8 +6,8 @@ import {
   ServiceUnavailableException
 } from '@nestjs/common';
 import type postgres from 'postgres';
-import type { Auth0Settings, Surface } from '@footballfan/contracts';
-import { verifyAuth0 } from './auth0.js';
+import type { Surface } from '@footballfan/contracts';
+import type { Identity, IdentityProvider } from './identity.js';
 
 export interface BrowserRequest {
   method: string;
@@ -47,11 +48,24 @@ export class Sessions {
     if (!this.db) throw new ServiceUnavailableException();
     return this.db;
   }
-  async issue(
-    config: Auth0Settings,
+  async exchange(
+    config: IdentityProvider,
     area: Purpose,
-    identity: Awaited<ReturnType<typeof verifyAuth0>>
+    req: BrowserRequest,
+    community: Community | null
   ) {
+    checkOrigin(req);
+    const identity = await config.verify(
+      area === 'reader' ? 'community' : area,
+      req.headers.authorization
+    );
+    if (area !== 'editorial') {
+      if (!community) throw new ServiceUnavailableException();
+      await community.requireOpen(JSON.stringify([config.issuer, identity.subject]));
+    }
+    return this.issue(config, area, identity);
+  }
+  private async issue(config: IdentityProvider, area: Purpose, identity: Identity) {
     const db = this.storage();
     const id = randomBytes(32).toString('base64url'),
       proof = area === 'reader' ? 'reader' : randomBytes(32).toString('base64url');
@@ -62,9 +76,11 @@ export class Sessions {
  values(${hash(id, proof)},${config.issuer},${config.clientId},${profile()},${surfaceFor(area)},${identity.subject},${identity.role},to_timestamp(${identity.expiry}))`;
     return { id, proof: area === 'reader' ? undefined : proof, ttl };
   }
-  async resolve(config: Auth0Settings, area: Purpose, req: BrowserRequest) {
-    if (area !== 'reader' && req.headers.authorization !== undefined)
-      return verifyAuth0(config, area, req.headers.authorization);
+  async resolve(config: IdentityProvider, area: Purpose, req: BrowserRequest) {
+    if (area !== 'reader' && req.headers.authorization !== undefined) {
+      if (!config.allowBearer) throw new UnauthorizedException();
+      return config.verify(area, req.headers.authorization);
+    }
     if (req.method !== 'GET') checkOrigin(req);
     const key = digest(req, area);
     const [row] = await this.storage()<

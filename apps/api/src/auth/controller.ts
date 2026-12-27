@@ -16,8 +16,8 @@ import {
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { surface } from '@footballfan/contracts';
 import { Community } from '../community/community.js';
-import { provider, verifyAuth0 } from './auth0.js';
-import { Sessions, checkOrigin, cookieName, type BrowserRequest } from './sessions.js';
+import { provider } from './runtime.js';
+import { Sessions, cookieName, type BrowserRequest } from './sessions.js';
 import type { ServerResponse } from 'node:http';
 const options = '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
 function target(value: string) {
@@ -36,7 +36,7 @@ export class IdentityController {
   @Header('Cache-Control', 'private, no-store')
   settings() {
     const config = provider();
-    if (config) return { mode: 'auth0', ...config };
+    if (config) return config.publicConfig;
     return { mode: (process.env.FF_PROFILE ?? 'local') === 'local' ? 'local' : 'disabled' };
   }
   @Get('reader')
@@ -56,20 +56,10 @@ export class IdentityController {
     @Req() req: BrowserRequest,
     @Res({ passthrough: true }) res: ServerResponse
   ) {
-    checkOrigin(req);
     const config = provider(),
       area = target(value);
     if (!config) throw new ServiceUnavailableException();
-    const identity = await verifyAuth0(
-      config,
-      area === 'reader' ? 'community' : area,
-      req.headers.authorization
-    );
-    if (area !== 'editorial') {
-      if (!this.community) throw new ServiceUnavailableException();
-      await this.community.requireOpen(JSON.stringify([config.issuer, identity.subject]));
-    }
-    const { id, proof, ttl } = await this.sessions.issue(config, area, identity);
+    const { id, proof, ttl } = await this.sessions.exchange(config, area, req, this.community);
     res.setHeader('Set-Cookie', cookieName(area) + '=' + id + options + ttl);
     return { proof };
   }

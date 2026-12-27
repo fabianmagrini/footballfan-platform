@@ -328,3 +328,15 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] Review Beta pricing variance of A$5.62 over the original OP ceiling. Keep the ceiling and activation hold pending owner review.
 
 These items do not authorize provisioning, public access, feed activation or spending.
+
+## Authentication evaluation
+
+Track offline qualification in the [evaluation runbook](runbooks/IDENTITY-EVALUATION.md).
+
+- [x] AUTH-01 Compare Auth0, Firebase Authentication and Identity Platform for Personal.
+- [x] AUTH-02 Separate verification from role, admission and session policy.
+- [x] AUTH-03 Prototype Google sign-in and project-specific token exchange offline.
+- [x] AUTH-04 Test authorization, MFA and session parity and record gaps.
+- [x] AUTH-05 Record the provider decision and migration gates.
+
+- [ ] Before enabling managed sign-in, confirm costs, residency, MFA and recovery and complete the hosted checks in [ADR 0030](adr/0030-identity-selection.md).

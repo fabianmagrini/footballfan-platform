@@ -130,7 +130,7 @@ resource "google_cloud_run_v2_service" "slot" {
     }
     containers {
       dynamic "env" {
-        for_each = local.runtime_env
+        for_each = merge(local.runtime_env, local.identity_env)
         content {
           name  = env.key
           value = env.value
@@ -138,6 +138,18 @@ resource "google_cloud_run_v2_service" "slot" {
       }
       name  = "api"
       image = var.images[each.key].api
+      dynamic "env" {
+        for_each = local.identity_secrets
+        content {
+          name = env.key
+          value_source {
+            secret_key_ref {
+              secret  = env.value.name
+              version = env.value.version
+            }
+          }
+        }
+      }
       dynamic "resources" {
         for_each = var.profile == null ? [] : [1]
         content {

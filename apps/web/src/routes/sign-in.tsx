@@ -1,11 +1,18 @@
+import { configuration } from '../identity';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-export const Route = createFileRoute('/sign-in')({ component: Callback });
+export const Route = createFileRoute('/sign-in')({
+  headers: () => ({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'private, no-store' }),
+  component: Callback
+});
 function Callback() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    void import('../login')
-      .then(({ manager }) => manager().signinPopupCallback())
+    void Promise.all([import('../login'), configuration()])
+      .then(([{ manager }, config]) => {
+        if (config.mode === 'disabled') throw Error();
+        return manager(config.mode === 'auth0' ? config : undefined).signinPopupCallback();
+      })
       .catch(() => setFailed(true));
   }, []);
   return (

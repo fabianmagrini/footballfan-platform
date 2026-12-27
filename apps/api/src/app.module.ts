@@ -1,3 +1,6 @@
+import { IdentityController } from './auth/controller.js';
+import { Sessions } from './auth/sessions.js';
+import { validateIdentityRuntime } from './auth/auth0.js';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { Readiness } from './telemetry.js';
 import { DiscussionController, CommunityController } from './community/controller.js';
@@ -18,6 +21,7 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 60 }])],
   controllers: [
+    IdentityController,
     Readiness,
     AppController,
     EditorialController,
@@ -25,6 +29,14 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
     DiscussionController
   ],
   providers: [
+    {
+      provide: Sessions,
+      useFactory: () => {
+        const url = process.env.SESSION_DATABASE_URL;
+        validateIdentityRuntime();
+        return new Sessions(url ? postgres(url, { max: 2, connect_timeout: 5 }) : undefined);
+      }
+    },
     MemberAccess,
     {
       provide: Community,

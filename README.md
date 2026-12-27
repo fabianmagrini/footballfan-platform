@@ -8,6 +8,10 @@ This repository currently contains the Phase 1 foundation: a responsive reader e
 
 Development defaults to local. After building, use `pnpm profile:compare personal beta` or `pnpm profile:test` to review capacity, cost and unresolved gates offline. See the [operating profiles runbook](docs/runbooks/PROFILES.md) for local, personal, beta and production. Check the [Sydney pricing worksheet](docs/runbooks/COSTS.md) for model assumptions and cost risks.
 
+## Authentication
+
+See the [authentication runbook](docs/runbooks/IDENTITY.md) for the optional Auth0 integration, offline sign-in tests, session grants and rollback. No provider credentials are needed for local fixtures. Hosted sign-in remains disabled until explicitly configured.
+
 ## Quick start
 
 Use Node.js 22.22.2 or newer on the 22 line, Corepack and Docker for infrastructure and drills. Install Trivy for local security checks.

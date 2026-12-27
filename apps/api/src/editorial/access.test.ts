@@ -20,7 +20,11 @@ async function authenticate(claims: Record<string, unknown>) {
     .setProtectedHeader({ alg: 'RS256' })
     .setIssuedAt()
     .sign(pair.privateKey);
-  const req: EditorRequest = { headers: { authorization: 'Bearer ' + jwt }, editor: '' };
+  const req: EditorRequest = {
+    method: 'GET',
+    headers: { authorization: 'Bearer ' + jwt },
+    editor: ''
+  };
   await new EditorAccess().canActivate({
     switchToHttp: () => ({ getRequest: () => req })
   } as unknown as ExecutionContext);

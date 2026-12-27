@@ -290,7 +290,11 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 
 - [x] PRE-01 Reconcile Sydney rates and free allowances against published pricing. [Worksheet and assumptions](runbooks/COSTS.md).
 - [x] PRE-02 Reduce Personal job starts to 5,840 per 730 hours. Verify [nominal review windows and durable overflow](adr/0024-personal-processing.md) offline.
-- [ ] PRE-03 Select an authentication provider and integrate verified identity and role mapping.
+- [x] PRE-03 Select Auth0 and integrate verified identity and role mapping. [Offline qualification and rollout](runbooks/IDENTITY.md).
+  - [x] PRE-03a Select provider, validate configuration and test claim mapping.
+  - [x] PRE-03b Integrate verified API principals and revocable browser sessions.
+  - [x] PRE-03c Connect reader, Following and editorial sign-in through the same-origin proxy.
+  - [x] PRE-03d Rehearse sign-in and denial paths offline and document rollout.
 - [ ] PRE-04 Design authenticated private access for invited friends and test denial paths.
 - [ ] PRE-05 Define GCP project bootstrap and protected Terraform state management.
 - [ ] PRE-06 Define GitHub Actions workload identity federation with restricted claims.
@@ -302,6 +306,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
 - [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
 
+- [ ] Qualify the real Auth0 tenant after approval. Verify actual claims, MFA, key rotation, private origin and session cookies. Review pricing and data residency. Mobile clients require separate approval and client binding.
 - [ ] Verify Personal hosted queue latency and full costs before activation. The model exceeds A$30 in a 31-day month or with exhausted allowances.
 - [ ] Review Beta pricing variance of A$5.62 over the original OP ceiling. Keep the ceiling and activation hold pending owner review.
 

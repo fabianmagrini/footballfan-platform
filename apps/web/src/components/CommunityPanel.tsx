@@ -1,3 +1,4 @@
+import { useIdentity, signIn, signOut, headersFor } from '../identity';
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -23,7 +24,7 @@ async function call(token: string, path: string, method = 'GET', body?: unknown)
     cache: 'no-store',
     headers: {
       ...(path === 'account' && method === 'DELETE' ? { 'X-Confirm-Closure': 'DELETE' } : {}),
-      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...headersFor(token),
       ...(body
         ? { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }
         : {})
@@ -61,6 +62,7 @@ export function CommunityPanel({ story }: { story: Story }) {
   );
 }
 function Panel({ token, sign, id }: { token: string; sign: (token: string) => void; id: string }) {
+  const config = useIdentity();
   const client = useQueryClient();
   const [page, setPage] = useState<Page>();
   const [reportPage, setReportPage] = useState(0);
@@ -327,14 +329,15 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         {!token ? (
           <details>
             <summary>Participate</summary>
-            {import.meta.env.VITE_COMMUNITY_CLIENT_ID ? (
+            {config.mode === 'disabled' ? (
+              <p>Sign-in unavailable.</p>
+            ) : config.mode === 'auth0' || import.meta.env.VITE_COMMUNITY_CLIENT_ID ? (
               <Button
                 onClick={() =>
                   void run(async () => {
-                    const { manager } = await import('../login');
-                    const user = await manager().signinPopup();
-                    await call(user.access_token, path + '/vote');
-                    sign(user.access_token);
+                    const value = await signIn(config, 'community');
+                    await call(value, path + '/vote');
+                    sign(value);
                   })
                 }
               >
@@ -371,6 +374,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                   if (window.confirm('Permanently close your Football Fan account?'))
                     void run(async () => {
                       await api('account', 'DELETE');
+                      await signOut(token, 'community').catch(() => {});
                       sign('');
                       await client.invalidateQueries();
                     });
@@ -379,7 +383,15 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
                 Delete my account
               </Button>
             </details>
-            <Button variant="outline" onClick={() => sign('')}>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void run(async () => {
+                  await signOut(token, 'community');
+                  sign('');
+                })
+              }
+            >
               Sign out
             </Button>
           </>

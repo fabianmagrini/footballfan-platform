@@ -36,3 +36,7 @@ Missing metrics or incorrect workload counts fail validation. Review bundle chan
 ### Local implementation evidence
 
 Two runs of 20 Chromium samples completed. The second run peaked at 256 ms p75 LCP, 40 ms p75 INP and zero observed layout shift across profiles. Docker was unresponsive. A temporary private Unix socket PostgreSQL 17.12 cluster ran the same migrations, seed and load workload with a substituted cluster launcher. The worst group measured 7.59 ms p95 rounded up. The standard container path remains a hosted verification item.
+
+## PRE-03 identity bundle
+
+The original 10% growth gate includes the lazy OIDC popup code. Keep the contracts package free of import-time side effects so unused operational schemas can be removed from the reader build. Button and Badge use additive classes with clsx. Define conflicting utility choices as component variants instead of relying on runtime class merging.

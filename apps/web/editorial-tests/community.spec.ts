@@ -23,7 +23,14 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
     await reach(page, target, (await target.textContent()) === 'Sign out');
     await page.keyboard.press('Enter');
   }
-  const click = (name: string) => activate(region.getByRole('button', { name, exact: true }));
+  const click = async (name: string) => {
+    await activate(region.getByRole('button', { name, exact: true }));
+    if (name === 'Sign out') {
+      const entry = region.getByText('Participate', { exact: true });
+      await expect(entry).toBeFocused();
+      await expect(entry).toBeInViewport();
+    }
+  };
   const open = (text: string) => activate(region.getByText(text, { exact: true }));
   async function login(token: string) {
     await open('Participate');

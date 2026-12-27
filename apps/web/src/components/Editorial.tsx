@@ -1,3 +1,4 @@
+import { useIdentity, signIn, signOut, headersFor } from '../identity';
 import { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProposalReview } from './ProposalReview';
@@ -16,6 +17,7 @@ const messages: Record<number, string> = {
 };
 
 export function Editorial() {
+  const config = useIdentity();
   const client = useQueryClient();
   const token = useRef('');
   const retry = useRef({ body: '', key: '' });
@@ -37,14 +39,14 @@ export function Editorial() {
     const response = await fetch('/api/v1/admin/' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
-        Authorization: 'Bearer ' + token.current,
+        ...headersFor(token.current),
         ...(body
           ? { 'Content-Type': 'application/json', 'Idempotency-Key': key ?? retry.current.key }
           : {})
       },
       body,
       cache: 'no-store',
-      credentials: 'omit',
+      credentials: 'same-origin',
       redirect: 'error',
       signal: AbortSignal.timeout(10000)
     });
@@ -116,31 +118,60 @@ export function Editorial() {
       <h1>Editorial review</h1>
       <p role="status">{busy ? 'Working…' : message}</p>
       {!queue ? (
-        <form
-          method="post"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = event.currentTarget;
-            token.current = form.querySelector('input')!.value.trim();
-            form.reset();
-            void run(refresh);
-          }}
-        >
-          <label>
-            Editor access token
-            <input autoComplete="off" type="password" required />
-          </label>
-          <Button disabled={busy} type="submit">
-            Open workspace
+        config.mode === 'disabled' ? (
+          <p>Sign-in unavailable.</p>
+        ) : config.mode === 'auth0' ? (
+          <Button
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                try {
+                  token.current = await signIn(config, 'editorial');
+                } catch {
+                  throw Error('Editorial sign-in failed. Check your role and MFA.');
+                }
+                await refresh();
+              })
+            }
+          >
+            Sign in to editorial review
           </Button>
-        </form>
+        ) : (
+          <form
+            method="post"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              token.current = form.querySelector('input')!.value.trim();
+              form.reset();
+              void run(refresh);
+            }}
+          >
+            <label>
+              Editor access token
+              <input autoComplete="off" type="password" required />
+            </label>
+            <Button disabled={busy} type="submit">
+              Open workspace
+            </Button>
+          </form>
+        )
       ) : (
         <>
           <div className="tools">
             <Button disabled={busy} onClick={() => void run(refresh)}>
               Refresh
             </Button>
-            <Button disabled={busy} variant="outline" onClick={clear}>
+            <Button
+              disabled={busy}
+              variant="outline"
+              onClick={() =>
+                void run(async () => {
+                  await signOut(token.current, 'editorial');
+                  clear();
+                })
+              }
+            >
               Sign out
             </Button>
           </div>

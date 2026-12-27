@@ -322,3 +322,5 @@ export function followsStory(story: Story, choices: Preferences) {
     )
   );
 }
+
+export * from './identity.js';

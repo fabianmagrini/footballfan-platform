@@ -47,3 +47,29 @@ test('an unavailable sidecar fails closed without caching or exposing error text
   assert.equal(await result.text(), '');
   assert.match(result.headers.get('cache-control'), /no-store/);
 });
+
+test('only explicit session calls relay FootballFan cookies and original CSRF context', async () => {
+  const origin = 'https://reader.example',
+    cookie = '__Host-ff-community=' + 'x'.repeat(43);
+  const set = cookie + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=300';
+  const relay = async (area, proof = true) =>
+    localApi(
+      new Request(origin + '/api/v1/auth/' + area, {
+        method: 'POST',
+        headers: {
+          origin,
+          cookie: 'other=secret; ' + cookie,
+          ...(proof ? { 'x-ff-session': 'test' } : {})
+        }
+      }),
+      'id',
+      async (url, init) => {
+        assert.equal(init.headers.get('cookie'), proof ? cookie : null);
+        assert.equal(init.headers.get('origin'), origin);
+        return new Response(null, { headers: { 'set-cookie': set } });
+      }
+    );
+  assert.equal((await relay('community')).headers.get('set-cookie'), set);
+  assert.equal((await relay('editorial')).headers.get('set-cookie'), null);
+  await relay('community', false);
+});

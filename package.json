@@ -62,6 +62,7 @@
     "release:plan": "node infra/release/command.mjs plan",
     "release:authorize": "node infra/release/command.mjs authorize",
     "release:assemble": "node infra/release/assemble.mjs",
+    "preflight": "node infra/preflight.mjs",
     "release:check": "node infra/release-check.mjs",
     "test:recovery": "node apps/api/scripts/recovery.mjs",
     "test:performance": "node --test infra/performance/gates.test.mjs && node infra/performance/report.mjs",

@@ -316,10 +316,11 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] PRE-10 Integrate transactional email with delivery tests and suppression handling. [Runbook](runbooks/TRANSACTIONAL-MAIL.md).
 - [x] PRE-11 Complete the initial source rights register before ingestion. [Runbook](runbooks/SOURCE-RIGHTS.md).
 - [x] PRE-12 Implement spending safeguards and rehearse emergency shutdown. [Runbook](runbooks/SPENDING.md).
-- [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
+- [x] PRE-13 Run deployment preflight qualification and record outstanding approvals. [Runbook](runbooks/PREFLIGHT.md).
 
 - [ ] Obtain publisher evidence and independent approval before adding any live source grant. Initial external permissions are empty.
 - [ ] After separate approval, qualify GitHub environment protections, actual OIDC claims, restricted Google token exchange, negative cases, audit records and emergency suspension. Keep the probe disabled until then.
+- [ ] Perform hosted IAM denial and rotation, private SQL TLS and failover, DNS recovery, controlled mailbox delivery and spending alert drills. PRE-13 remains a deployment hold until approvals and release evidence are verified.
 - [ ] Before GCP bootstrap, approve the parent, two-project quota, billing, KMS and all-service audit costs. Qualify real backend migration, writer isolation, lock contention and generation recovery under separate authorization.
 - [ ] Before private cutover, qualify the invited HTTPS journey and protected release probes with a short-lived reader session. Confirm direct API isolation and emergency withdrawal.
 - [ ] Qualify the real Auth0 tenant after approval. Verify actual claims, MFA, key rotation, private origin and session cookies. Review pricing and data residency. Mobile clients require separate approval and client binding.

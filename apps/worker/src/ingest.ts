@@ -1,3 +1,4 @@
+import { approvals } from './rights.js';
 import { databaseTransport } from '@footballfan/config';
 import { runBatch } from '@footballfan/config';
 import { operatingProfile } from '@footballfan/contracts/profiles';
@@ -7,6 +8,7 @@ import { poll } from './poll.js';
 setupTelemetry('worker');
 if (!process.env.DATABASE_URL || process.env.INGESTION_ENABLED !== 'true')
   throw Error('Explicit ingestion enablement and DATABASE_URL required');
+if (!approvals.length) throw Error('No approved upstream source rights');
 const policy = operatingProfile(process.env.FF_PROFILE);
 const db = postgres(process.env.DATABASE_URL, {
   ...databaseTransport(process.env.DATABASE_URL),

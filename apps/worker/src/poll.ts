@@ -1,10 +1,11 @@
+import { requireRights, type FeedPolicy } from './rights.js';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import type postgres from 'postgres';
 import { randomUUID, createHash } from 'node:crypto';
 import { parseFeed } from './feed.js';
 import { fetchFeed, type FeedRequest } from './transport.js';
 
-interface Lease extends FeedRequest {
+interface Lease extends FeedRequest, FeedPolicy {
   id: string;
   method: string;
   policy_version: string;
@@ -31,7 +32,7 @@ async function claim(db: postgres.Sql, token: string, policy: ReturnType<typeof 
  modified=case when p.policy_version=s.policy_version then p.modified end,
  dead_at=null,policy_version=s.policy_version
  from next n join pollable_sources s on s.id=n.source_id where p.source_id=n.source_id
- returning s.id,s.method,s.policy_version,s.cadence_seconds,s.domain,s.feed_url,p.etag,p.modified`;
+ returning s.id,s.method,s.policy_version,s.cadence_seconds,s.domain,s.feed_url,s.terms_ref,s.allow_ai,s.allow_summary,p.etag,p.modified`;
     if (source && policy.provider !== 'local') {
       const usage =
         await tx`insert into poll_usage values((now() at time zone 'UTC')::date,1) on conflict(day) do update set used=poll_usage.used+1 where poll_usage.used<${policy.requests} returning used`;
@@ -66,7 +67,9 @@ export async function poll(db: postgres.Sql, fetcher = fetchFeed) {
   if (!source) return 'idle';
   let stage = 'transport';
   try {
+    if (fetcher === fetchFeed) requireRights(source);
     const response = await fetcher(source);
+    if (fetcher === fetchFeed) requireRights(source);
     stage = 'validation';
     const entries =
       response.body === null ? [] : parseFeed(source.method, source.domain, response.body);

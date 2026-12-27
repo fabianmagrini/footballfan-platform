@@ -25,7 +25,7 @@ export const registrySnapshot = z.strictObject({
     .min(1)
     .refine(unique)
 });
-const grant = z.strictObject({
+export const sourceGrant = z.strictObject({
   ...identity,
   approvedUses: permissions,
   expiresAt: stamp,
@@ -59,7 +59,7 @@ export const governanceSchema = z.strictObject({
     exportTest: ref,
     deletionTest: ref
   }),
-  grants: z.array(grant).min(1).refine(unique)
+  grants: z.array(sourceGrant).min(1).refine(unique)
 });
 
 export const operationChecks = [

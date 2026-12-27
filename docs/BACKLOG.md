@@ -313,7 +313,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] PRE-07 Implement least-privilege IAM and secret rotation policies. [Runbook](runbooks/RUNTIME-IAM.md).
 - [x] PRE-08 Complete private PostgreSQL networking, verified TLS and connection limits. [Runbook](runbooks/PRIVATE-SQL.md).
 - [x] PRE-09 Define DNS and TLS configuration, validation and rollback. [Runbook](runbooks/STAGING-HTTPS.md).
-- [ ] PRE-10 Integrate transactional email with delivery tests and suppression handling.
+- [x] PRE-10 Integrate transactional email with delivery tests and suppression handling. [Runbook](runbooks/TRANSACTIONAL-MAIL.md).
 - [ ] PRE-11 Complete the initial source rights register before ingestion.
 - [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
 - [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.

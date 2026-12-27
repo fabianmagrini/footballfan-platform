@@ -178,3 +178,25 @@ run "beta_missing_expiry" {
   }
   expect_failures = [var.expires_at]
 }
+
+run "provider_opt_in" {
+  command = plan
+  variables {
+    profile = "personal"
+    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    auth0   = { issuer = "https://fixture.au.auth0.com/", client_id = "fixture-client", session_version = "3", community_version = "4", editor_version = "5" }
+  }
+  assert {
+    condition     = alltrue([for c in google_cloud_run_v2_service.slot["blue"].template[0].containers : c.name == "api" ? length([for e in c.env : e if contains(keys(merge(local.identity_env, local.identity_secrets)), e.name)]) == 5 : length([for e in c.env : e if contains(keys(merge(local.identity_env, local.identity_secrets)), e.name)]) == 0])
+    error_message = "Only the API receives managed identity settings."
+  }
+}
+run "reject_insecure_provider" {
+  command = plan
+  variables {
+    profile = "personal"
+    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    auth0   = { issuer = "http://fixture.au.auth0.com/", client_id = "fixture-client", session_version = "3", community_version = "4", editor_version = "5" }
+  }
+  expect_failures = [var.auth0]
+}

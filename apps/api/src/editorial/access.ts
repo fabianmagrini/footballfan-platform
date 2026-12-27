@@ -1,7 +1,10 @@
+import { provider } from '../auth/auth0.js';
+import { Sessions } from '../auth/sessions.js';
 import {
   type CanActivate,
   type ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException
@@ -9,14 +12,23 @@ import {
 import { importSPKI, jwtVerify } from 'jose';
 
 export interface EditorRequest {
+  method: string;
   headers: { authorization?: string };
   editor: string;
 }
 
 @Injectable()
 export class EditorAccess implements CanActivate {
+  constructor(@Inject(Sessions) private sessions = new Sessions()) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<EditorRequest>();
+    const config = provider();
+    if (config) {
+      const identity = await this.sessions.resolve(config, 'editorial', req);
+      req.editor = JSON.stringify([config.issuer, identity.subject]);
+      return true;
+    }
+    if ((process.env.FF_PROFILE ?? 'local') !== 'local') throw new ServiceUnavailableException();
     const token = req.headers.authorization?.match(/^Bearer ([^ ]+)$/i)?.[1];
     if (!token) throw new UnauthorizedException();
     const { EDITOR_PUBLIC_KEY, EDITOR_ISSUER } = process.env;

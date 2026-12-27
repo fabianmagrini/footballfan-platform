@@ -83,7 +83,7 @@ async function run(browser) {
         'playwright.editorial.ts',
         '--browser',
         browser,
-        community ? 'community.spec.ts' : 'workflow.spec.ts'
+        ...(community ? ['community.spec.ts', 'identity.spec.ts'] : ['workflow.spec.ts'])
       ],
       {
         stdio: 'inherit',

@@ -1,3 +1,4 @@
+import { useIdentity, signIn, signOut, headersFor } from '../identity';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
@@ -23,7 +24,7 @@ async function account(token: string, interest?: string, frequency?: string) {
     '/api/v1/me/follows' + (interest ? '/' + encodeURIComponent(interest) : ''),
     {
       method: interest ? (frequency ? 'PUT' : 'DELETE') : 'GET',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      headers: { ...headersFor(token), 'Content-Type': 'application/json' },
       body: frequency ? JSON.stringify({ frequency }) : undefined,
       cache: 'no-store',
       signal: AbortSignal.timeout(8000)
@@ -33,6 +34,7 @@ async function account(token: string, interest?: string, frequency?: string) {
   return preferences.parse(await response.json());
 }
 function Following() {
+  const config = useIdentity();
   const {
     data: { stories }
   } = useSuspenseQuery(feedQuery('latest'));
@@ -80,11 +82,15 @@ function Following() {
     setBusy(true);
     setMessage('');
     try {
-      const { manager } = await import('../login');
-      const { access_token: token } = await manager().signinPopup();
+      if (member) {
+        await signOut(member.token, 'community');
+        setMember(undefined);
+        return;
+      }
+      const token = await signIn(config, 'community');
       setMember({ token, choices: await account(token) });
     } catch {
-      setMessage('Sign-in unavailable. Try again.');
+      setMessage(member ? 'Sign-out failed. Please retry.' : 'Sign-in unavailable. Try again.');
     } finally {
       setBusy(false);
     }
@@ -153,8 +159,9 @@ function Following() {
             ? 'Using account preferences for this visit.'
             : 'Preferences are saved in this browser. Your account has a separate list.'}
         </p>
-        {import.meta.env.VITE_COMMUNITY_CLIENT_ID && (
-          <Button disabled={busy} onClick={() => (member ? setMember(undefined) : void login())}>
+        {(config.mode === 'auth0' ||
+          (config.mode === 'local' && import.meta.env.VITE_COMMUNITY_CLIENT_ID)) && (
+          <Button disabled={busy} onClick={() => void login()}>
             {member ? 'Sign out' : 'Sign in for account preferences'}
           </Button>
         )}

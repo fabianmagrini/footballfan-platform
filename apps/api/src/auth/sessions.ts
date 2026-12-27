@@ -1,0 +1,80 @@
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  ServiceUnavailableException
+} from '@nestjs/common';
+import type postgres from 'postgres';
+import type { Auth0Settings, Surface } from '@footballfan/contracts';
+import { verifyAuth0 } from './auth0.js';
+
+export interface BrowserRequest {
+  method: string;
+  headers: { authorization?: string; origin?: string; cookie?: string; 'x-ff-session'?: string };
+}
+export function checkOrigin(req: BrowserRequest) {
+  const origin = process.env.WEB_ORIGIN;
+  if (!origin?.startsWith('https://') || origin !== req.headers.origin)
+    throw new ForbiddenException();
+}
+export function cookieName(area: Surface) {
+  return '__Host-ff-' + area;
+}
+function digest(req: BrowserRequest, area: Surface) {
+  const name = cookieName(area) + '=';
+  const matches = req.headers.cookie?.split(/;\s*/).filter((part) => part.startsWith(name)) ?? [];
+  const id = matches[0]?.slice(name.length);
+  const proof = req.headers['x-ff-session'];
+  const valid = /^[\w-]{43}$/;
+  if (matches.length !== 1 || !id || !valid.test(id) || !proof || !valid.test(proof))
+    throw new UnauthorizedException();
+  return hash(id, proof);
+}
+const hash = (id: string, proof: string) =>
+  createHash('sha256')
+    .update(id + '.' + proof)
+    .digest('hex');
+const profile = () => process.env.FF_PROFILE ?? 'local';
+export class Sessions {
+  constructor(private db?: postgres.Sql) {}
+  async onModuleDestroy() {
+    await this.db?.end();
+  }
+  private storage() {
+    if (!this.db) throw new ServiceUnavailableException();
+    return this.db;
+  }
+  async issue(
+    config: Auth0Settings,
+    area: Surface,
+    identity: Awaited<ReturnType<typeof verifyAuth0>>
+  ) {
+    const db = this.storage();
+    const id = randomBytes(32).toString('base64url'),
+      proof = randomBytes(32).toString('base64url');
+    const ttl = identity.expiry - Math.floor(Date.now() / 1000);
+    if (ttl <= 0) throw new UnauthorizedException();
+    await db`delete from browser_sessions where expires_at<=now()`;
+    await db`insert into browser_sessions(digest,issuer,client_id,profile,surface,subject,role,expires_at)
+ values(${hash(id, proof)},${config.issuer},${config.clientId},${profile()},${area},${identity.subject},${identity.role},to_timestamp(${identity.expiry}))`;
+    return { id, proof, ttl };
+  }
+  async resolve(config: Auth0Settings, area: Surface, req: BrowserRequest) {
+    if (req.headers.authorization !== undefined)
+      return verifyAuth0(config, area, req.headers.authorization);
+    if (req.method !== 'GET') checkOrigin(req);
+    const key = digest(req, area);
+    const [row] = await this.storage()<
+      { subject: string; role: string }[]
+    >`select subject,role from browser_sessions where digest=${key} and issuer=${config.issuer} and client_id=${config.clientId} and profile=${profile()} and surface=${area} and expires_at>now()`;
+    if (!row) throw new UnauthorizedException();
+    return row;
+  }
+  async revoke(req: BrowserRequest, area: Surface) {
+    checkOrigin(req);
+    const key = digest(req, area);
+    const deleted =
+      await this.storage()`delete from browser_sessions where digest=${key} and surface=${area} returning digest`;
+    if (!deleted.length) throw new UnauthorizedException();
+  }
+}

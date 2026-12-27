@@ -1,9 +1,12 @@
+import { Workflow } from '../dist/editorial/workflow.js';
+import { Sessions } from '../dist/auth/sessions.js';
+import { claimName } from '@footballfan/contracts';
 import { createHash } from 'node:crypto';
 import { charge, deliverRanks } from '../dist/community/ranking.js';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import request from 'supertest';
-import { generateKeyPair, exportSPKI, SignJWT } from 'jose';
+import { exportJWK, generateKeyPair, exportSPKI, SignJWT } from 'jose';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
 import { AppModule } from '../dist/app.module.js';
@@ -47,6 +50,10 @@ try {
   await migrate(db);
   await seed(db);
   const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(Workflow)
+    .useValue(new Workflow(db, false))
+    .overrideProvider(Sessions)
+    .useValue(new Sessions(db))
     .overrideProvider(Community)
     .useValue(new Community(db, false))
     .overrideProvider(StoryRepository)
@@ -59,29 +66,104 @@ try {
     http[method]('/api/v1/' + path)
       .set('Authorization', 'Bearer ' + token)
       .set('Idempotency-Key', key);
-  process.env.FF_PROFILE = 'personal';
-  const access = (token) => call('get', 'notifications', token);
-  await access(alice).expect(403);
-  const hash = (id) =>
-    createHash('sha256')
-      .update(JSON.stringify(['test', id]))
-      .digest('hex');
-  await db`insert into profile_members(profile,subject_hash,approved_by,activated_at) select 'personal',lpad(i::text,64,'0'),'fixture',now() from generate_series(1,24)i`;
-  for (const user of ['alice', 'bob'])
-    await db`insert into profile_members(profile,subject_hash,approved_by) values('personal',${hash(user)},'fixture')`;
-  const attempts = await Promise.all([access(alice), access(bob)]);
-  assert.deepEqual(attempts.map((a) => a.status).sort(), [200, 403]);
-  const [winner, waiting] = attempts[0].status === 200 ? [alice, bob] : [bob, alice];
-  await db`update profile_members set revoked_at=now() where activated_at is not null and subject_hash in (${hash('alice')},${hash('bob')})`;
-  await access(winner).expect(403);
-  await access(waiting).expect(200);
-  for (const profile of ['beta', 'production']) {
-    process.env.FF_PROFILE = profile;
-    await access(waiting).expect(403);
-    await db`insert into profile_members(profile,subject_hash,approved_by) values(${profile},${hash('alice')},'fixture')`;
-    await access(alice).expect(200);
+  {
+    process.env.FF_PROFILE = 'personal';
+    await call('get', 'notifications', alice).expect(503);
+    const issuer = 'https://test.au.auth0.com/',
+      clientId = 'test-client',
+      origin = 'https://reader.example';
+    const oldFetch = globalThis.fetch;
+    const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'fixture' };
+    globalThis.fetch = async (url) => {
+      assert.equal(String(url), issuer + '.well-known/jwks.json');
+      return Response.json({ keys: [jwk] });
+    };
+    process.env.FF_AUTH0_ISSUER = issuer;
+    process.env.FF_AUTH0_CLIENT_ID = clientId;
+    process.env.WEB_ORIGIN = origin;
+    const managed = (id, role = 'contributor', area = 'community') =>
+      new SignJWT({
+        azp: clientId,
+        [claimName]: { role, mfa: role !== 'contributor', verified: true }
+      })
+        .setIssuer(issuer)
+        .setAudience('footballfan-' + area)
+        .setSubject(id)
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
+        .sign(pair.privateKey);
+    const first = await managed('alice'),
+      second = await managed('bob');
+    const login = (token, area = 'community', site = origin) =>
+      call('post', 'auth/' + area, token).set('Origin', site);
+    await http.get('/api/v1/auth/config').expect(200, { mode: 'auth0', issuer, clientId });
+    await login(first).expect(403);
+    await login(first, 'community', 'https://wrong.example').expect(403);
+    await login(alice).expect(401);
+    await login(first, 'editorial').expect(401);
+    const access = (token) => call('get', 'notifications', token);
+    await access(first).expect(403);
+    const hash = (id) =>
+      createHash('sha256')
+        .update(JSON.stringify([issuer, id]))
+        .digest('hex');
+    await db`insert into profile_members(profile,subject_hash,approved_by,activated_at) select 'personal',lpad(i::text,64,'0'),'fixture',now() from generate_series(1,24)i`;
+    for (const user of ['alice', 'bob'])
+      await db`insert into profile_members(profile,subject_hash,approved_by) values('personal',${hash(user)},'fixture')`;
+    const attempts = await Promise.all([access(first), access(second)]);
+    assert.deepEqual(attempts.map((a) => a.status).sort(), [200, 403]);
+    const [winner, waiting] = attempts[0].status === 200 ? [first, second] : [second, first];
+    const start = await login(winner).expect(201);
+    const session = (path, receipt = start, method = 'get') =>
+      http[method]('/api/v1/' + path)
+        .set('Cookie', receipt.headers['set-cookie'][0].split(';')[0])
+        .set('X-FF-Session', receipt.body.proof);
+    assert.match(
+      start.headers['set-cookie'][0],
+      /^__Host-ff-community=[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=/
+    );
+    assert.match(start.headers['cache-control'], /no-store/);
+    await session('notifications').expect(200);
+    await session('notifications').set('X-FF-Session', 'x'.repeat(43)).expect(401);
+    await session('auth/community', start, 'delete').expect(403);
+    await session('auth/community', start, 'delete')
+      .set('Origin', origin)
+      .set('X-FF-Session', 'x'.repeat(43))
+      .expect(401);
+    await session('notifications').expect(200);
+    process.env.FF_PROFILE = 'beta';
+    await session('notifications').expect(401);
+    process.env.FF_PROFILE = 'personal';
+    await session('me/follows/test', start, 'delete')
+      .set('Origin', 'https://other.example')
+      .expect(403);
+    await session('admin/editorial/queue').expect(401);
+    await db`update profile_members set revoked_at=now() where activated_at is not null and subject_hash in (${hash('alice')},${hash('bob')})`;
+    await access(winner).expect(403);
+    await session('notifications').expect(403);
+    await session('auth/community', start, 'delete').set('Origin', origin).expect(200);
+    await session('notifications').expect(401);
+    const editorial = await login(await managed('ed', 'editor', 'editorial'), 'editorial').expect(
+      201
+    );
+    await session('notifications', editorial).expect(401);
+    await session('admin/editorial/queue', editorial).expect(200);
+    await db`update browser_sessions set expires_at=now()-interval '1 minute'`;
+    await session('admin/editorial/queue', editorial).expect(401);
+    await access(waiting).expect(200);
+    for (const profile of ['beta', 'production']) {
+      process.env.FF_PROFILE = profile;
+      await access(waiting).expect(403);
+      await db`insert into profile_members(profile,subject_hash,approved_by) values(${profile},${hash('alice')},'fixture')`;
+      await access(first).expect(200);
+    }
+    delete process.env.FF_PROFILE;
+    delete process.env.FF_AUTH0_ISSUER;
+    delete process.env.FF_AUTH0_CLIENT_ID;
+    globalThis.fetch = oldFetch;
+    console.log('Auth0 admission, roles, scoped sessions, origin, revocation and expiry passed');
   }
-  delete process.env.FF_PROFILE;
   const editorialQueue = 'admin/editorial/queue';
   await call('get', editorialQueue, alice).expect(401);
   const contributor = await sign('alice', 'contributor', true, true, 'footballfan-editorial');

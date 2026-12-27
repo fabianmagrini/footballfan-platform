@@ -18,3 +18,8 @@ storybook-static/
 *.tfplan
 
 /performance-results/
+
+*.tfbackend
+*.tfplan.*
+crash.log
+crash.*.log

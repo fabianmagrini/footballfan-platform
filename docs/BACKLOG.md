@@ -300,7 +300,11 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
   - [x] PRE-04b Protect hosted pages and API traffic before dispatch.
   - [x] PRE-04c Add private login, logout and expiry handling.
   - [x] PRE-04d Verify production server boundaries locally and document operator drills.
-- [ ] PRE-05 Define GCP project bootstrap and protected Terraform state management.
+- [x] PRE-05 GCP project bootstrap and protected Terraform state management. [Offline preparation and recovery](runbooks/GCP-BOOTSTRAP.md).
+  - [x] PRE-05a Define isolated staging and state projects, billing and API boundaries.
+  - [x] PRE-05b Protect separate bootstrap and hosting state stores.
+  - [x] PRE-05c Bind backend configuration to reviewed profile and project identities.
+  - [x] PRE-05d Rehearse state recovery offline and enforce mock-only CI checks.
 - [ ] PRE-06 Define GitHub Actions workload identity federation with restricted claims.
 - [ ] PRE-07 Implement least-privilege IAM and secret rotation policies.
 - [ ] PRE-08 Complete private PostgreSQL networking, verified TLS and connection limits.
@@ -310,6 +314,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
 - [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
 
+- [ ] Before GCP bootstrap, approve the parent, two-project quota, billing, KMS and all-service audit costs. Qualify real backend migration, writer isolation, lock contention and generation recovery under separate authorization.
 - [ ] Before private cutover, qualify the invited HTTPS journey and protected release probes with a short-lived reader session. Confirm direct API isolation and emergency withdrawal.
 - [ ] Qualify the real Auth0 tenant after approval. Verify actual claims, MFA, key rotation, private origin and session cookies. Review pricing and data residency. Mobile clients require separate approval and client binding.
 - [ ] Verify Personal hosted queue latency and full costs before activation. The model exceeds A$30 in a 31-day month or with exhausted allowances.

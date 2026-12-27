@@ -1,0 +1,11 @@
+# 0027 · Isolate staging bootstrap and Terraform state
+
+Use an independent Terraform root for each profile and suffix. Each instance defines two staging projects under a deliberately selected parent and billing account. One contains application infrastructure. The other owns state. A compromised application identity must have no inherited state access. Separating the projects costs an additional project quota slot and requires separate billing and IAM review. A production capacity rehearsal is still staging.
+
+Use deterministic names and explicit API inventories. Do not create application networks, deploy services, bind GitHub principals or create credentials here. Protect both projects against Terraform deletion and keep service APIs enabled on removal. Preserve the existing hosting root and legacy project IDs.
+
+Each root owns one Sydney bucket in the state project with uniform bucket access, enforced public access prevention, a dedicated customer-managed encryption key, version history and seven days of soft deletion. Only archived versions with at least five newer generations and 30 days as noncurrent qualify for cleanup. Each bucket has a separate Sydney Cloud KMS key with 90-day rotation. Only the state project Storage service agent receives key-level encryption and decryption through this module. Both projects enable all-service administrative read and data access auditing. Include active key versions, cryptographic operations, storage, retained lock objects and audit ingestion in later cost review.
+
+Use bucket-level object administration for two separate keyless backend identities. The bootstrap operator, provider and state writer are distinct responsibilities. No impersonation grants are included. Do not set a bucket-wide retention lock that would interfere with removing Terraform lock objects. State writers can overwrite objects. Isolate access and review inherited permissions before use.
+
+Use partial GCS backends so bucket names and identities are supplied only for an approved environment. The backend identity is selected independently of provider credentials. First creation requires a controlled local seed and a verified migration. The offline renderer never runs Terraform. Use one default workspace per isolated root. Verify initialized metadata and planned inputs before granting approval.

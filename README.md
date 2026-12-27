@@ -122,4 +122,6 @@ Run `pnpm build` and `pnpm db:migrate` before starting the updated API. Migratio
 
 See [community and reader extensions](docs/adr/0021-community-reader.md) for identity configuration, account controls, moderation, ranking and discovery.
 
+See [GCP bootstrap and protected state](docs/runbooks/GCP-BOOTSTRAP.md) for isolated projects, offline backend checks and recovery. Keep hosted environments disabled pending approval.
+
 See [Portable staging](docs/runbooks/PORTABILITY.md) for the AWS and Google Cloud adapters, Cloudflare rules, cost model, local rehearsal and outstanding hosted checks. Run `bash infra/hosting/check.sh` for mock Terraform plans and `pnpm test:hosting` for the provider controls.

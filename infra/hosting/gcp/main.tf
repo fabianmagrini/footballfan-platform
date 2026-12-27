@@ -73,7 +73,13 @@ resource "google_sql_database_instance" "staging" {
       }
     }
   }
-  lifecycle { prevent_destroy = true }
+  lifecycle {
+    prevent_destroy = true
+    precondition {
+      condition     = terraform.workspace == "default"
+      error_message = "Use a dedicated staging backend and the default workspace."
+    }
+  }
 }
 resource "google_cloud_run_v2_service" "slot" {
   labels              = var.profile == "beta" ? { expires = formatdate("YYYYMMDDhhmm", var.expires_at) } : {}

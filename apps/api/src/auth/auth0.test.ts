@@ -1,6 +1,6 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
-import { claimName, type Surface } from '@footballfan/contracts';
+import { claimName, mfaName, type Surface } from '@footballfan/contracts';
 import { provider, verifyAuth0, validateIdentityRuntime } from './auth0.js';
 const config = { issuer: 'https://fixture.au.auth0.com/', clientId: 'fixture-client' };
 const pair = await generateKeyPair('RS256');
@@ -36,6 +36,7 @@ async function verify(area: Surface, patch: Record<string, unknown> = {}) {
     exp: now + 3600,
     iss: config.issuer,
     azp: config.clientId,
+    [mfaName]: now,
     aud: ['footballfan-' + area, config.issuer + 'userinfo'],
     [claimName]: { role: 'contributor', mfa: false, verified: true },
     ...patch
@@ -64,6 +65,14 @@ it('requires namespaced roles, verification and privileged MFA', async () => {
     const area = role === 'moderator' ? 'community' : 'editorial';
     const claim = { role, verified: true, mfa: true };
     expect((await verify(area, { [claimName]: claim })).role).toBe(role);
+    for (const timestamp of [undefined, 1, 'yesterday', Math.floor(Date.now() / 1000) + 600])
+      await expect(
+        verify(area, { [claimName]: claim, [mfaName]: timestamp })
+      ).rejects.toMatchObject({ status: 401 });
+    const recent = Math.floor(Date.now() / 1000) - 300;
+    expect((await verify(area, { [claimName]: claim, [mfaName]: recent })).expiry).toBe(
+      recent + 900
+    );
     for (const bad of [{ ...claim, mfa: false }, { ...claim, verified: false }, null])
       await expect(verify(area, { [claimName]: bad, role, amr: ['mfa'] })).rejects.toMatchObject({
         status: 403
@@ -94,4 +103,43 @@ it('refuses missing admission policy, insecure origins and incomplete grants', (
     vi.stubEnv('WEB_ORIGIN', site);
     expect(validateIdentityRuntime).toThrow();
   }
+});
+
+for (const platform of ['ios', 'android']) {
+  it('rejects unapproved ' + platform + ' clients on both web surfaces', async () => {
+    for (const area of ['community', 'editorial'] as const) {
+      await expect(
+        verify(area, {
+          azp: 'fixture-' + platform,
+          [claimName]: {
+            role: area === 'editorial' ? 'editor' : 'contributor',
+            verified: true,
+            mfa: true
+          }
+        })
+      ).rejects.toMatchObject({ status: 401 });
+    }
+  });
+}
+
+it('denies an uncached issuer during a signing key outage', async () => {
+  const other = { ...config, issuer: 'https://unavailable.au.auth0.com/' };
+  const now = Math.floor(Date.now() / 1000);
+  const jwt = await new SignJWT({
+    iss: other.issuer,
+    iat: now,
+    exp: now + 600,
+    sub: 'member',
+    azp: config.clientId,
+    aud: 'footballfan-community',
+    [claimName]: { role: 'contributor', verified: true, mfa: false }
+  })
+    .setProtectedHeader({ alg: 'RS256', kid: 'test' })
+    .sign(pair.privateKey);
+  const fetch = vi.fn().mockRejectedValue(new Error('fixture outage'));
+  vi.stubGlobal('fetch', fetch);
+  await expect(verifyAuth0(other, 'community', 'Bearer ' + jwt)).rejects.toMatchObject({
+    status: 401
+  });
+  expect(fetch).toHaveBeenCalledOnce();
 });

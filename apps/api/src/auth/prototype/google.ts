@@ -43,7 +43,8 @@ export function googlePrototype(settings: unknown, admins: Record<Surface, Admin
             mfa: p.firebase.sign_in_second_factor === 'totp'
           },
           p.sub,
-          expiry
+          expiry,
+          p.auth_time
         );
       }
     };

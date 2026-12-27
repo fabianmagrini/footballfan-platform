@@ -84,6 +84,7 @@ try {
     const managed = (id, role = 'contributor', area = 'community') =>
       new SignJWT({
         azp: clientId,
+        'https://footballfan.com.au/mfa_at': Math.floor(Date.now() / 1000),
         [claimName]: { role, mfa: role !== 'contributor', verified: true }
       })
         .setIssuer(issuer)
@@ -117,6 +118,14 @@ try {
     const attempts = await Promise.all([access(first), access(second)]);
     assert.deepEqual(attempts.map((a) => a.status).sort(), [200, 403]);
     const [winner, waiting] = attempts[0].status === 200 ? [first, second] : [second, first];
+    const memberId = winner === first ? 'alice' : 'bob';
+    const elevated = await managed(memberId, 'moderator');
+    await access(elevated).expect(403);
+    await db`insert into identity_grants(profile,subject_hash,role,approved_by,approved_at) values ('personal',${hash(memberId)},'moderator','fixture',now()-interval '1 minute')`;
+    await access(elevated).expect(200);
+    await db`update identity_grants set revoked_at=now() where role='moderator'`;
+    await access(elevated).expect(403);
+    await access(winner).expect(200);
     await login(waiting, 'reader').expect(403);
     const readerLogin = async () => {
       const result = await login(winner, 'reader').expect(201, {});
@@ -172,13 +181,37 @@ try {
     await session('notifications').expect(403);
     await session('auth/community', start, 'delete').set('Origin', origin).expect(200);
     await session('notifications').expect(401);
+    const staff = await managed('ed', 'editor', 'editorial');
+    await login(staff, 'editorial').expect(403);
+    await db`insert into identity_grants(profile,subject_hash,role,approved_by,approved_at) values
+ ('beta',${hash('ed')},'editor','fixture',now()-interval '1 minute'),
+ ('personal',${hash('ed')},'administrator','fixture',now()-interval '1 minute')`;
+    await login(staff, 'editorial').expect(403);
+    const adminToken = await managed('ed', 'administrator', 'editorial');
+    const legacy = await login(adminToken, 'editorial').expect(201);
+    await db`update browser_sessions set authenticated_at=null where role='administrator'`;
+    await session('admin/editorial/queue', legacy).expect(403);
+    await db`insert into identity_grants(profile,subject_hash,role,approved_by,approved_at) values ('personal',${hash('ed')},'editor','fixture',now()-interval '1 minute')`;
     const editorial = await login(await managed('ed', 'editor', 'editorial'), 'editorial').expect(
       201
     );
     await session('notifications', editorial).expect(401);
     await session('admin/editorial/queue', editorial).expect(200);
+    await db`update identity_grants set revoked_at=now() where revoked_at is null`;
+    await session('admin/editorial/queue', editorial).expect(403);
+    await call('get', 'admin/editorial/queue', staff).expect(403);
+    await db`insert into identity_grants(profile,subject_hash,role,approved_by) values ('personal',${hash('ed')},'editor','fixture')`;
+    await session('admin/editorial/queue', editorial).expect(403);
+    await login(staff, 'editorial').expect(403);
     await db`update browser_sessions set expires_at=now()-interval '1 minute'`;
     await session('admin/editorial/queue', editorial).expect(401);
+    await db`insert into identity_grants(profile,subject_hash,role,approved_by,approved_at) values ('personal',${hash('closed-staff')},'editor','fixture',now()-interval '1 minute')`;
+    const closedToken = await managed('closed-staff', 'editor', 'editorial');
+    const beforeClosure = await login(closedToken, 'editorial').expect(201);
+    await db`insert into closed_accounts(subject_hash) values (${hash('closed-staff')})`;
+    await session('admin/editorial/queue', beforeClosure).expect(403);
+    await login(closedToken, 'editorial').expect(403);
+    await call('get', 'admin/editorial/queue', closedToken).expect(403);
     await access(waiting).expect(200);
     for (const profile of ['beta', 'production']) {
       process.env.FF_PROFILE = profile;

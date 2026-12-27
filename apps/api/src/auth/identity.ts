@@ -14,7 +14,13 @@ export function bearer(authorization?: string) {
   if (!token || token.length > 16384) throw new UnauthorizedException();
   return token;
 }
-export function authorize(area: Surface, raw: unknown, subject: string, expiry: number) {
+export function authorize(
+  area: Surface,
+  raw: unknown,
+  subject: string,
+  expiry: number,
+  authenticatedAt: number
+) {
   const claim = providerClaim.safeParse(raw);
   if (!claim.success) throw new ForbiddenException();
   const { role, mfa } = claim.data;
@@ -23,5 +29,5 @@ export function authorize(area: Surface, raw: unknown, subject: string, expiry: 
     (role !== 'contributor' && !mfa)
   )
     throw new ForbiddenException();
-  return { subject, role, expiry };
+  return { subject, role, expiry, authenticatedAt };
 }

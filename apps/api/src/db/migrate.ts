@@ -17,7 +17,8 @@ export const migrations = [
   [14, '014_membership.sql'],
   [15, '015_browser_sessions.sql'],
   [16, '016_mail.sql'],
-  [17, '017_poll_rights.sql']
+  [17, '017_poll_rights.sql'],
+  [18, '018_identity_grants.sql']
 ] as const;
 export async function requireSchema(db: postgres.ISql) {
   const rows = await db<{ version: number }[]>`select version from reader_migrations`;

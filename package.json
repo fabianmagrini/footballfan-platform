@@ -16,6 +16,7 @@
     "profile:estimate": "node infra/profiles/cli.mjs estimate",
     "profile:compare": "node infra/profiles/cli.mjs compare",
     "profile:validate": "node infra/profiles/cli.mjs validate",
+    "benchmark:identity": "pnpm --filter @footballfan/contracts build && pnpm --filter @footballfan/api exec tsx src/auth/prototype/benchmark.ts",
     "test:identity": "pnpm --filter @footballfan/contracts build && node --test infra/identity/*.test.mjs",
     "test:profiles": "node --test infra/profiles/*.test.mjs",
     "test:shell": "pnpm --filter @footballfan/web exec playwright test shell.spec.ts --project=chromium",

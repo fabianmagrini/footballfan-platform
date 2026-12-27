@@ -340,3 +340,24 @@ Track offline qualification in the [evaluation runbook](runbooks/IDENTITY-EVALUA
 - [x] AUTH-05 Record the provider decision and migration gates.
 
 - [ ] Before enabling managed sign-in, confirm costs, residency, MFA and recovery and complete the hosted checks in [ADR 0030](adr/0030-identity-selection.md).
+
+## Authentication second review
+
+[Evaluation and verification](runbooks/AUTH-REVIEW.md). Completion covers local work only.
+
+- [x] AUTH-06 Compare provider costs across operating profiles.
+- [x] AUTH-07 Enforce application-owned privileged grants.
+- [x] AUTH-08 Prototype Better Auth.
+- [x] AUTH-09 Prototype WorkOS AuthKit.
+- [x] AUTH-10 Prototype Clerk.
+- [x] AUTH-11 Run shared provider conformance tests.
+- [x] AUTH-12 Exercise social sign-in, privileged MFA and recovery.
+- [x] AUTH-13 Assess Android and iOS compatibility.
+- [x] AUTH-14 Evaluate privacy, residency, portability and deletion.
+- [x] AUTH-15 Evaluate maintenance and operational response.
+- [x] AUTH-16 Benchmark authentication latency and resources.
+- [x] AUTH-17 Select a provider and record migration criteria.
+- [x] AUTH-18 Integrate the selected provider and retire superseded paths.
+
+- [ ] Before activation verify actual Auth0 MFA method timestamps, recovery and social connections, tenant residency, deletion and export. Qualify migration 018 and read-only grants in staging under [ADR 0031](adr/0031-identity-reassessment.md).
+- [ ] Verify native callbacks, client isolation and recovery on Android and iOS before admitting mobile clients.

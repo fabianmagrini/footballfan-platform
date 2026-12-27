@@ -302,6 +302,7 @@ values('test','News','news.example','news','en','test','api','https://news.examp
           PGUSER: process.env.PGUSER,
           PGPASSWORD: process.env.PGPASSWORD,
           DATABASE_URL: batchUrl.href,
+          NODE_ENV: 'test',
           FF_PROFILE: 'personal'
         }
       }

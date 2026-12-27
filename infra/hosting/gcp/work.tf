@@ -40,7 +40,7 @@ resource "google_cloud_run_v2_job" "batch" {
           }
         }
         dynamic "env" {
-          for_each = local.runtime_env
+          for_each = merge(local.runtime_env, local.db_env)
           content {
             name  = env.key
             value = env.value
@@ -104,7 +104,7 @@ resource "google_cloud_run_v2_worker_pool" "ranking" {
         }
       }
       dynamic "env" {
-        for_each = local.runtime_env
+        for_each = merge(local.runtime_env, local.db_env)
         content {
           name  = env.key
           value = env.value

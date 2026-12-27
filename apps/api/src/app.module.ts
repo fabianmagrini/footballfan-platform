@@ -1,3 +1,4 @@
+import { databaseTransport } from '@footballfan/config';
 import { IdentityController } from './auth/controller.js';
 import { Sessions } from './auth/sessions.js';
 import { validateIdentityRuntime } from './auth/auth0.js';
@@ -34,7 +35,9 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
       useFactory: () => {
         const url = process.env.SESSION_DATABASE_URL;
         validateIdentityRuntime();
-        return new Sessions(url ? postgres(url, { max: 2, connect_timeout: 5 }) : undefined);
+        return new Sessions(
+          url ? postgres(url, { ...databaseTransport(url), max: 2, connect_timeout: 5 }) : undefined
+        );
       }
     },
     MemberAccess,
@@ -45,6 +48,7 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
         return url
           ? new Community(
               postgres(url, {
+                ...databaseTransport(url),
                 max: operatingProfile(process.env.FF_PROFILE).pool,
                 connect_timeout: 5
               }),
@@ -61,6 +65,7 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
         return url
           ? new Workflow(
               postgres(url, {
+                ...databaseTransport(url),
                 max: operatingProfile(process.env.FF_PROFILE).pool,
                 connect_timeout: 5
               }),

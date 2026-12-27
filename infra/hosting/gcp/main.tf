@@ -27,6 +27,7 @@ variable "db_secret_version" {
   }
 }
 resource "google_sql_database_instance" "staging" {
+  depends_on          = [google_service_networking_connection.sql, google_compute_subnetwork.application]
   name                = "ff-staging"
   region              = local.region
   database_version    = "POSTGRES_17"
@@ -58,10 +59,19 @@ resource "google_sql_database_instance" "staging" {
       name  = "log_checkpoints"
       value = "on"
     }
+    dynamic "database_flags" {
+      for_each = var.private_sql == null ? [] : [var.private_sql.connection_limit]
+      content {
+        name  = "max_connections"
+        value = tostring(database_flags.value)
+      }
+    }
     ip_configuration {
-      ipv4_enabled    = false
-      private_network = local.network
-      ssl_mode        = "ENCRYPTED_ONLY"
+      server_ca_mode     = var.private_sql == null ? null : "GOOGLE_MANAGED_CAS_CA"
+      allocated_ip_range = var.private_sql == null ? null : google_compute_global_address.sql[0].name
+      ipv4_enabled       = false
+      private_network    = local.network
+      ssl_mode           = "ENCRYPTED_ONLY"
     }
     backup_configuration {
       enabled                        = true
@@ -137,7 +147,7 @@ resource "google_cloud_run_v2_service" "slot" {
     }
     containers {
       dynamic "env" {
-        for_each = merge(local.runtime_env, local.identity_env)
+        for_each = merge(local.runtime_env, local.identity_env, local.db_env)
         content {
           name  = env.key
           value = env.value

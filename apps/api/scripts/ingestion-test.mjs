@@ -278,6 +278,58 @@ values('test','News','news.example','news','en','test','api','https://news.examp
   assert(!revised.enabledUses.includes('headline'));
   assert.equal(await deliver(db), 'quarantined');
   assert.deepEqual(await reader.current(), []);
+  // Exercise real finite entrypoints using only the disposable schema and a synthetic feed.
+  await db`update sources set allow_headline=true where id='test'`;
+  process.env.FF_PROFILE = 'personal';
+  const items = Array.from({ length: 100 }, (_, i) => ({
+    title: 'Burst ' + i,
+    url: 'https://news.example/burst/' + i
+  }));
+  assert.equal(await poll(db, async () => ({ body: JSON.stringify({ items }) })), 'processed');
+  const batchUrl = new URL(url);
+  batchUrl.searchParams.set('search_path', schema);
+  const execute = (script) => {
+    const task = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('../dist/' + script + '.js', import.meta.url))],
+      {
+        timeout: 30000,
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH,
+          PGHOST: process.env.PGHOST,
+          PGPORT: process.env.PGPORT,
+          PGUSER: process.env.PGUSER,
+          PGPASSWORD: process.env.PGPASSWORD,
+          DATABASE_URL: batchUrl.href,
+          FF_PROFILE: 'personal'
+        }
+      }
+    );
+    assert.equal(task.status, 0, task.stderr);
+  };
+  const queueSize = async () =>
+    (
+      await db`select count(*)::int as n from feed_outbox where headline like 'Burst %' and dispatched_at is null`
+    )[0].n;
+  assert.equal(await queueSize(), 100);
+  execute('db/dispatch');
+  assert.equal(await queueSize(), 10);
+  execute('db/dispatch');
+  assert.equal(await queueSize(), 0);
+  const burst =
+    await db`select s.id from stories s join feed_outbox f on s.id='feed-'||f.revision_id where s.state='REVIEW_REQUIRED' and f.headline like 'Burst %'`;
+  assert.equal(burst.length, 100);
+  await db`insert into rank_events(story_id) select id from stories where id in ${db([...burst.map((s) => s.id), story.id])} on conflict do nothing`;
+  const rankCount = async () => (await db`select count(*)::int as n from rank_events`)[0].n;
+  const before = await rankCount();
+  assert(before >= 101);
+  execute('community/rank-once');
+  assert.equal(await rankCount(), before - 100);
+  execute('community/rank-once');
+  assert.equal(await rankCount(), 0);
+  delete process.env.FF_PROFILE;
+  console.log('Personal bounded delivery and ranking with durable overflow passed');
   console.log('Replay, validators, deduplication, review, approval and revocation passed');
 } finally {
   await db.end();

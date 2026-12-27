@@ -11,6 +11,7 @@ locals {
     poll     = { role = "worker", script = "dist/ingest.js" }
     delivery = { role = "api", script = "dist/db/dispatch.js" }
   }, var.job_slot != null && try(local.capacity.rank > 0, false) ? { ranking = { role = "api", script = "dist/community/rank-once.js" } } : {})
+  offsets = var.profile == "personal" ? { poll = 0, delivery = 4, ranking = 10 } : { poll = 2, delivery = 0, ranking = 1 }
   periods = { for name, job in local.jobs : name => try(local.capacity[name == "ranking" ? "rank" : name], 1) }
 }
 resource "google_cloud_run_v2_job" "batch" {
@@ -31,6 +32,12 @@ resource "google_cloud_run_v2_job" "batch" {
         }
       }
       containers {
+        dynamic "resources" {
+          for_each = var.profile == null ? [] : [1]
+          content {
+            limits = { cpu = "1", memory = "512Mi" }
+          }
+        }
         dynamic "env" {
           for_each = local.runtime_env
           content {
@@ -61,7 +68,7 @@ resource "google_cloud_scheduler_job" "batch" {
   for_each  = local.jobs
   name      = "ff-${each.key}"
   region    = local.region
-  schedule  = local.periods[each.key] == 1 ? "* * * * *" : "${each.key == "poll" ? 2 : each.key == "ranking" ? 1 : 0}-59/${local.periods[each.key]} * * * *"
+  schedule  = local.periods[each.key] == 1 ? "* * * * *" : "${local.offsets[each.key]}-59/${local.periods[each.key]} * * * *"
   time_zone = "Etc/UTC"
   paused    = true
   http_target {
@@ -88,6 +95,12 @@ resource "google_cloud_run_v2_worker_pool" "ranking" {
       }
     }
     containers {
+      dynamic "resources" {
+        for_each = var.profile == null ? [] : [1]
+        content {
+          limits = { cpu = "1", memory = "512Mi" }
+        }
+      }
       dynamic "env" {
         for_each = local.runtime_env
         content {

@@ -6,7 +6,7 @@ This repository currently contains the Phase 1 foundation: a responsive reader e
 
 ## Operating profiles
 
-Development defaults to local. After building, use `pnpm profile:compare personal beta` or `pnpm profile:test` to review capacity, cost and unresolved gates offline. See the [operating profiles runbook](docs/runbooks/PROFILES.md) for local, personal, beta and production.
+Development defaults to local. After building, use `pnpm profile:compare personal beta` or `pnpm profile:test` to review capacity, cost and unresolved gates offline. See the [operating profiles runbook](docs/runbooks/PROFILES.md) for local, personal, beta and production. Check the [Sydney pricing worksheet](docs/runbooks/COSTS.md) for model assumptions and cost risks.
 
 ## Quick start
 

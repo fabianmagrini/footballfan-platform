@@ -1,0 +1,25 @@
+{
+  "hours": 730,
+  "jobSeconds": 60,
+  "personal": {
+    "activeHours": 5,
+    "requests": 20000,
+    "backupGiB": 10,
+    "logGiB": 1,
+    "networkAUD": 2
+  },
+  "beta": {
+    "activeHours": 35,
+    "requests": 200000,
+    "backupGiB": 20,
+    "logGiB": 5,
+    "networkAUD": 8
+  },
+  "production": {
+    "activeHours": 100,
+    "requests": 2000000,
+    "backupGiB": 50,
+    "logGiB": 20,
+    "networkAUD": 45
+  }
+}

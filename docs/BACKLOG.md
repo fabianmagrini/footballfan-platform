@@ -284,4 +284,25 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [x] OP-12 CI and agent controls
 - [x] OP-13 Offline qualification
 
-- [ ] [Operating profiles](runbooks/PROFILES.md) hosted qualification is on hold. Reconcile illustrative forecasts with targets, obtain owner approval for spend and infrastructure, then verify restricted identities, retention, alerts, expiry handling, capacity and recovery. Offline completion does not grant deployment approval.
+- [ ] [Operating profiles](runbooks/PROFILES.md) hosted qualification is on hold. Verify final AUD SKU prices, free allowance availability and omitted networking costs, obtain owner approval for spend and infrastructure, then verify restricted identities, retention, alerts, expiry handling, capacity and recovery. Offline completion does not grant deployment approval.
+
+## Pre-provisioning readiness
+
+- [x] PRE-01 Reconcile Sydney rates and free allowances against published pricing. [Worksheet and assumptions](runbooks/COSTS.md).
+- [x] PRE-02 Reduce Personal job starts to 5,840 per 730 hours. Verify [nominal review windows and durable overflow](adr/0024-personal-processing.md) offline.
+- [ ] PRE-03 Select an authentication provider and integrate verified identity and role mapping.
+- [ ] PRE-04 Design authenticated private access for invited friends and test denial paths.
+- [ ] PRE-05 Define GCP project bootstrap and protected Terraform state management.
+- [ ] PRE-06 Define GitHub Actions workload identity federation with restricted claims.
+- [ ] PRE-07 Implement least-privilege IAM and secret rotation policies.
+- [ ] PRE-08 Complete private PostgreSQL networking, verified TLS and connection limits.
+- [ ] PRE-09 Define DNS and TLS configuration, validation and rollback.
+- [ ] PRE-10 Integrate transactional email with delivery tests and suppression handling.
+- [ ] PRE-11 Complete the initial source rights register before ingestion.
+- [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
+- [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
+
+- [ ] Verify Personal hosted queue latency and full costs before activation. The model exceeds A$30 in a 31-day month or with exhausted allowances.
+- [ ] Review Beta pricing variance of A$5.62 over the original OP ceiling. Keep the ceiling and activation hold pending owner review.
+
+These items do not authorize provisioning, public access, feed activation or spending.

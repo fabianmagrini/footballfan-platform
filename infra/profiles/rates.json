@@ -1,25 +1,34 @@
 {
-  "currency": "AUD",
-  "basis": "illustrative monthly scenario, not a vendor quote",
-  "hours": 730,
+  "region": "australia-southeast1",
+  "asOf": "2026-12-27",
+  "currency": "USD",
+  "usdPerAud": 0.6519,
+  "fxDate": "2026-12-24",
+  "basis": "Sydney on-demand list rates, available free allowances, RBA reference FX, excludes tax and unpriced services",
   "dbHour": {
-    "db-f1-micro": 0.022,
-    "db-g1-small": 0.075,
-    "db-custom-2-7680": 0.55
+    "db-f1-micro": 0.0142,
+    "db-g1-small": 0.0473
   },
-  "storageGiB": 0.32,
-  "pairedHour": 0.19,
-  "workerHour": 0.08,
-  "jobMinute": 0.002,
-  "retentionDay": 0.05,
-  "network": {
-    "personal": 2,
-    "beta": 8,
-    "production": 45
-  },
-  "additionalHours": {
-    "personal": 5,
-    "beta": 35,
-    "production": 100
+  "haCpuHour": 0.11151,
+  "haGiBHour": 0.0189,
+  "ssdGiB": 0.2295,
+  "backupGiB": 0.108,
+  "jobCpu": 0.0000216,
+  "jobMemory": 0.0000024,
+  "activeCpu": 0.0000336,
+  "idleCpu": 0.0000035,
+  "serviceMemory": 0.0000035,
+  "requestMillion": 0.4,
+  "workerCpu": 0.000013493,
+  "workerMemory": 0.000001482,
+  "scheduler31Days": 0.1,
+  "logGiB": 0.5,
+  "retainedGiB": 0.01,
+  "free": {
+    "cpuUSD": 4.32,
+    "memoryUSD": 0.9,
+    "requests": 2000000,
+    "schedules": 3,
+    "logGiB": 50
   }
 }

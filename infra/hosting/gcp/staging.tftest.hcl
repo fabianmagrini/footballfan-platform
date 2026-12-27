@@ -99,8 +99,12 @@ run "personal_jobs" {
     images   = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
   }
   assert {
-    condition     = length(google_cloud_run_v2_worker_pool.ranking) == 0 && length(google_cloud_run_v2_job.batch) == 3 && google_cloud_scheduler_job.batch["ranking"].schedule == "1-59/15 * * * *" && google_cloud_scheduler_job.batch["poll"].schedule == "2-59/30 * * * *" && alltrue([for j in google_cloud_scheduler_job.batch : j.paused]) && google_cloud_run_v2_job.batch["delivery"].template[0].template[0].timeout == "120s"
+    condition     = length(google_cloud_run_v2_worker_pool.ranking) == 0 && length(google_cloud_run_v2_job.batch) == 3 && google_cloud_scheduler_job.batch["ranking"].schedule == "10-59/30 * * * *" && google_cloud_scheduler_job.batch["delivery"].schedule == "4-59/15 * * * *" && google_cloud_scheduler_job.batch["poll"].schedule == "0-59/30 * * * *" && alltrue([for j in google_cloud_run_v2_job.batch : j.template[0].template[0].containers[0].resources[0].limits["memory"] == "512Mi" && j.template[0].template[0].containers[0].resources[0].limits["cpu"] == "1"]) && alltrue([for j in google_cloud_scheduler_job.batch : j.paused]) && google_cloud_run_v2_job.batch["delivery"].template[0].template[0].timeout == "120s"
     error_message = "Personal jobs must be staggered, finite and paused."
+  }
+  assert {
+    condition     = local.capacity.deliveryBatch >= 90 && local.offsets.delivery + ceil(local.capacity.timeout / 60) <= 15 && local.periods.poll % local.periods.delivery == 0 && local.offsets.poll == 0 && local.offsets.delivery > ceil(local.capacity.timeout / 60) && local.offsets.ranking - local.offsets.delivery > ceil(local.capacity.timeout / 60) && local.offsets.delivery + local.periods.delivery - local.offsets.ranking > ceil(local.capacity.timeout / 60)
+    error_message = "Keep the first 90 of 100 observations within 15 minutes and reserve separate job windows."
   }
 }
 

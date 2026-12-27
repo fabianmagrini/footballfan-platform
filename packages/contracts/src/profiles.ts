@@ -30,8 +30,10 @@ const personal = {
   apiMiB: 512,
   pool: 2,
   poll: 30,
-  delivery: 5,
-  rank: 15,
+  delivery: 15,
+  rank: 30,
+  deliveryBatch: 90,
+  rankBatches: 2,
   batch: 15,
   sources: 15,
   requests: 750,
@@ -55,6 +57,8 @@ const beta = {
   concurrency: 30,
   poll: 10,
   delivery: 1,
+  deliveryBatch: 30,
+  rankBatches: 1,
   rank: 5,
   batch: 30,
   sources: 75,
@@ -82,6 +86,7 @@ const production = {
   poll: 5,
   rank: 0,
   batch: 100,
+  deliveryBatch: 100,
   sources: 500,
   requests: 150000,
   parallel: 3,
@@ -96,6 +101,9 @@ const production = {
 const local = {
   ...personal,
   name: 'local',
+  delivery: 5,
+  deliveryBatch: 100,
+  rankBatches: 1,
   provider: 'local',
   region: 'loopback',
   tier: 'docker',
@@ -147,6 +155,8 @@ export const profileSchema = z
     concurrency: count.max(80),
     poll: minutes,
     delivery: minutes,
+    deliveryBatch: count.max(100),
+    rankBatches: count.max(2),
     rank: z.union([z.literal(0), minutes]),
     batch: count.max(100),
     sources: count,
@@ -193,6 +203,11 @@ export const profileSchema = z
       p.name === 'local' ||
       (p.name === 'personal'
         ? p.registration === 'invite' &&
+          p.poll === 30 &&
+          p.delivery === 15 &&
+          p.rank === 30 &&
+          p.deliveryBatch === 90 &&
+          p.rankBatches === 2 &&
           p.staging === 'local' &&
           p.members <= 25 &&
           p.max <= 2 &&

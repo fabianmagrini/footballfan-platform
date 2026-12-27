@@ -305,7 +305,11 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
   - [x] PRE-05b Protect separate bootstrap and hosting state stores.
   - [x] PRE-05c Bind backend configuration to reviewed profile and project identities.
   - [x] PRE-05d Rehearse state recovery offline and enforce mock-only CI checks.
-- [ ] PRE-06 Define GitHub Actions workload identity federation with restricted claims.
+- [x] PRE-06 GitHub Actions workload identity federation with restricted claims. [Offline verification and suspension](runbooks/GITHUB-FEDERATION.md).
+  - [x] PRE-06a Restrict immutable GitHub identity, workflow, ref and environment claims.
+  - [x] PRE-06b Isolate the provider and bind only a keyless staging probe.
+  - [x] PRE-06c Gate a manual, short-lived authentication check and test permission drift.
+  - [x] PRE-06d Document activation, denial and emergency suspension. Verify offline controls.
 - [ ] PRE-07 Implement least-privilege IAM and secret rotation policies.
 - [ ] PRE-08 Complete private PostgreSQL networking, verified TLS and connection limits.
 - [ ] PRE-09 Define DNS and TLS configuration, validation and rollback.
@@ -314,6 +318,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
 - [ ] PRE-12 Implement spending safeguards and rehearse emergency shutdown.
 - [ ] PRE-13 Run deployment preflight qualification and record outstanding approvals.
 
+- [ ] After separate approval, qualify GitHub environment protections, actual OIDC claims, restricted Google token exchange, negative cases, audit records and emergency suspension. Keep the probe disabled until then.
 - [ ] Before GCP bootstrap, approve the parent, two-project quota, billing, KMS and all-service audit costs. Qualify real backend migration, writer isolation, lock contention and generation recovery under separate authorization.
 - [ ] Before private cutover, qualify the invited HTTPS journey and protected release probes with a short-lived reader session. Confirm direct API isolation and emergency withdrawal.
 - [ ] Qualify the real Auth0 tenant after approval. Verify actual claims, MFA, key rotation, private origin and session cookies. Review pricing and data residency. Mobile clients require separate approval and client binding.

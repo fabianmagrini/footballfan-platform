@@ -1,0 +1,50 @@
+name: GCP federation probe
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        required: true
+        options: [personal, beta, production]
+permissions: {}
+concurrency:
+  group: gcp-federation-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: >-
+      github.repository == 'fabianmagrini/footballfan-platform' &&
+      github.repository_id == '1508136789' &&
+      github.repository_owner_id == '1428227' &&
+      github.actor_id == '1428227' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.run_attempt == '1' &&
+      vars.FF_GCP_PROBE_PROFILE == inputs.profile &&
+      contains(fromJSON('["personal","beta","production"]'), inputs.profile)
+    environment: gcp-staging-${{ inputs.profile }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Validate staging target
+        env:
+          PROFILE: ${{ inputs.profile }}
+          PROJECT_ID: ${{ vars.FF_GCP_PROJECT_ID }}
+          PROJECT_NUMBER: ${{ vars.FF_GCP_PROJECT_NUMBER }}
+        run: |
+          [[ "$PROFILE" =~ ^(personal|beta|production)$ ]] || exit 1
+          [[ "$PROJECT_ID" =~ ^ff-staging-${PROFILE}-[a-z0-9]{6,8}$ ]] || exit 1
+          [[ "$PROJECT_NUMBER" =~ ^[1-9][0-9]{5,19}$ ]] || exit 1
+      - name: Verify short-lived impersonation only
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: ${{ vars.FF_GCP_PROJECT_ID }}
+          workload_identity_provider: projects/${{ vars.FF_GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/ff-github-probe/providers/github-actions
+          audience: https://iam.googleapis.com/projects/${{ vars.FF_GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/ff-github-probe/providers/github-actions
+          service_account: ff-github-probe@${{ vars.FF_GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform.read-only
+          create_credentials_file: false
+          export_environment_variables: false

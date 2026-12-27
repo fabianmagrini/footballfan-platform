@@ -30,12 +30,82 @@ test('weekly updates cover the workspace, actions, Dockerfiles and Terraform', (
   );
 });
 
+function checkProbe(workflow) {
+  assert.deepEqual(Object.keys(workflow).sort(), [
+    'concurrency',
+    'jobs',
+    'name',
+    'on',
+    'permissions'
+  ]);
+  assert.deepEqual(workflow.concurrency, {
+    group: 'gcp-federation-probe',
+    'cancel-in-progress': false
+  });
+  const { probe } = workflow.jobs;
+  assert.deepEqual(Object.keys(workflow.jobs), ['probe']);
+  assert.deepEqual(workflow.on, {
+    workflow_dispatch: {
+      inputs: {
+        profile: { type: 'choice', required: true, options: ['personal', 'beta', 'production'] }
+      }
+    }
+  });
+  assert.deepEqual(probe.permissions, { 'id-token': 'write' });
+  assert.equal(probe.environment, 'gcp-staging-${{ inputs.profile }}');
+  assert.equal(probe['runs-on'], 'ubuntu-24.04');
+  assert.equal(probe['timeout-minutes'], 3);
+  assert.equal(
+    probe.if,
+    "github.repository == 'fabianmagrini/footballfan-platform' && github.repository_id == '1508136789' && github.repository_owner_id == '1428227' && github.actor_id == '1428227' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == '1' && vars.FF_GCP_PROBE_PROFILE == inputs.profile && contains(fromJSON('[\"personal\",\"beta\",\"production\"]'), inputs.profile)"
+  );
+  assert.deepEqual(Object.keys(probe).sort(), [
+    'environment',
+    'if',
+    'permissions',
+    'runs-on',
+    'steps',
+    'timeout-minutes'
+  ]);
+  assert.equal(probe.steps.length, 2);
+  const [guard, auth] = probe.steps;
+  assert.deepEqual(Object.keys(guard).sort(), ['env', 'name', 'run']);
+  assert.deepEqual(guard.env, {
+    PROFILE: '${{ inputs.profile }}',
+    PROJECT_ID: '${{ vars.FF_GCP_PROJECT_ID }}',
+    PROJECT_NUMBER: '${{ vars.FF_GCP_PROJECT_NUMBER }}'
+  });
+  assert.equal(
+    guard.run,
+    '[[ "$PROFILE" =~ ^(personal|beta|production)$ ]] || exit 1\n[[ "$PROJECT_ID" =~ ^ff-staging-${PROFILE}-[a-z0-9]{6,8}$ ]] || exit 1\n[[ "$PROJECT_NUMBER" =~ ^[1-9][0-9]{5,19}$ ]] || exit 1\n'
+  );
+  assert.deepEqual(Object.keys(auth).sort(), ['name', 'uses', 'with']);
+  assert.match(auth.uses, /^google-github-actions\/auth@[0-9a-f]{40}$/);
+  const path =
+    'projects/${{ vars.FF_GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/ff-github-probe/providers/github-actions';
+  assert.deepEqual(auth.with, {
+    project_id: '${{ vars.FF_GCP_PROJECT_ID }}',
+    workload_identity_provider: path,
+    audience: 'https://iam.googleapis.com/' + path,
+    service_account: 'ff-github-probe@${{ vars.FF_GCP_PROJECT_ID }}.iam.gserviceaccount.com',
+    token_format: 'access_token',
+    access_token_lifetime: '300s',
+    access_token_scopes: 'https://www.googleapis.com/auth/cloud-platform.read-only',
+    create_credentials_file: false,
+    export_environment_variables: false
+  });
+}
+
 function validate(workflow, file) {
   const events = workflow.on;
   assert.ok(!Object.hasOwn(events, 'pull_request_target'));
-  assert.deepEqual(workflow.permissions, file === 'candidates.yml' ? {} : { contents: 'read' });
+  assert.deepEqual(
+    workflow.permissions,
+    ['candidates.yml', 'gcp-federation.yml'].includes(file) ? {} : { contents: 'read' }
+  );
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (file === 'candidates.yml' && name === 'candidate') {
+    if (file === 'gcp-federation.yml') checkProbe(workflow);
+    else if (file === 'candidates.yml' && name === 'candidate') {
       assert.deepEqual(Object.keys(events), ['workflow_dispatch']);
       assert.equal(
         job.if,
@@ -123,4 +193,26 @@ test('dry review is isolated from production decisions', () => {
   assert.match(workflow.jobs.validate.steps[0].run, /== rehearse/);
   assert.equal(workflow.jobs.review.steps.length, 1);
   assert.match(workflow.jobs.review.steps[0].run, /^echo /);
+});
+
+test('probe rejects unprotected dispatch, action changes, access expansion and token persistence', () => {
+  const file = 'gcp-federation.yml';
+  for (const change of [
+    (w) => (w.env = { OVERRIDE: 'true' }),
+    (w) => (w.on.push = {}),
+    (w) => (w.jobs.probe.if = 'true'),
+    (w) => delete w.jobs.probe.environment,
+    (w) => (w.jobs.probe.permissions.contents = 'read'),
+    (w) => w.jobs.probe.steps.push({ run: 'echo extra' }),
+    (w) => (w.jobs.probe.steps[0].run = 'true'),
+    (w) => (w.jobs.probe.steps[1].uses = 'google-github-actions/auth@main'),
+    (w) => (w.jobs.probe.steps[1].with.create_credentials_file = true),
+    (w) => (w.jobs.probe.steps[1].with.service_account = 'other'),
+    (w) => (w.jobs.probe.steps[1].with.access_token_lifetime = '3600s'),
+    (w) => (w.jobs.probe.steps[1].with.audience = 'other')
+  ]) {
+    const w = read('.github/workflows/' + file);
+    change(w);
+    assert.throws(() => validate(w, file));
+  }
 });

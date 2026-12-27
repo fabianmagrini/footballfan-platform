@@ -15,9 +15,10 @@ locals {
   periods = { for name, job in local.jobs : name => try(local.capacity[name == "ranking" ? "rank" : name], 1) }
 }
 resource "google_cloud_run_v2_job" "batch" {
-  for_each = local.jobs
-  location = local.region
-  name     = "ff-${each.key}"
+  depends_on = [google_secret_manager_secret_iam_member.reader]
+  for_each   = local.jobs
+  location   = local.region
+  name       = "ff-${each.key}"
   template {
     task_count = 1
     template {
@@ -52,7 +53,7 @@ resource "google_cloud_run_v2_job" "batch" {
           value_source {
             secret_key_ref {
               secret  = "ff-${each.key}-db"
-              version = var.db_secret_version
+              version = try(var.rotation.job_versions[each.key], var.db_secret_version)
             }
           }
         }
@@ -78,9 +79,10 @@ resource "google_cloud_scheduler_job" "batch" {
   }
 }
 resource "google_cloud_run_v2_worker_pool" "ranking" {
-  count    = var.job_slot == null || try(local.capacity.rank > 0, false) ? 0 : 1
-  location = local.region
-  name     = "ff-ranking"
+  depends_on = [google_secret_manager_secret_iam_member.reader]
+  count      = var.job_slot == null || try(local.capacity.rank > 0, false) ? 0 : 1
+  location   = local.region
+  name       = "ff-ranking"
   scaling {
     scaling_mode          = "MANUAL"
     manual_instance_count = 0
@@ -115,7 +117,7 @@ resource "google_cloud_run_v2_worker_pool" "ranking" {
         value_source {
           secret_key_ref {
             secret  = "ff-ranking-db"
-            version = var.db_secret_version
+            version = try(var.rotation.job_versions["ranking"], var.db_secret_version)
           }
         }
       }

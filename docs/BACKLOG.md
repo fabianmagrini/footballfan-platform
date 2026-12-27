@@ -310,7 +310,7 @@ Before launch, integrate interactive sign-in with the selected issuer, and valid
   - [x] PRE-06b Isolate the provider and bind only a keyless staging probe.
   - [x] PRE-06c Gate a manual, short-lived authentication check and test permission drift.
   - [x] PRE-06d Document activation, denial and emergency suspension. Verify offline controls.
-- [ ] PRE-07 Implement least-privilege IAM and secret rotation policies.
+- [x] PRE-07 Implement least-privilege IAM and secret rotation policies. [Runbook](runbooks/RUNTIME-IAM.md).
 - [ ] PRE-08 Complete private PostgreSQL networking, verified TLS and connection limits.
 - [ ] PRE-09 Define DNS and TLS configuration, validation and rollback.
 - [ ] PRE-10 Integrate transactional email with delivery tests and suppression handling.

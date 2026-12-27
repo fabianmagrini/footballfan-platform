@@ -82,6 +82,7 @@ resource "google_sql_database_instance" "staging" {
   }
 }
 resource "google_cloud_run_v2_service" "slot" {
+  depends_on          = [google_secret_manager_secret_iam_member.reader]
   labels              = var.profile == "beta" ? { expires = formatdate("YYYYMMDDhhmm", var.expires_at) } : {}
   for_each            = local.slots
   name                = "ff-${each.key}"

@@ -1,3 +1,4 @@
+import { databaseTransport } from '@footballfan/config';
 import { runBatch } from '@footballfan/config';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { setupTelemetry, shutdown, job } from '@footballfan/observability';
@@ -7,7 +8,10 @@ setupTelemetry('worker');
 if (!process.env.DATABASE_URL || process.env.INGESTION_ENABLED !== 'true')
   throw Error('Explicit ingestion enablement and DATABASE_URL required');
 const policy = operatingProfile(process.env.FF_PROFILE);
-const db = postgres(process.env.DATABASE_URL, { max: policy.pool });
+const db = postgres(process.env.DATABASE_URL, {
+  ...databaseTransport(process.env.DATABASE_URL),
+  max: policy.pool
+});
 try {
   await runBatch(db, policy.provider === 'local' ? { ...policy, batch: 1 } : policy, async () => {
     const result = await job('worker', 'feed.poll', () => poll(db));

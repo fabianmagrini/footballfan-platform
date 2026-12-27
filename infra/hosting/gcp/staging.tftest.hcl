@@ -223,3 +223,23 @@ run "expired_rotation" {
   }
   expect_failures = [var.rotation]
 }
+
+run "private_postgres" {
+  command = plan
+  variables {
+    profile     = "production"
+    private_sql = { ca_pem = "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----", connection_limit = 600 }
+  }
+  assert {
+    condition     = local.connection_floor == 582 && google_compute_subnetwork.application[0].private_ip_google_access && !google_compute_network.private[0].auto_create_subnetworks && google_sql_database_instance.staging.settings[0].ip_configuration[0].server_ca_mode == "GOOGLE_MANAGED_CAS_CA" && google_sql_database_instance.staging.settings[0].ip_configuration[0].allocated_ip_range == "ff-private-services" && anytrue([for f in google_sql_database_instance.staging.settings[0].database_flags : f.name == "max_connections" && f.value == "600"])
+    error_message = "Require private services access, shared CA and bounded connections."
+  }
+}
+run "insufficient_connections" {
+  command = plan
+  variables {
+    profile     = "production"
+    private_sql = { ca_pem = "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----", connection_limit = 40 }
+  }
+  expect_failures = [var.private_sql]
+}

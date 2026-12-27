@@ -1,3 +1,4 @@
+import { databaseTransport } from '@footballfan/config';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { requireSchema } from './migrate.js';
 import { readerQuery } from '@footballfan/observability';
@@ -134,7 +135,11 @@ export async function readRevisions(
 }
 export function openRepository(url: string, production: boolean) {
   return new PostgresStories(
-    postgres(url, { max: operatingProfile(process.env.FF_PROFILE).pool, connect_timeout: 5 }),
+    postgres(url, {
+      ...databaseTransport(url),
+      max: operatingProfile(process.env.FF_PROFILE).pool,
+      connect_timeout: 5
+    }),
     production
   );
 }

@@ -1,9 +1,11 @@
+import { databaseTransport } from '@footballfan/config';
 import { setupTelemetry, shutdown, instruments } from '@footballfan/observability';
 import postgres from 'postgres';
 import { metrics } from './operations.js';
 setupTelemetry('monitor');
 if (!process.env.OPS_DATABASE_URL) throw Error('Set OPS_DATABASE_URL');
 const db = postgres(process.env.OPS_DATABASE_URL, {
+  ...databaseTransport(process.env.OPS_DATABASE_URL),
   max: 1,
   connect_timeout: 3,
   connection: { statement_timeout: 5000 }

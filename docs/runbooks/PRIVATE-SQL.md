@@ -1,0 +1,11 @@
+# PRE-08 · Private PostgreSQL
+
+Use the private_sql input in infra/hosting/gcp for a new named staging project. The mock private_postgres case illustrates the shape. Supply the verified public CA bundle and a reviewed connection_limit. Never supply a private key. The custom ff-staging VPC reserves 10.82.0.0/24 for Sydney application traffic and 10.83.0.0/20 for private services access. Check for overlap, review flow log costs and arrange restricted outbound access separately. No public database address is configured. Import and reconcile existing networks and peering before opting in. Keep null for legacy externally managed infrastructure only. Named runtime profiles refuse database connections without explicit trust settings.
+
+The API and jobs receive FF_SQL_IP from the instance, FF_SQL_NAME from its private services access instance DNS name and FF_SQL_CA from the reviewed trust bundle. Supply these settings separately for migrations and monitoring. Require exactly one private instance DNS name. Use a database URL with the exact private IP and port 5432, an encoded username and password, database name and no URL options. TLS uses the DNS name for certificate verification and requires a trusted chain. Keep local fixtures isolated. Only test mode permits a named profile on loopback without TLS.
+
+## Capacity and validation
+
+Budget two concurrent revisions per slot at maximum scale. Each API instance has three profile-sized pools plus two sessions connections. Reserve three more profile pools for jobs and ten connections for operational headroom. Minimums are 48 Personal, 129 Beta and 582 paired staging. Verify the selected tier supports the requested ceiling and load before approval. The plan rejects values below the floor or above 600. Never increase a limit as a substitute for a memory and contention review.
+
+Run pnpm check for loopback certificate negotiation, wrong SAN and untrusted CA rejection. Use bash infra/hosting/check.sh for private plans, then the disposable database tests in PORTABILITY.md. Before activation confirm the actual private address, DNS SAN, CA fingerprint, no public route, database role limits, pool saturation and failover. Rehearse CA replacement with overlapping roots, verify new connections, then remove the retired root. On failure restore the last trusted bundle and revision. Never disable verification.

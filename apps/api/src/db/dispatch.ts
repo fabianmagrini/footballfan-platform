@@ -1,3 +1,4 @@
+import { databaseTransport } from '@footballfan/config';
 import { runBatch } from '@footballfan/config';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { setupTelemetry, shutdown, job } from '@footballfan/observability';
@@ -6,7 +7,10 @@ import { deliver } from './delivery.js';
 setupTelemetry('api');
 if (!process.env.DATABASE_URL) throw Error('DATABASE_URL required');
 const policy = operatingProfile(process.env.FF_PROFILE);
-const db = postgres(process.env.DATABASE_URL, { max: policy.pool });
+const db = postgres(process.env.DATABASE_URL, {
+  ...databaseTransport(process.env.DATABASE_URL),
+  max: policy.pool
+});
 try {
   await runBatch(db, { ...policy, batch: policy.deliveryBatch }, async () => {
     const result = await job('api', 'feed.delivery', () => deliver(db));

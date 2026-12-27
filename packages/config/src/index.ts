@@ -35,3 +35,34 @@ export async function runBatch(
     return false;
   });
 }
+
+// Named hosted profiles connect only to the provisioned address. SNI and
+// certificate identity use the instance DNS SAN, even when dialing by IP.
+export function databaseTransport(value: string, env: NodeJS.ProcessEnv = process.env) {
+  if (profileName.parse(env.FF_PROFILE ?? 'local') === 'local') return {};
+  try {
+    const url = new URL(value);
+    if (env.NODE_ENV === 'test' && ['127.0.0.1', 'localhost'].includes(url.hostname)) return {};
+    const { FF_SQL_IP: host, FF_SQL_NAME: servername, FF_SQL_CA: ca } = env;
+    if (
+      !host ||
+      !z.ipv4().safeParse(host).success ||
+      !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(host) ||
+      url.hostname !== host ||
+      !['postgres:', 'postgresql:'].includes(url.protocol) ||
+      (url.port && url.port !== '5432') ||
+      url.search ||
+      url.hash ||
+      !url.username ||
+      !url.password ||
+      url.pathname.length < 2 ||
+      !servername ||
+      !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.sql\.goog$/.test(servername) ||
+      !ca?.includes('-----BEGIN CERTIFICATE-----')
+    )
+      throw Error();
+    return { host, port: 5432, ssl: { ca, servername, rejectUnauthorized: true } };
+  } catch {
+    throw Error('Invalid private PostgreSQL endpoint or trust settings');
+  }
+}

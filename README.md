@@ -125,3 +125,7 @@ See [community and reader extensions](docs/adr/0021-community-reader.md) for ide
 See [GCP bootstrap and protected state](docs/runbooks/GCP-BOOTSTRAP.md) for isolated projects, offline backend checks and recovery. The [GitHub federation probe](docs/runbooks/GITHUB-FEDERATION.md) is disabled by default. Keep hosted environments disabled pending approval.
 
 See [Portable staging](docs/runbooks/PORTABILITY.md) for the AWS and Google Cloud adapters, Cloudflare rules, cost model, local rehearsal and outstanding hosted checks. Run `bash infra/hosting/check.sh` for mock Terraform plans and `pnpm test:hosting` for the provider controls.
+
+## Deployment preflight
+
+After building on a clean checkout, run `pnpm --silent preflight personal demo42` for an offline [prerequisite report](docs/runbooks/PREFLIGHT.md). Exit 2 means deployment remains on hold. No provisioning or live verification is performed.

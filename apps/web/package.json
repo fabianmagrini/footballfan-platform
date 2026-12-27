@@ -27,8 +27,7 @@
     "oidc-client-ts": "3.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "srvx": "1.0.11",
-    "tailwind-merge": "^3.7.3"
+    "srvx": "1.0.11"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -24,3 +24,12 @@ it('preserves link semantics and safe button defaults', () => {
   expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
   expect(screen.getByRole('link')).toHaveAttribute('href', '/');
 });
+
+it('keeps component variants and additive layout classes', () => {
+  render(
+    <Button variant="outline" className="reader-action">
+      Follow
+    </Button>
+  );
+  expect(screen.getByRole('button')).toHaveClass('border-primary', 'reader-action');
+});

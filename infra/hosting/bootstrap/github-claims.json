@@ -1,0 +1,13 @@
+{
+  "repository_id": "1508136789",
+  "repository_owner_id": "1428227",
+  "repository": "fabianmagrini/footballfan-platform",
+  "repository_owner": "fabianmagrini",
+  "actor_id": "1428227",
+  "ref": "refs/heads/main",
+  "ref_type": "branch",
+  "event_name": "workflow_dispatch",
+  "runner_environment": "github-hosted",
+  "run_attempt": "1",
+  "workflow_ref": "fabianmagrini/footballfan-platform/.github/workflows/gcp-federation.yml@refs/heads/main"
+}

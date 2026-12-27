@@ -37,7 +37,7 @@ locals {
   labels   = { application = "footballfan", environment = "staging", profile = var.profile }
   services = {
     state   = ["storage", "cloudkms", "iam", "iamcredentials", "cloudresourcemanager"]
-    hosting = ["artifactregistry", "billingbudgets", "cloudresourcemanager", "cloudscheduler", "compute", "iam", "logging", "monitoring", "run", "secretmanager", "servicenetworking", "sqladmin"]
+    hosting = concat(["artifactregistry", "billingbudgets", "cloudresourcemanager", "cloudscheduler", "compute", "iam", "logging", "monitoring", "run", "secretmanager", "servicenetworking", "sqladmin"], var.github_environment_node_id == null ? [] : ["iamcredentials", "sts"])
   }
 }
 resource "google_project" "isolated" {

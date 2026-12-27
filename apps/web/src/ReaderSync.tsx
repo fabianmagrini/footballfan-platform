@@ -69,6 +69,16 @@ export function watch(client: QueryClient, refresh: () => Promise<void>) {
 
 export function ReaderSync() {
   const router = useRouter();
+  // Same-route revalidation can reset scroll after the browser has already moved keyboard focus.
+  useEffect(
+    () =>
+      router.subscribe('onRendered', ({ pathChanged }) => {
+        const active = document.activeElement;
+        if (!pathChanged && active?.matches('.community :focus-visible'))
+          active.scrollIntoView({ block: 'nearest' });
+      }),
+    [router]
+  );
   useEffect(
     () =>
       watch(router.options.context.queryClient, async () => {

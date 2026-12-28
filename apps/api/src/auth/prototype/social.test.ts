@@ -24,7 +24,7 @@ it('binds social callback state and rotates on TOTP enrollment', async () => {
     body: { provider: 'google', callbackURL: origin + '/sign-in', disableRedirect: true },
     asResponse: true
   });
-  const state = new URL((await start.json()).url).searchParams.get('state')!;
+  const state = new URL(((await start.json()) as { url: string }).url).searchParams.get('state')!;
   const callback = (value: string) =>
     auth.handler(
       new Request(

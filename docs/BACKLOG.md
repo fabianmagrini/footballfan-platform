@@ -394,7 +394,7 @@ Track offline qualification in the [evaluation runbook](runbooks/IDENTITY-EVALUA
 See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUTH.md). Completion here covers offline implementation only.
 
 - [x] AUTH-19 Record Better Auth design and migration inventory
-- [ ] AUTH-20 Prove social sign-in and TOTP
+- [x] AUTH-20 Prove social sign-in and TOTP
 - [ ] AUTH-21 Qualify isolated PostgreSQL adapter
 - [ ] AUTH-22 Persist identity mappings and grants
 - [ ] AUTH-23 Gate account creation on invitations

@@ -18,12 +18,12 @@ export function checkOrigin(req: BrowserRequest) {
   if (!origin?.startsWith('https://') || origin !== req.headers.origin)
     throw new ForbiddenException();
 }
-type Purpose = Surface | 'reader';
+export type Purpose = Surface | 'reader';
 const surfaceFor = (area: Purpose) => (area === 'reader' ? 'community' : area);
 export function cookieName(area: Purpose) {
   return '__Host-ff-' + area;
 }
-function digest(req: BrowserRequest, area: Purpose) {
+export function digest(req: BrowserRequest, area: Purpose) {
   const name = cookieName(area) + '=';
   const matches = req.headers.cookie?.split(/;\s*/).filter((part) => part.startsWith(name)) ?? [];
   const id = matches[0]?.slice(name.length);
@@ -34,7 +34,7 @@ function digest(req: BrowserRequest, area: Purpose) {
   if (!proof || !valid.test(proof)) throw new UnauthorizedException();
   return hash(id, proof);
 }
-const hash = (id: string, proof: string) =>
+export const hash = (id: string, proof: string) =>
   createHash('sha256')
     .update(id + '.' + proof)
     .digest('hex');

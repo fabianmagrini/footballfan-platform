@@ -401,7 +401,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-24 Resolve application roles and first owner
 - [x] AUTH-25 Integrate Better Auth runtime
 - [x] AUTH-26 Protect factor enrollment and recovery
-- [ ] AUTH-27 Bind application sessions to parent
+- [x] AUTH-27 Bind application sessions to parent
 - [ ] AUTH-28 Constrain identity proxy and callbacks
 - [ ] AUTH-29 Integrate browser authentication
 - [ ] AUTH-30 Update hosted identity configuration

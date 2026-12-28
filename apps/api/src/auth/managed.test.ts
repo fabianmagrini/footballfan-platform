@@ -2,6 +2,7 @@ import { enroll, factor } from './factors.js';
 import { suspend, ticketFor } from './recovery.js';
 import { createOTP } from '@better-auth/utils/otp';
 import { base32 } from '@better-auth/utils/base32';
+import { Scope } from './scope.js';
 import postgres from 'postgres';
 import { migrate } from '../db/migrate.js';
 import { identityPool } from './pool.js';
@@ -82,6 +83,27 @@ it.skipIf(!url)(
       expect((await pool.query('select "accessToken" from account')).rows).toEqual([
         { accessToken: null }
       ]);
+      const scope = new Scope(service);
+      const req = { method: 'POST', headers: { origin, cookie: cookies(response) } };
+      const reader = await scope.exchange('reader', req, {});
+      const read = {
+        ...req,
+        headers: { ...req.headers, cookie: req.headers.cookie + '; __Host-ff-reader=' + reader.id }
+      };
+      expect((await scope.resolve('reader', read)).role).toBe('contributor');
+      await expect(
+        scope.resolve('reader', {
+          ...read,
+          headers: { ...read.headers, origin: 'https://other.example' }
+        })
+      ).rejects.toThrow();
+      await expect(
+        scope.resolve('reader', {
+          ...read,
+          headers: { ...read.headers, authorization: 'Bearer old' }
+        })
+      ).rejects.toThrow();
+      await expect(scope.exchange('editorial', req, {})).rejects.toThrow();
       const ticket = 'a'.repeat(43);
       await expect(enroll(service, headers, { ticket })).rejects.toThrow();
       const authorized = await ticketFor(db, active!.user.id, 'operator');
@@ -89,12 +111,16 @@ it.skipIf(!url)(
       await expect(enroll(service, headers, { ticket })).rejects.toThrow();
       const code = await createOTP(base32.decode(new URL(uri).searchParams.get('secret')!)).totp();
       const setup = await factor(service, headers, { code }, true);
+      await expect(scope.resolve('reader', read)).rejects.toThrow();
       const rotated = new Headers({ origin, cookie: cookies(setup.result) });
       await expect(factor(service, rotated, { code }, false)).rejects.toThrow();
       expect((await service.auth.api.getSession({ headers: rotated }))?.user.twoFactorEnabled).toBe(
         true
       );
       await expect(factor(service, headers, { code }, false)).rejects.toThrow();
+      const final = { method: 'POST', headers: { origin, cookie: cookies(setup.result) } };
+      await scope.logout('reader', final);
+      expect(await service.auth.api.getSession({ headers: rotated })).toBeNull();
       await suspend(db, 'personal', active!.user.id);
       await expect(admission.actor(active!.user.id)).rejects.toThrow();
     } finally {

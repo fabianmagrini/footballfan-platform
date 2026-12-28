@@ -20,7 +20,7 @@ it.skipIf(!url)('isolates auth tables and bounds concurrent connections', async 
         pool.query<{ name: string }>('select current_schema() as name, count(*) from "user"')
       )
     );
-    expect(results.every((r) => r.rows[0].name === schema)).toBe(true);
+    expect(results.every((r) => r.rows[0]?.name === schema)).toBe(true);
     expect(pool.totalCount).toBe(1);
   } finally {
     await pool.query('drop schema if exists ' + schema + ' cascade');

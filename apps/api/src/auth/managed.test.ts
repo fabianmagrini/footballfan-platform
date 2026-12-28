@@ -1,0 +1,88 @@
+import postgres from 'postgres';
+import { migrate } from '../db/migrate.js';
+import { identityPool } from './pool.js';
+import { createIdentity } from './managed.js';
+import { Admission, invite } from './admission.js';
+import { vi } from 'vitest';
+import { expect, it } from 'vitest';
+import { managed } from './managed.js';
+it('rejects partial managed configuration without disclosing secrets', () => {
+  expect(managed({})).toBeUndefined();
+  expect(() => managed({ FF_GOOGLE_CLIENT_SECRET: 'private' })).toThrow(
+    'Invalid managed identity configuration'
+  );
+});
+
+const url = process.env.TEST_DATABASE_URL;
+const origin = 'https://fixture.example';
+function cookies(res: Response) {
+  return res.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .join('; ');
+}
+it.skipIf(!url)(
+  'creates only invited Google identities and keeps credentials out of storage',
+  async () => {
+    const schema = 'ba_' + crypto.randomUUID().replaceAll('-', '');
+    const db = postgres(url!, { connection: { search_path: schema }, onnotice: () => {} });
+    const pool = identityPool(url!, schema + '_identity');
+    const admission = new Admission(db, 'personal');
+    const email = 'friend@example.org';
+    const service = createIdentity(
+      {
+        FF_PROFILE: 'personal',
+        WEB_ORIGIN: origin,
+        FF_IDENTITY_SECRET: crypto.randomUUID(),
+        FF_GOOGLE_CLIENT_ID: 'fixture-client',
+        FF_GOOGLE_CLIENT_SECRET: crypto.randomUUID(),
+        SESSION_DATABASE_URL: url!,
+        COMMUNITY_DATABASE_URL: url!,
+        EDITOR_DATABASE_URL: url!,
+        IDENTITY_DATABASE_URL: url!
+      },
+      admission,
+      pool
+    );
+    try {
+      await db`create schema ${db(schema)}`;
+      await migrate(db);
+      const google = (await service.auth.$context).socialProviders[0]!;
+      vi.spyOn(google, 'validateAuthorizationCode').mockResolvedValue({ accessToken: 'fixture' });
+      vi.spyOn(google, 'getUserInfo').mockResolvedValue({
+        user: { email, name: 'member', emailVerified: true },
+        data: { sub: '1234' }
+      });
+      const login = async (token?: string) => {
+        const start = await service.start(token);
+        const state = new URL(((await start.json()) as { url: string }).url).searchParams.get(
+          'state'
+        )!;
+        return service.auth.handler(
+          new Request(
+            origin +
+              '/api/v1/identity/callback/google?code=fixture&state=' +
+              encodeURIComponent(state),
+            { headers: { cookie: cookies(start) } }
+          )
+        );
+      };
+      const denied = await login();
+      expect(denied.headers.get('location')).toContain('error');
+      expect((await pool.query('select id from "user"')).rows).toHaveLength(0);
+      const response = await login(await invite(db, 'personal', email, 'operator'));
+      expect(response.headers.get('location')).toBe(origin + '/sign-in');
+      const headers = new Headers({ origin, cookie: cookies(response) });
+      const active = await service.auth.api.getSession({ headers });
+      expect((await admission.role(active!.user.id, 'reader')).role).toBe('contributor');
+      expect((await pool.query('select "accessToken" from account')).rows).toEqual([
+        { accessToken: null }
+      ]);
+    } finally {
+      await service.close();
+      await db`drop schema if exists ${db(schema + '_identity')} cascade`;
+      await db`drop schema if exists ${db(schema)} cascade`;
+      await db.end();
+    }
+  }
+);

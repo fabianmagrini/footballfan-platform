@@ -3,7 +3,7 @@ import { databaseTransport } from '@footballfan/config';
 
 // Reuse hosted endpoint, CA and DNS verification. Never accept URL SSL overrides.
 export function identityPool(value: string, schema = 'ff_identity') {
-  if (!/^[a-z][a-z0-9_]{0,50}$/.test(schema)) throw Error('Invalid schema');
+  if (!/^[a-z][a-z0-9_]{0,62}$/.test(schema)) throw Error('Invalid schema');
   const url = new URL(value);
   if (url.search || url.hash) throw Error('Unsupported identity URL options');
   const transport = databaseTransport(value);

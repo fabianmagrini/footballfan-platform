@@ -25,3 +25,7 @@ The operator-only invite function creates a pending seat and returns a 24-hour r
 ## AUTH-24
 
 Before bootstrapping, independently identify the owner and invite them as an ordinary member. A restricted operator then approves the exact actor digest and one role per staff surface. Never choose an administrator by signup order. Multiple editorial grants deny access. Reader login stays unprivileged. links.test.ts exercises all roles, conflicting roles, closure and revocation.
+
+## AUTH-25
+
+The managed service is staged behind an unregistered API boundary until cutover. It builds OAuth state from a server-only invitation digest, denies unverified creation, drops stored Google credentials and disables automatic linking. Use managed.test.ts against PostgreSQL for signup denial, verified invitation, session creation and credential inspection. Supply all four identity settings or none. Keep private TLS and production secrets server-side.

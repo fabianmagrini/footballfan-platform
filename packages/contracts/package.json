@@ -5,6 +5,10 @@
   "sideEffects": false,
   "type": "module",
   "exports": {
+    "./managed": {
+      "types": "./dist/managed.d.ts",
+      "default": "./dist/managed.js"
+    },
     "./candidates": {
       "types": "./dist/candidates.d.ts",
       "default": "./dist/candidates.js"

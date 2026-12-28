@@ -1,8 +1,3 @@
-import { createHash } from 'node:crypto';
-import postgres from 'postgres';
-import { migrate } from '../../db/migrate.js';
-import { Community } from '../../community/community.js';
-import { Sessions, cookieName } from '../sessions.js';
 import { expect, it, vi } from 'vitest';
 import { generateKeyPair, SignJWT, jwtVerify } from 'jose';
 import { googlePrototype } from './google.js';
@@ -104,66 +99,3 @@ for (const role of ['moderator', 'editor', 'administrator']) {
     await expect(select(wrong).verify(wrong, token)).rejects.toThrow();
   });
 }
-const url = process.env.TEST_DATABASE_URL;
-it.skipIf(!url)(
-  'enforces admission, cookie binding, proof, expiry and revocation on exchange',
-  async () => {
-    const schema = 'auth_' + crypto.randomUUID().replaceAll('-', '');
-    const db = postgres(url!, { connection: { search_path: schema }, onnotice: () => {} });
-    const members = new Community(db, false),
-      sessions = new Sessions(db);
-    const origin = 'https://fixture.example';
-    vi.stubEnv('FF_PROFILE', 'personal');
-    vi.stubEnv('WEB_ORIGIN', origin);
-    try {
-      await db`create schema ${db(schema)}`;
-      await migrate(db);
-      const login = { method: 'POST', headers: { origin, authorization: await sign() } };
-      const exchange = () => sessions.exchange(community, 'community', login, members);
-      await expect(exchange()).rejects.toThrow();
-      const actor = JSON.stringify([community.issuer, 'alice']);
-      const hash = createHash('sha256').update(actor).digest('hex');
-      await db`insert into profile_members(profile,subject_hash,approved_by) values ('personal',${hash},'fixture')`;
-      await expect(members.requireActiveReader(actor)).rejects.toThrow();
-      const { id, proof } = await exchange();
-      await members.requireActiveReader(actor);
-      const cookie = cookieName('community') + '=' + id;
-      const req = { method: 'POST', headers: { origin, cookie, 'x-ff-session': proof! } };
-      expect(await sessions.resolve(community, 'community', req)).toEqual({
-        subject: 'alice',
-        role: 'contributor'
-      });
-      for (const patch of [
-        { origin: 'https://other.example' },
-        { cookie: cookie + '; ' + cookie },
-        { 'x-ff-session': 'x'.repeat(43) },
-        login.headers
-      ]) {
-        await expect(
-          sessions.resolve(community, 'community', {
-            ...req,
-            headers: { ...req.headers, ...patch }
-          })
-        ).rejects.toThrow();
-      }
-      for (const patch of [{ issuer: 'other' }, { clientId: 'other' }])
-        await expect(
-          sessions.resolve({ ...community, ...patch }, 'community', req)
-        ).rejects.toThrow();
-      await sessions.revoke(req, 'community');
-      await expect(sessions.resolve(community, 'community', req)).rejects.toThrow();
-      const reader = await sessions.exchange(community, 'reader', login, members);
-      const get = { method: 'GET', headers: { cookie: cookieName('reader') + '=' + reader.id } };
-      expect((await sessions.resolve(community, 'reader', get)).subject).toBe('alice');
-      await db`update profile_members set revoked_at=now()`;
-      await expect(members.requireActiveReader(actor)).rejects.toThrow();
-      await expect(exchange()).rejects.toThrow();
-      await db`update browser_sessions set expires_at=now()`;
-      await expect(sessions.resolve(community, 'reader', get)).rejects.toThrow();
-    } finally {
-      vi.unstubAllEnvs();
-      await db`drop schema if exists ${db(schema)} cascade`;
-      await db.end();
-    }
-  }
-);

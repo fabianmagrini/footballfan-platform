@@ -159,8 +159,7 @@ function Following() {
             ? 'Using account preferences for this visit.'
             : 'Preferences are saved in this browser. Your account has a separate list.'}
         </p>
-        {(config.mode === 'auth0' ||
-          (config.mode === 'local' && import.meta.env.VITE_COMMUNITY_CLIENT_ID)) && (
+        {config.mode === 'better-auth' && (
           <Button disabled={busy} onClick={() => void login()}>
             {member ? 'Sign out' : 'Sign in for account preferences'}
           </Button>

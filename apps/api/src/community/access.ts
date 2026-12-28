@@ -1,4 +1,3 @@
-import { provider } from '../auth/runtime.js';
 import { Sessions } from '../auth/sessions.js';
 import {
   type CanActivate,
@@ -27,10 +26,10 @@ export class MemberAccess implements CanActivate {
   private jwks?: ReturnType<typeof createRemoteJWKSet>;
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<Member>();
-    const config = provider();
+    const config = this.sessions.scope;
     if (config) {
-      const identity = await this.sessions.resolve(config, 'community', req);
-      req.actor = JSON.stringify([config.issuer, identity.subject]);
+      const identity = await config.resolve('community', req);
+      req.actor = identity.actor;
       req.moderator = identity.role === 'moderator';
     } else {
       if ((process.env.FF_PROFILE ?? 'local') !== 'local') throw new ServiceUnavailableException();

@@ -120,7 +120,7 @@ export function Editorial() {
       {!queue ? (
         config.mode === 'disabled' ? (
           <p>Sign-in unavailable.</p>
-        ) : config.mode === 'auth0' ? (
+        ) : config.mode === 'better-auth' ? (
           <Button
             disabled={busy}
             onClick={() =>

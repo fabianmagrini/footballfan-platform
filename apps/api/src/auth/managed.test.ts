@@ -61,34 +61,52 @@ it.skipIf(!url)(
         user: { email, name: 'member', emailVerified: true },
         data: { sub: '1234' }
       });
-      const login = async (token?: string) => {
-        const start = await service.start(token);
-        const state = new URL(((await start.json()) as { url: string }).url).searchParams.get(
-          'state'
-        )!;
-        return service.auth.handler(
-          new Request(
-            origin +
-              '/api/v1/identity/callback/google?code=fixture&state=' +
-              encodeURIComponent(state),
-            { headers: { cookie: cookies(start) } }
-          )
+      const scope = new Scope(service);
+      const controller = new BetterController(new Sessions(db, scope));
+      const login = async (invitation?: string) => {
+        const headers = new Headers();
+        const res = {
+          setHeader(key: string, values: string[]) {
+            for (const value of values) headers.append(key, value);
+          },
+          writeHead(status: number, fields: Record<string, string>) {
+            expect(status).toBe(303);
+            for (const [k, v] of Object.entries(fields)) headers.set(k, v);
+          },
+          end() {}
+        } as unknown as ServerResponse;
+        const start = await controller.start(
+          { method: 'POST', headers: { origin } },
+          { invitation },
+          res
         );
+        const state = new URL(start.url).searchParams.get('state')!;
+        const cookie = cookies(new Response(null, { headers }));
+        headers.delete('set-cookie');
+        await controller.callback(
+          {
+            method: 'GET',
+            headers: { cookie },
+            url: '/api/v1/identity/callback/google?code=fixture&state=' + encodeURIComponent(state)
+          },
+          res
+        );
+        return new Response(null, { headers });
       };
       const denied = await login();
-      expect(denied.headers.get('location')).toContain('error');
+      expect(denied.headers.get('location')).toBe('/sign-in?failed=1');
       expect((await pool.query('select id from "user"')).rows).toHaveLength(0);
       const response = await login(await invite(db, 'personal', email, 'operator'));
-      expect(response.headers.get('location')).toBe(origin + '/sign-in');
+      expect(response.headers.get('location')).toBe('/sign-in?complete=1');
       const headers = new Headers({ origin, cookie: cookies(response) });
       const active = await service.auth.api.getSession({ headers });
       expect((await admission.role(active!.user.id, 'reader')).role).toBe('contributor');
       expect((await pool.query('select "accessToken" from account')).rows).toEqual([
         { accessToken: null }
       ]);
-      const scope = new Scope(service);
+
       const req = { method: 'POST', headers: { origin, cookie: cookies(response) } };
-      const controller = new BetterController(new Sessions(db, scope));
+
       expect(await controller.status(req)).toEqual({ moderator: false, enrolled: false });
       await expect(
         controller.start(req, { redirect: 'evil' }, {} as ServerResponse)
@@ -127,7 +145,18 @@ it.skipIf(!url)(
       );
       await expect(factor(service, headers, { code }, false)).rejects.toThrow();
       const final = { method: 'POST', headers: { origin, cookie: cookies(setup.result) } };
+      const action = await scope.exchange('community', final, {});
+      const scoped = {
+        method: 'GET',
+        headers: {
+          cookie: final.headers.cookie + '; __Host-ff-community=' + action.id,
+          'x-ff-session': action.proof!
+        }
+      };
+      expect((await scope.resolve('community', scoped)).role).toBe('contributor');
+      await expect(scope.resolve('editorial', scoped)).rejects.toThrow();
       await scope.logout('reader', final);
+      await expect(scope.resolve('community', scoped)).rejects.toThrow();
       expect(await service.auth.api.getSession({ headers: rotated })).toBeNull();
       await resetFactor(db, 'personal', active!.user.id, pool);
       expect((await pool.query('select * from "twoFactor"')).rows).toHaveLength(0);

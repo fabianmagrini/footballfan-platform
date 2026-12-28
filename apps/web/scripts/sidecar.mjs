@@ -81,7 +81,7 @@ export async function localApi(request, requestId, send = fetch) {
     }
   }
   if (sessionRoute && upstream.ok && ['POST', 'DELETE'].includes(request.method)) {
-    const cookie = upstream.headers.get('set-cookie');
+    const cookie = upstream.headers.getSetCookie().find((c) => c.startsWith('__Host-ff-'));
     const name = '__Host-ff-' + sessionRoute[1] + '=';
     if (
       cookie?.startsWith(name) &&

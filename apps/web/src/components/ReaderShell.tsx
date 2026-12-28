@@ -1,3 +1,4 @@
+import { AccountControls } from './PrivateLogin';
 import { useIdentity, signOut } from '../identity';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -38,7 +39,10 @@ export function ReaderShell({ children }: { children: ReactNode }) {
       <footer>
         <div className="wrap footer-inner">
           <strong>footballfan.com.au</strong>
-          {identity.mode === 'auth0' && location.pathname !== '/sign-in' && (
+          {identity.mode === 'better-auth' && location.pathname !== '/sign-in' && (
+            <AccountControls />
+          )}
+          {identity.mode === 'better-auth' && location.pathname !== '/sign-in' && (
             <button
               onClick={() =>
                 void signOut('', 'reader')

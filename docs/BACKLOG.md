@@ -397,7 +397,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-20 Prove social sign-in and TOTP
 - [x] AUTH-21 Qualify isolated PostgreSQL adapter
 - [x] AUTH-22 Persist identity mappings and grants
-- [ ] AUTH-23 Gate account creation on invitations
+- [x] AUTH-23 Gate account creation on invitations
 - [ ] AUTH-24 Resolve application roles and first owner
 - [ ] AUTH-25 Integrate Better Auth runtime
 - [ ] AUTH-26 Protect factor enrollment and recovery

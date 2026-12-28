@@ -37,3 +37,7 @@ Operator-only ticketFor issues five-minute factor setup authority for an indepen
 ## AUTH-27
 
 The new Scope service checks the active parent on every request, rechecks local admission and exact role, rejects duplicate cookies and legacy bearer headers and limits privilege to fresh factor evidence. Leaving a surface removes only its receipt. Leaving private reading signs out the parent, while revokeAll invalidates every session. PostgreSQL managed.test.ts verifies rotation, origin, bearer denial, scope and logout.
+
+## AUTH-28
+
+The sidecar permits only exact identity routes. Redirects are manual for the Google callback only and restricted to two local outcomes. Relay host-only secure Better Auth cookies separately. No new general-purpose plugin proxy. Run pnpm test:hosting. Vite continues to use its existing API proxy for local fixtures. Hosted clients require private HTTPS.

@@ -73,3 +73,26 @@ test('only explicit session calls relay FootballFan cookies and original CSRF co
   assert.equal((await relay('editorial')).headers.get('set-cookie'), null);
   await relay('community', false);
 });
+
+test('only fixed callbacks relay isolated secure state and primary cookies', async () => {
+  const base = 'https://reader.example/api/v1/identity/';
+  const req = new Request(base + 'callback/google?state=fixture', {
+    headers: { cookie: '__Secure-ffba.state=test; other=private' }
+  });
+  for (const location of ['/sign-in?complete=1', 'https://other.example']) {
+    const result = await localApi(req, 'id', async (url, init) => {
+      assert.equal(init.redirect, 'manual');
+      assert.equal(init.headers.get('cookie'), '__Secure-ffba.state=test');
+      const headers = new Headers({ location });
+      for (const key of ['__Secure-ffba.state', '__Secure-ffba.session_token', 'bad'])
+        headers.append('set-cookie', key + '=test; Path=/; HttpOnly; Secure; SameSite=Lax');
+      return new Response(null, { status: 303, headers });
+    });
+    assert.equal(result.status, location.startsWith('/') ? 303 : 503);
+    assert.equal(result.headers.getSetCookie().length, result.status === 303 ? 2 : 0);
+  }
+  assert.equal(
+    (await localApi(new Request(base + 'list-sessions'), 'id', assert.fail)).status,
+    404
+  );
+});

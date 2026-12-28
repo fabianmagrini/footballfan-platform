@@ -402,7 +402,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-25 Integrate Better Auth runtime
 - [x] AUTH-26 Protect factor enrollment and recovery
 - [x] AUTH-27 Bind application sessions to parent
-- [ ] AUTH-28 Constrain identity proxy and callbacks
+- [x] AUTH-28 Constrain identity proxy and callbacks
 - [ ] AUTH-29 Integrate browser authentication
 - [ ] AUTH-30 Update hosted identity configuration
 - [ ] AUTH-31 Rehearse operations and costs

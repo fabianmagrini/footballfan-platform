@@ -39,10 +39,11 @@ export const hash = (id: string, proof: string) =>
     .update(id + '.' + proof)
     .digest('hex');
 const profile = () => process.env.FF_PROFILE ?? 'local';
+import type { Scope } from './scope.js';
 export class Sessions {
   constructor(
     private db?: postgres.Sql,
-    readonly scope?: import('./scope.js').Scope
+    readonly scope?: Scope
   ) {}
   async onModuleDestroy() {
     await this.db?.end();

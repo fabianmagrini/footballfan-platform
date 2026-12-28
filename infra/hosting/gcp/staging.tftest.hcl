@@ -182,23 +182,23 @@ run "beta_missing_expiry" {
 run "provider_opt_in" {
   command = plan
   variables {
-    profile = "personal"
-    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
-    auth0   = { issuer = "https://fixture.au.auth0.com/", client_id = "fixture-client", session_version = "3", community_version = "4", editor_version = "5" }
+    profile  = "personal"
+    images   = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    identity = { client_id = "fixture.apps.googleusercontent.com", identity_version = "2", secret_version = "3", google_version = "4", session_version = "1", community_version = "1", editor_version = "1" }
   }
   assert {
-    condition     = alltrue([for c in google_cloud_run_v2_service.slot["blue"].template[0].containers : c.name == "api" ? length([for e in c.env : e if contains(keys(merge(local.identity_env, local.identity_secrets)), e.name)]) == 5 : length([for e in c.env : e if contains(keys(merge(local.identity_env, local.identity_secrets)), e.name)]) == 0])
+    condition     = alltrue([for c in google_cloud_run_v2_service.slot["blue"].template[0].containers : c.name == "api" ? length([for e in c.env : e if contains(keys(merge(local.identity_env, local.identity_secrets)), e.name)]) == 7 : length([for e in c.env : e if contains(keys(merge(local.identity_env, local.identity_secrets)), e.name)]) == 0])
     error_message = "Only the API receives managed identity settings."
   }
 }
 run "reject_insecure_provider" {
   command = plan
   variables {
-    profile = "personal"
-    images  = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
-    auth0   = { issuer = "http://fixture.au.auth0.com/", client_id = "fixture-client", session_version = "3", community_version = "4", editor_version = "5" }
+    profile  = "personal"
+    images   = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
+    identity = { client_id = "fixture.apps.googleusercontent.com", identity_version = "2", secret_version = "3", google_version = "latest", session_version = "1", community_version = "1", editor_version = "1" }
   }
-  expect_failures = [var.auth0]
+  expect_failures = [var.identity]
 }
 
 run "scoped_rotation" {
@@ -208,10 +208,10 @@ run "scoped_rotation" {
     images   = { blue = { for role in ["web", "api", "worker"] : role => "australia-southeast1-docker.pkg.dev/ff-staging-example/footballfan/${role}@sha256:${sha256(role)}" } }
     job_slot = "blue"
     rotation = { oldest_issued_at = timeadd(timestamp(), "-24h"), job_versions = { poll = "4", delivery = "6", ranking = "8" } }
-    auth0    = { issuer = "https://fixture.au.auth0.com/", client_id = "fictional", session_version = "2", community_version = "3", editor_version = "5" }
+    identity = { client_id = "fixture.apps.googleusercontent.com", identity_version = "2", secret_version = "3", google_version = "4", session_version = "1", community_version = "1", editor_version = "1" }
   }
   assert {
-    condition     = length(google_service_account.runtime) == 5 && length(google_cloud_run_v2_job_iam_member.scheduled) == 3 && length(google_secret_manager_secret_iam_member.reader) == 7 && alltrue([for name, role in local.readers : role == "app" ? contains(["ff-runtime-db", "ff-session-db", "ff-community-db", "ff-editor-db"], name) : name == "ff-${role}-db"]) && alltrue([for b in google_secret_manager_secret_iam_member.reader : b.role == "roles/secretmanager.secretAccessor"])
+    condition     = length(google_service_account.runtime) == 5 && length(google_cloud_run_v2_job_iam_member.scheduled) == 3 && length(google_secret_manager_secret_iam_member.reader) == 10 && alltrue([for name, role in local.readers : role == "app" ? contains(["ff-runtime-db", "ff-session-db", "ff-community-db", "ff-editor-db", "ff-google-secret", "ff-identity-db", "ff-identity-secret"], name) : name == "ff-${role}-db"]) && alltrue([for b in google_secret_manager_secret_iam_member.reader : b.role == "roles/secretmanager.secretAccessor"])
     error_message = "Limit readers by secret and scheduler by job."
   }
 }

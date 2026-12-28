@@ -45,3 +45,7 @@ The sidecar permits only exact identity routes. Redirects are manual for the Goo
 ## AUTH-29
 
 Staged browser components provide invite entry, Google redirect allowlisting, account setup, authenticator challenges and all-device logout. Review Identity in Storybook. The managed client tests exercise denied redirects and same-origin proof exchange. Connect these components to the existing routes at AUTH-34 so intermediate builds keep one login path.
+
+## AUTH-30
+
+GCP mock plans check API-only injection, restricted IAM and rejection of floating secret versions. Replace auth0 input with identity at cutover. Keep disabled until runtime switch. Use separate DB credentials and pinned Secret Manager versions for identity, Google and the signing secret.

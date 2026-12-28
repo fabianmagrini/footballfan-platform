@@ -53,7 +53,12 @@ jobs:
       - run: pnpm docs:check
       - run: pnpm test:identity
       - name: Verify API excludes identity prototypes
-        run: test -f apps/api/dist/auth/runtime.js && test ! -d apps/api/dist/auth/prototype
+        run: |
+          test -f apps/api/dist/auth/managed.js
+          test -f apps/api/dist/auth/better.controller.js
+          test ! -f apps/api/dist/auth/auth0.js
+          test ! -f apps/api/dist/auth/runtime.js
+          test ! -d apps/api/dist/auth/prototype
       - run: pnpm test:profiles
       - run: pnpm profile:test
       - run: pnpm test:ai

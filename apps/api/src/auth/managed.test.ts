@@ -1,5 +1,5 @@
 import { enroll, factor } from './factors.js';
-import { suspend, ticketFor } from './recovery.js';
+import { resetFactor, ticketFor } from './recovery.js';
 import { createOTP } from '@better-auth/utils/otp';
 import { base32 } from '@better-auth/utils/base32';
 import { Scope } from './scope.js';
@@ -121,7 +121,8 @@ it.skipIf(!url)(
       const final = { method: 'POST', headers: { origin, cookie: cookies(setup.result) } };
       await scope.logout('reader', final);
       expect(await service.auth.api.getSession({ headers: rotated })).toBeNull();
-      await suspend(db, 'personal', active!.user.id);
+      await resetFactor(db, 'personal', active!.user.id, pool);
+      expect((await pool.query('select * from "twoFactor"')).rows).toHaveLength(0);
       await expect(admission.actor(active!.user.id)).rejects.toThrow();
     } finally {
       await service.close();

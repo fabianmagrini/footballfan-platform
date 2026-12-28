@@ -24,15 +24,15 @@ Run `pnpm test:profiles`, the GCP mock suite and `pnpm test:ingestion` against d
 
 ## Combined operating forecast
 
-The table uses [repository rates](../../infra/profiles/rates.json), the [cloud estimator](../../infra/profiles/cost.mjs) and [identity assumptions](AUTH-REVIEW.md). Local uses fixtures and has no hosted line. For each hosted profile combine discounted monthly cloud cost and the illustrative US$35 Auth0 floor using the snapshot FX rate. Annualise the unrounded combination over 12 identical months. The no-allowance column covers cloud alone. The estimates are scenarios, not quotes or spending authorization.
+The table uses [repository rates](../../infra/profiles/rates.json), the [cloud estimator](../../infra/profiles/cost.mjs) and [identity assumptions](AUTH-REVIEW.md). Local uses fixtures and has no hosted line. For each hosted profile combine discounted monthly cloud cost and Better Auth overhead (zero incremental licence baseline, add operator hours, storage and recovery separately) using the snapshot FX rate. Annualise the unrounded combination over 12 identical months. The no-allowance column covers cloud alone. The estimates are scenarios, not quotes or spending authorization.
 
 <!-- inventory -->
 
 | Profile    | Seats | Slots | Target AUD | Alerts AUD    | Cloud AUD | No allowances AUD | Combined AUD | Annual AUD | Combined USD | Annual USD |
 | ---------- | ----- | ----- | ---------- | ------------- | --------- | ----------------- | ------------ | ---------- | ------------ | ---------- |
-| personal   | 25    | 1     | 30         | 15, 25, 40    | 29.92     | 38.52             | 83.61        | 1003.31    | 54.50        | 654.06     |
-| beta       | 1000  | 1     | 100        | 50, 90, 120   | 196.80    | 209.22            | 250.49       | 3005.87    | 163.29       | 1959.53    |
-| production | 10000 | 2     | 500        | 250, 450, 500 | 789.25    | 814.13            | 842.94       | 10115.27   | 549.51       | 6594.14    |
+| personal   | 25    | 1     | 30         | 15, 25, 40    | 29.92     | 38.52             | 29.92        | 359.04     | 19.50        | 234.06     |
+| beta       | 1000  | 1     | 100        | 50, 90, 120   | 196.80    | 209.22            | 196.80       | 2361.60    | 128.29       | 1539.53    |
+| production | 10000 | 2     | 500        | 250, 450, 500 | 789.25    | 814.13            | 789.25       | 9471.00    | 514.51       | 6174.14    |
 
 <!-- end -->
 

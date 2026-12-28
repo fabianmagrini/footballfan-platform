@@ -6,7 +6,7 @@ export function costs() {
   const rows = ['personal', 'beta', 'production'].map((name) => {
     const p = operatingProfile(name),
       c = estimate(p),
-      fee = identity(name).auth0;
+      fee = identity(name).better;
     const total = c.monthly + fee / rates.usdPerAud;
     const money = (n) => n.toFixed(2);
     return (

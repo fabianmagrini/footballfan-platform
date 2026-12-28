@@ -21,3 +21,28 @@ export async function ticketFor(db: postgres.Sql, user: string, operator: string
  on conflict(user_id) do update set digest=excluded.digest,expires_at=excluded.expires_at,approved_by=excluded.approved_by,parent_id=null`;
   return token;
 }
+
+export async function resetFactor(
+  db: postgres.Sql,
+  profile: string,
+  user: string,
+  pool: import('pg').Pool
+) {
+  await suspend(db, profile, user);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('delete from "session" where "userId"=$1', [user]);
+    await client.query('delete from "twoFactor" where "userId"=$1', [user]);
+    const result = await client.query('update "user" set "twoFactorEnabled"=false where id=$1', [
+      user
+    ]);
+    if (result.rowCount !== 1) throw Error('Unknown identity');
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}

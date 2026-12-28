@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en-AU">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>FootballFan · Offline demo</title>
+  <style>
+    body {
+      font: 1rem/1.55 system-ui;
+      background: #eef3ef;
+      color: #122924;
+      margin: 0;
+    }
+    main {
+      max-width: 32rem;
+      margin: 6vh auto;
+      background: white;
+      border-top: 6px solid #00704a;
+      padding: clamp(1rem, 5vw, 3rem);
+    }
+    h1 {
+      line-height: 1.1;
+      margin: 0.4em 0;
+    }
+    strong {
+      color: #006046;
+    }
+    button,
+    input,
+    select {
+      display: block;
+      font: inherit;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 0.7rem;
+      margin: 0.5rem 0 1rem;
+      border: 1px solid #788e84;
+      border-radius: 0.4rem;
+    }
+    button {
+      background: #07563f;
+      color: white;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: #07563f;
+    }
+  </style>
+  <main>
+    <strong>football fan · LOCAL ONLY</strong>
+    <h1>Try a demo account</h1>
+    <p>
+      Fictional data and simulated Google identities. Better Auth sessions and authenticator checks
+      are real. Use only demo credentials.
+    </p>
+    <form id="login">
+      <label
+        >Demo role<select id="role">
+          <option>reader</option>
+          <option>contributor</option>
+          <option>moderator</option>
+          <option>editor</option>
+          <option>administrator</option>
+        </select></label
+      >
+      <button type="button" id="invite">Request local invitation</button>
+      <label
+        >Invitation code<input
+          id="token"
+          autocomplete="off"
+          placeholder="Returning members can leave this blank"
+      /></label>
+      <button>Sign in offline</button>
+    </form>
+    <form id="factor" hidden>
+      <h2>Set up staff access</h2>
+      <p>
+        Add this test key to an authenticator app. Keep the entry for future sessions and use a new
+        code for each staff sign-in.
+      </p>
+      <code id="key"></code>
+      <label
+        >Authenticator code<input id="code" inputmode="numeric" pattern="[0-9]{6}" required
+      /></label>
+      <button>Confirm setup</button>
+    </form>
+    <p role="status" id="status"></p>
+    <a href="/">Open reader</a>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id);
+    async function post(path, body) {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) throw Error('Denied');
+      return response.json();
+    }
+    async function run(task) {
+      el('status').textContent = '';
+      const buttons = document.querySelectorAll('button,select');
+      buttons.forEach((b) => (b.disabled = true));
+      try {
+        await task();
+      } catch {
+        el('status').textContent = 'Access denied. Check your invitation or use a fresh code.';
+      } finally {
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    }
+    el('role').onchange = () => {
+      el('token').value = '';
+      el('status').textContent = '';
+    };
+    el('invite').onclick = () =>
+      run(async () => {
+        const { invitation } = await post('/demo/invite', { role: el('role').value });
+        el('token').value = invitation || '';
+        el('status').textContent = invitation
+          ? 'Code filled in. Select Sign in offline.'
+          : 'Already invited. Select Sign in offline.';
+      });
+    el('login').onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        const { ticket } = await post('/demo/login', {
+          role: el('role').value,
+          invitation: el('token').value
+        });
+        el('token').value = '';
+        await post('/api/v1/auth/reader', {});
+        if (!ticket) return location.replace('/');
+        const { uri } = await post('/api/v1/identity/enroll', { ticket });
+        el('login').hidden = true;
+        el('factor').hidden = false;
+        el('key').textContent = new URL(uri).searchParams.get('secret');
+      });
+    };
+    el('factor').onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        await post('/api/v1/identity/confirm', { code: el('code').value });
+        await post('/api/v1/auth/reader', {});
+        location.replace('/');
+      });
+    };
+  </script>
+</html>

@@ -26,6 +26,16 @@ pnpm dev
 
 Open `http://localhost:3000`; the API health endpoint is `http://localhost:3001/api/v1/health`.
 
+For the richer offline experience install PostgreSQL 17 binaries, then choose **one** startup command. If PostgreSQL is outside PATH, set PG_BIN to its bin directory. Use an empty local environment with no database URLs or hosted credentials.
+
+| Command       | Experience                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| pnpm dev      | Watch mode with a single in-memory fixture by default                                     |
+| pnpm dev:db   | Watch mode with durable demo content and the local fixture guards                         |
+| pnpm dev:demo | Built private reader, simulated Google accounts, real Better Auth sessions and staff TOTP |
+
+For the guided demo visit [localhost:3000/demo](http://localhost:3000/demo) in Chromium. Choose Contributor, request a local invitation, then sign in offline. Use Leave private site before switching roles. Follow the [local runbook](docs/runbooks/LOCAL_DEVELOPMENT.md) for staff setup, verification and shutdown.
+
 Run the workspace checks
 
 ```bash

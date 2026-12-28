@@ -2,7 +2,7 @@
 
 ## Assets and trust boundaries
 
-Protect source licences, editorial integrity, account ownership, confidential reports, signing material, availability and cost. Treat browser, feed, provider and model input as untrusted. Separate private web ingress, API, database roles, job identities and release authority. The local fixture configuration grants no hosted assurance.
+Protect source licences, editorial integrity, account ownership, confidential reports, signing material, availability and cost. Treat browser, feed, provider and model input as untrusted. Separate private web ingress, API, database roles, job identities and release authority. The local fixture configuration grants no hosted assurance. Anyone with local access can request a fictional role, including administrator. Keep demo ports private. The demo launcher accepts only an isolated loopback cluster, rejects hosted settings and uses exact localhost origin checks. Its simulated provider and role assignment are confined to scripts excluded from release images. Never use real identities, credentials or private content in this database.
 
 | Threat                                           | Boundary and implemented control                                                                         | Offline evidence                                        | Residual exposure and responsible role                                                   |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

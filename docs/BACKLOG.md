@@ -411,3 +411,13 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-34 Switch runtime and retire Auth0
 - [x] AUTH-35 Refresh documentation and release readiness
 - [ ] AUTH-36 Hosted qualification and activation
+
+## Local development
+
+See [local setup and verification](runbooks/LOCAL_DEVELOPMENT.md).
+
+- [x] LOCAL-01 Restore pnpm dev and automatic API restart
+- [x] LOCAL-02 Persistent isolated local PostgreSQL
+- [x] LOCAL-03 Rich fictional stories and review queue
+- [x] LOCAL-04 Five local role identities
+- [x] LOCAL-05 Offline Better Auth invitation, sign-in, MFA and logout

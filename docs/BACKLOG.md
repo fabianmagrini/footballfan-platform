@@ -395,7 +395,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 
 - [x] AUTH-19 Record Better Auth design and migration inventory
 - [x] AUTH-20 Prove social sign-in and TOTP
-- [ ] AUTH-21 Qualify isolated PostgreSQL adapter
+- [x] AUTH-21 Qualify isolated PostgreSQL adapter
 - [ ] AUTH-22 Persist identity mappings and grants
 - [ ] AUTH-23 Gate account creation on invitations
 - [ ] AUTH-24 Resolve application roles and first owner

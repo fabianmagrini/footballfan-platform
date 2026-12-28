@@ -9,3 +9,7 @@ Run `pnpm test:identity`, API auth tests and `pnpm benchmark:identity`. Baseline
 ## AUTH-20
 
 Run the API social.test.ts fixture. It uses real Better Auth state, callback, passwordless TOTP enrollment and session rotation with simulated Google responses. Bad state, replay and invalid factors are denied. The SDK does not establish FootballFan privileges. Require a separate server step-up and shared replay ledger before granting staff access.
+
+## AUTH-21
+
+Run pool.test.ts against disposable PostgreSQL. Use a dedicated pg pool with explicit search path, validated endpoint and bounded checkout. Allocate one identity connection and one application session connection per instance from the existing two, preserving the 48/129/582 floors. Verify throughput and restricted grants before activation. Better Auth generated six tables with database rate limiting. Only the migration operator may create tables.

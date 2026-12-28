@@ -1,3 +1,17 @@
+function primary(request) {
+  const parts = (request.headers.get('cookie') ?? '')
+    .split(/;\s*/)
+    .filter((c) => /^__Secure-ffba\.[\w.-]+=/.test(c));
+  return parts.join('; ');
+}
+const identityRoutes = new Set([
+  'POST start',
+  'GET callback/google',
+  'POST enroll',
+  'POST confirm',
+  'POST revoke',
+  'GET status'
+]);
 // Fixed loopback authority. Never proxy caller-supplied hosts or follow redirects.
 export async function localApi(request, requestId, send = fetch) {
   const url = new URL(request.url);
@@ -16,6 +30,13 @@ export async function localApi(request, requestId, send = fetch) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const identity = url.pathname.startsWith('/api/v1/identity/');
+  const callback = identity && url.pathname === '/api/v1/identity/callback/google';
+  if (
+    identity &&
+    !identityRoutes.has(request.method + ' ' + url.pathname.slice('/api/v1/identity/'.length))
+  )
+    return new Response(null, { status: 404 });
   const sessionRoute = /^\/api\/v1\/auth\/(community|editorial|reader)$/.exec(url.pathname);
   if (sessionRoute?.[1] === 'reader') {
     const cookie = readerCookie(request);
@@ -27,18 +48,37 @@ export async function localApi(request, requestId, send = fetch) {
       .filter((part) => /^__Host-ff-(community|editorial)=[\w-]{43}$/.test(part));
     if (cookies?.length) headers.set('cookie', cookies.join('; '));
   }
+  if ((identity || sessionRoute || headers.has('x-ff-session')) && primary(request))
+    headers.set('cookie', [headers.get('cookie'), primary(request)].filter(Boolean).join('; '));
   const upstream = await send('http://127.0.0.1:3001' + url.pathname + url.search, {
     headers,
     method: request.method,
     body: request.body,
     duplex: 'half',
-    redirect: 'error',
+    redirect: callback ? 'manual' : 'error',
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)])
   }).catch(() => new Response(null, { status: 503 }));
   const output = new Headers({ 'cache-control': 'private, no-store' });
   for (const name of ['content-type', 'x-reader-version', 'retry-after', 'etag']) {
     const value = upstream.headers.get(name);
     if (value) output.set(name, value);
+  }
+  if (callback) {
+    const next = upstream.headers.get('location');
+    if (upstream.status !== 303 || !['/sign-in?complete=1', '/sign-in?failed=1'].includes(next))
+      return new Response(null, { status: 503, headers: output });
+    output.set('location', next);
+  }
+  if (identity || sessionRoute?.[1] === 'reader') {
+    for (const value of upstream.headers.getSetCookie()) {
+      if (
+        /^__Secure-ffba\.[\w.-]+=/.test(value) &&
+        /;\s*Secure(?:;|$)/i.test(value) &&
+        /;\s*HttpOnly(?:;|$)/i.test(value) &&
+        !/;\s*Domain=/i.test(value)
+      )
+        output.append('set-cookie', value);
+    }
   }
   if (sessionRoute && upstream.ok && ['POST', 'DELETE'].includes(request.method)) {
     const cookie = upstream.headers.get('set-cookie');
@@ -49,7 +89,7 @@ export async function localApi(request, requestId, send = fetch) {
         cookie.slice(name.length)
       )
     )
-      output.set('set-cookie', cookie);
+      output.append('set-cookie', cookie);
   }
   return new Response(upstream.body, { status: upstream.status, headers: output });
 }
@@ -73,6 +113,9 @@ export async function privateAccess(request, dispatch, send = fetch) {
   };
   const open = [
     'GET /sign-in',
+    'POST /api/v1/identity/start',
+    'GET /api/v1/identity/callback/google',
+    'POST /api/v1/identity/revoke',
     'GET /api/v1/auth/config',
     'POST /api/v1/auth/reader',
     'DELETE /api/v1/auth/reader'
@@ -83,7 +126,7 @@ export async function privateAccess(request, dispatch, send = fetch) {
     if (cookie) {
       try {
         const check = await send('http://127.0.0.1:3001/api/v1/auth/reader', {
-          headers: { cookie },
+          headers: { cookie: [cookie, primary(request)].filter(Boolean).join('; ') },
           redirect: 'error',
           signal: AbortSignal.any([request.signal, AbortSignal.timeout(4000)])
         });

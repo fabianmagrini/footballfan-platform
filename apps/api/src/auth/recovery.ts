@@ -23,12 +23,7 @@ export async function ticketFor(db: postgres.Sql, user: string, operator: string
   return token;
 }
 
-export async function resetFactor(
-  db: postgres.Sql,
-  profile: string,
-  user: string,
-  pool: Pool
-) {
+export async function resetFactor(db: postgres.Sql, profile: string, user: string, pool: Pool) {
   await suspend(db, profile, user);
   const client = await pool.connect();
   try {

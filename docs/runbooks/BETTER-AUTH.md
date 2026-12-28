@@ -41,3 +41,7 @@ The new Scope service checks the active parent on every request, rechecks local 
 ## AUTH-28
 
 The sidecar permits only exact identity routes. Redirects are manual for the Google callback only and restricted to two local outcomes. Relay host-only secure Better Auth cookies separately. No new general-purpose plugin proxy. Run pnpm test:hosting. Vite continues to use its existing API proxy for local fixtures. Hosted clients require private HTTPS.
+
+## AUTH-29
+
+Staged browser components provide invite entry, Google redirect allowlisting, account setup, authenticator challenges and all-device logout. Review Identity in Storybook. The managed client tests exercise denied redirects and same-origin proof exchange. Connect these components to the existing routes at AUTH-34 so intermediate builds keep one login path.

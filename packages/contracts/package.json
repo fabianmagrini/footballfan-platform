@@ -5,6 +5,10 @@
   "sideEffects": false,
   "type": "module",
   "exports": {
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    },
     "./managed": {
       "types": "./dist/managed.d.ts",
       "default": "./dist/managed.js"

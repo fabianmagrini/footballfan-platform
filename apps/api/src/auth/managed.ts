@@ -87,6 +87,7 @@ export function createIdentity(
     auth,
     admission,
     origin,
+    secret: config.FF_IDENTITY_SECRET,
     close: () => pool.end(),
     start(token?: string) {
       const headers = new Headers({ origin });

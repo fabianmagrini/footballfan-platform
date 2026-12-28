@@ -23,4 +23,5 @@ export const startInput = z
       .optional()
   })
   .strict();
+export const setupInput = z.object({ ticket: z.string().regex(/^[\w-]{43}$/) }).strict();
 export const challengeInput = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();

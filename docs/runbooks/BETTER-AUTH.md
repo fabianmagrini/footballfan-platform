@@ -49,3 +49,7 @@ Staged browser components provide invite entry, Google redirect allowlisting, ac
 ## AUTH-30
 
 GCP mock plans check API-only injection, restricted IAM and rejection of floating secret versions. Replace auth0 input with identity at cutover. Keep disabled until runtime switch. Use separate DB credentials and pinned Secret Manager versions for identity, Google and the signing secret.
+
+## AUTH-31
+
+Exercise resetFactor in the disposable managed test. Verify the owner independently, freeze login, suspend first and clear all factors and sessions. Failure leaves the actor suspended. Check the audit record before explicit reinstatement, new ticket and fresh grants. After restore purge sessions, pending invitations and setup tickets before reopening. Rotate Google credentials with a pinned revision. Signing key loss requires factor reset before reactivation. Never export QR secrets or log callback queries. Budget operator time separately.

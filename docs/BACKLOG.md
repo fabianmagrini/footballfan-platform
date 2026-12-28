@@ -405,7 +405,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-28 Constrain identity proxy and callbacks
 - [x] AUTH-29 Integrate browser authentication
 - [x] AUTH-30 Update hosted identity configuration
-- [ ] AUTH-31 Rehearse operations and costs
+- [x] AUTH-31 Rehearse operations and costs
 - [ ] AUTH-32 Verify authentication journeys
 - [ ] AUTH-33 Rehearse identity transition
 - [ ] AUTH-34 Switch runtime and retire Auth0

@@ -388,3 +388,26 @@ Track offline qualification in the [evaluation runbook](runbooks/IDENTITY-EVALUA
 - [x] DOC-22 [Privacy and data lifecycle](operations/DATA-LIFECYCLE.md)
 - [x] DOC-23 [Native client integration](architecture/NATIVE.md)
 - [x] DOC-24 [Documentation verification and CI](development/DOCUMENTATION.md)
+
+## Better Auth implementation
+
+See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUTH.md). Completion here covers offline implementation only.
+
+- [x] AUTH-19 Record Better Auth design and migration inventory
+- [ ] AUTH-20 Prove social sign-in and TOTP
+- [ ] AUTH-21 Qualify isolated PostgreSQL adapter
+- [ ] AUTH-22 Persist identity mappings and grants
+- [ ] AUTH-23 Gate account creation on invitations
+- [ ] AUTH-24 Resolve application roles and first owner
+- [ ] AUTH-25 Integrate Better Auth runtime
+- [ ] AUTH-26 Protect factor enrollment and recovery
+- [ ] AUTH-27 Bind application sessions to parent
+- [ ] AUTH-28 Constrain identity proxy and callbacks
+- [ ] AUTH-29 Integrate browser authentication
+- [ ] AUTH-30 Update hosted identity configuration
+- [ ] AUTH-31 Rehearse operations and costs
+- [ ] AUTH-32 Verify authentication journeys
+- [ ] AUTH-33 Rehearse identity transition
+- [ ] AUTH-34 Switch runtime and retire Auth0
+- [ ] AUTH-35 Refresh documentation and release readiness
+- [ ] AUTH-36 Hosted qualification and activation

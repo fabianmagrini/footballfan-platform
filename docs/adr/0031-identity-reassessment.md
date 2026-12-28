@@ -7,3 +7,5 @@ The [evaluation](../runbooks/AUTH-REVIEW.md) measured five offline paths. Base c
 The hosted runtime must intersect signed evidence with local approvals. Retire implicit privileged access, including existing sessions without issuance evidence. Keep the managed verifier optional and disable hosted sign-in without configuration. Do not run dual issuers. Require MFA cost acceptance, residency evidence, live recovery tests and explicit approval before activation. If unaffordable, keep access disabled pending a successor decision.
 
 Roll out the additive migration and restricted database grants first. Approve staff individually. Deploy the Action and API together under an access hold, verify denial and reauthentication before reopening. On failure close managed access, revoke sessions and investigate. Keep grant history and never restore the provider-only privilege path.
+
+[0032](0032-better-auth.md) replaces the target provider. Retain the local privilege boundary.

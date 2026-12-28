@@ -1,6 +1,6 @@
 # Better Auth migration plan
 
-**Target decision.** Replace Auth0 with self-hosted Better Auth for Personal, Beta and Production. Keep Local independent of cloud credentials. This is a plan against baseline cf26601. [ADR 0031](adr/0031-identity-reassessment.md) describes the current implementation during the transition to [ADR 0032](adr/0032-better-auth.md). The [deployment hold](STATUS.md) remains. No tenant, DNS, OAuth app, grants, secrets or cloud resources need to be created for the offline increments.
+**Target decision.** Replace Auth0 with self-hosted Better Auth for Personal, Beta and Production. Keep Local independent of cloud credentials. This is a plan against baseline cf26601. [ADR 0031](adr/0031-identity-reassessment.md) describes the prior implementation during the transition to [ADR 0032](adr/0032-better-auth.md). The [deployment hold](STATUS.md) remains. No tenant, DNS, OAuth app, grants, secrets or cloud resources need to be created for the offline increments.
 
 ## Proposed first release
 

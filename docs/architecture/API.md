@@ -6,7 +6,7 @@ This inventory covers NestJS controllers. Private ingress rules, service-level c
 
 - Try a local read with `curl -fsS 'http://localhost:3001/api/v1/feed?view=latest'`. The default view is top. Other views are latest and discussed. Expect stories, nextCursor and snapshotId. Preserve X-Reader-Version for reconciliation.
 - Hosted readers use the same-origin web proxy. Exchange a matching bearer at the auth route with the exact Origin. Keep action proofs in memory. See [session rules](AUTHENTICATION.md).
-- MemberAccess checks community identity. Moderator routes additionally require the moderator role. EditorAccess checks the separate editorial audience. Never infer privilege from the URL prefix.
+- MemberAccess checks community identity. Moderator routes additionally require the moderator role. EditorAccess checks the separate editorial authorization. Never infer privilege from the URL prefix.
 - Send JSON for structured bodies. For decisions and proposal generation send a UUID Idempotency-Key. Preserve it on retry of the same intent. Refresh stale revisions before making a new decision.
 - Handle invalid input (400), missing credentials (401), denied rights (403), unavailable story (404), conflicting state (409), throttling (429) and unavailable services (503). Avoid retrying permission failures. Never display private errors in a public page.
 

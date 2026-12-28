@@ -1,5 +1,7 @@
 # First private Personal deployment
 
+AUTH-19 through AUTH-35 cover offline [Better Auth qualification](../runbooks/BETTER-AUTH.md). AUTH-36 remains on hold. Revalidate PRE-03 Google consent and factors, PRE-04 invitation and denial, PRE-07 secret access, PRE-08 private pools, PRE-09 callback DNS, PRE-10 private delivery and PRE-13 evidence before any deployment.
+
 **HOLD.** This sequence describes preparation and future approved work. Running CI grants no cloud authority. Start on a clean candidate checkout. Confirm [status](../STATUS.md), build locally, then inspect the model.
 
 ```sh

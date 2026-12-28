@@ -65,3 +65,7 @@ Run rehearse on an isolated restored copy with an independently verified legacy 
 ## AUTH-34
 
 The managed API now uses only Better Auth. Old tenant variables cannot enable login. Google is simulated in managed.test.ts, which drives the actual controller and database. Run pnpm check, docs:check, test:identity, test:db, test:community, test:community:browser, test:editorial and test:portability. The latter signs a disposable parent, exchanges it through the real sidecar and rejects the child alone. Three browser engines cover reader, story, following and staff access. A failed switch requires traffic hold, invalidation and a previously verified paired revision. Do not reopen local authentication.
+
+## AUTH-35
+
+Use pnpm docs:check for routes, configuration, migration inventory, costs, links and formatting. Run pnpm --silent preflight with each hosted profile and demo42 from the clean built checkout. Require exit 2 without protected inputs. AUTH-36 is a separate approval for hosted evidence and activation. No live Google, infrastructure or delivery action is included.

@@ -1,6 +1,6 @@
 # Native client integration
 
-FootballFan-Android and FootballFan-iOS are prospective consumers of the [HTTP boundary](API.md). No native client ID is approved. The browser client, PKCE popup, host cookies and action proof are web-specific. Never copy an SPA client identity or ship a client secret in a mobile app.
+FootballFan-Android and FootballFan-iOS are prospective consumers of the [HTTP boundary](API.md). No native client ID is approved. The browser client, Google callback, host cookies and action proof are web-specific. Never copy an SPA client identity or ship a client secret in a mobile app.
 
 | Review                   | Android                                                  | iOS                                                                |
 | ------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------ |

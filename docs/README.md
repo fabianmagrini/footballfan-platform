@@ -23,6 +23,6 @@ Start with [current status](STATUS.md) and the [product specification](../footba
 
 Run [documentation checks](development/DOCUMENTATION.md) before handoff.
 
-See the [Better Auth migration plan](BETTER-AUTH-PLAN.md) for the proposed replacement of Auth0. The current runtime is unchanged.
+See the [Better Auth plan](BETTER-AUTH-PLAN.md) and [implementation evidence](runbooks/BETTER-AUTH.md). AUTH-36 remains on hold.
 
 For changes that affect behaviour, follow the code and tests at the same commit. Record decisions in ADRs and keep procedures in runbooks. Never store approval receipts or secrets here.

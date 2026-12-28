@@ -1,5 +1,7 @@
 # Agent instructions
 
+For authentication changes preserve the same-origin boundary, explicit invitation and separate staff checks. Run the disposable journeys in [Better Auth evidence](docs/runbooks/BETTER-AUTH.md). Keep hosted activation separate.
+
 Read `football-intelligence-platform-spec.md`, `README.md`, and the relevant ADR before implementation. Preserve the story-first domain and rights-aware, manual-first editorial model.
 
 ## Working method

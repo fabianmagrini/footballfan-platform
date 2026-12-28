@@ -2,6 +2,8 @@
 
 FootballFan uses a TypeScript modular monolith, a server-rendered reader and separately runnable jobs. Read the [status](STATUS.md) before interpreting a deployment diagram. The [specification](../football-intelligence-platform-spec.md) includes proposals beyond the implemented product.
 
+The [local demo](runbooks/LOCAL_DEVELOPMENT.md) runs the built reader, same-origin proxy and a loopback Nest testing module against isolated PostgreSQL. It has no worker, external identity traffic or activation authority.
+
 ## Request and publication paths
 
 ```mermaid

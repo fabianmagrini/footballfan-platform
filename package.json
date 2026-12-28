@@ -83,7 +83,12 @@
     "db:review-demo": "node apps/api/dist/db/cli.js review-demo",
     "test:db": "REQUIRE_DB_TESTS=1 pnpm --filter @footballfan/worker --filter @footballfan/api test",
     "test:coverage": "turbo run test:coverage",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "local:db": "pnpm --filter @footballfan/api... build && node apps/api/scripts/local/database.mjs",
+    "local:stop": "node apps/api/scripts/local/database.mjs stop",
+    "dev:db": "pnpm --filter @footballfan/api... build && node apps/api/scripts/local/dev-db.mjs",
+    "dev:demo": "pnpm build && node apps/web/scripts/local-demo.mjs",
+    "test:local": "pnpm build && node apps/api/scripts/local/verify.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",

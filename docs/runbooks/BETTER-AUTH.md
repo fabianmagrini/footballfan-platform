@@ -21,3 +21,7 @@ Migration 019 installs the reviewed Better Auth 1.7.32 tables under ff_identity 
 ## AUTH-23
 
 The operator-only invite function creates a pending seat and returns a 24-hour random secret once. Deliver privately outside logs. Store a token digest and salted recipient digest. Pass only the digest in server-generated OAuth state. Check verified recipient before creation and revalidate atomically after creation. Concurrent redemption, recipient mismatch and expiry are exercised by links.test.ts. An interrupted callback with no link grants no access. Reconcile orphaned identities under operator review.
+
+## AUTH-24
+
+Before bootstrapping, independently identify the owner and invite them as an ordinary member. A restricted operator then approves the exact actor digest and one role per staff surface. Never choose an administrator by signup order. Multiple editorial grants deny access. Reader login stays unprivileged. links.test.ts exercises all roles, conflicting roles, closure and revocation.

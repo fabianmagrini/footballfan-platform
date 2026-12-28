@@ -398,7 +398,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-21 Qualify isolated PostgreSQL adapter
 - [x] AUTH-22 Persist identity mappings and grants
 - [x] AUTH-23 Gate account creation on invitations
-- [ ] AUTH-24 Resolve application roles and first owner
+- [x] AUTH-24 Resolve application roles and first owner
 - [ ] AUTH-25 Integrate Better Auth runtime
 - [ ] AUTH-26 Protect factor enrollment and recovery
 - [ ] AUTH-27 Bind application sessions to parent

@@ -22,6 +22,24 @@ it.skipIf(!url)('migrates once and prevents actor collision', async () => {
     const attempts = await Promise.allSettled(['one', 'two'].map((id) => a.redeem(key, email, id)));
     expect(attempts.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(await a.eligible(key, email, true)).toBe(false);
+    const id = attempts[0]?.status === 'fulfilled' ? 'one' : 'two';
+    const account = await a.role(id, 'community');
+    expect(account.role).toBe('contributor');
+    await expect(a.role(id, 'editorial')).rejects.toThrow();
+    const grant = (role: string) =>
+      db`insert into identity_grants(profile,subject_hash,role,approved_by) values ('personal',${account.hash},${role},'operator')`;
+    await grant('editor');
+    expect((await a.role(id, 'editorial')).role).toBe('editor');
+    expect((await a.role(id, 'community')).role).toBe('contributor');
+    await grant('administrator');
+    await expect(a.role(id, 'editorial')).rejects.toThrow();
+    await grant('moderator');
+    expect((await a.role(id, 'community')).role).toBe('moderator');
+    expect((await a.role(id, 'reader')).role).toBe('contributor');
+    await db`update identity_grants set revoked_at=now()`;
+    await expect(a.role(id, 'editorial')).rejects.toThrow();
+    await db`insert into closed_accounts(subject_hash) values(${account.hash})`;
+    await expect(a.actor(id)).rejects.toThrow();
     const stale = digest(await invite(db, 'personal', email, 'operator'));
     await db`update identity_invites set expires_at=now()`;
     await expect(a.redeem(stale, email, 'third')).rejects.toThrow();

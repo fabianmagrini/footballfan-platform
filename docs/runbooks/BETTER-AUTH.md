@@ -17,3 +17,7 @@ Run pool.test.ts against disposable PostgreSQL. Use a dedicated pg pool with exp
 ## AUTH-22
 
 Migration 019 installs the reviewed Better Auth 1.7.32 tables under ff_identity for public and a suffixed schema for isolated fixtures. Apply as the database migration owner only. Keep actor_links unique in both directions. Verify repeat migration and collision rejection with links.test.ts. Never regenerate SQL at runtime.
+
+## AUTH-23
+
+The operator-only invite function creates a pending seat and returns a 24-hour random secret once. Deliver privately outside logs. Store a token digest and salted recipient digest. Pass only the digest in server-generated OAuth state. Check verified recipient before creation and revalidate atomically after creation. Concurrent redemption, recipient mismatch and expiry are exercised by links.test.ts. An interrupted callback with no link grants no access. Reconcile orphaned identities under operator review.

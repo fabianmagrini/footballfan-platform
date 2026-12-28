@@ -22,6 +22,12 @@ This inventory covers NestJS controllers. Private ingress rules, service-level c
 | GET    | /api/v1/feed                                  | [feed](../../apps/api/src/app.controller.ts)                    | —                                       | feedResponseSchema              |
 | GET    | /api/v1/stories/:id/timeline                  | [timeline](../../apps/api/src/app.controller.ts)                | —                                       | —                               |
 | GET    | /api/v1/stories/:id                           | [story](../../apps/api/src/app.controller.ts)                   | —                                       | publicStorySchema               |
+| POST   | /api/v1/identity/start                        | [start](../../apps/api/src/auth/better.controller.ts)           | ThrottlerGuard                          | startInput, authorizationTarget |
+| GET    | /api/v1/identity/callback/google              | [callback](../../apps/api/src/auth/better.controller.ts)        | ThrottlerGuard                          | —                               |
+| GET    | /api/v1/identity/status                       | [status](../../apps/api/src/auth/better.controller.ts)          | ThrottlerGuard                          | —                               |
+| POST   | /api/v1/identity/enroll                       | [setup](../../apps/api/src/auth/better.controller.ts)           | ThrottlerGuard                          | —                               |
+| POST   | /api/v1/identity/confirm                      | [confirm](../../apps/api/src/auth/better.controller.ts)         | ThrottlerGuard                          | —                               |
+| POST   | /api/v1/identity/revoke                       | [revoke](../../apps/api/src/auth/better.controller.ts)          | ThrottlerGuard                          | —                               |
 | GET    | /api/v1/auth/config                           | [settings](../../apps/api/src/auth/controller.ts)               | —                                       | —                               |
 | GET    | /api/v1/auth/reader                           | [reader](../../apps/api/src/auth/controller.ts)                 | —                                       | —                               |
 | POST   | /api/v1/auth/:area                            | [login](../../apps/api/src/auth/controller.ts)                  | ThrottlerGuard                          | —                               |

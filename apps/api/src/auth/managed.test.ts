@@ -1,3 +1,6 @@
+import { BetterController } from './better.controller.js';
+import { Sessions } from './sessions.js';
+import type { ServerResponse } from 'node:http';
 import { enroll, factor } from './factors.js';
 import { resetFactor, ticketFor } from './recovery.js';
 import { createOTP } from '@better-auth/utils/otp';
@@ -85,6 +88,11 @@ it.skipIf(!url)(
       ]);
       const scope = new Scope(service);
       const req = { method: 'POST', headers: { origin, cookie: cookies(response) } };
+      const controller = new BetterController(new Sessions(db, scope));
+      expect(await controller.status(req)).toEqual({ moderator: false, enrolled: false });
+      await expect(
+        controller.start(req, { redirect: 'evil' }, {} as ServerResponse)
+      ).rejects.toThrow();
       const reader = await scope.exchange('reader', req, {});
       const read = {
         ...req,

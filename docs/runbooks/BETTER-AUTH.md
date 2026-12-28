@@ -53,3 +53,7 @@ GCP mock plans check API-only injection, restricted IAM and rejection of floatin
 ## AUTH-31
 
 Exercise resetFactor in the disposable managed test. Verify the owner independently, freeze login, suspend first and clear all factors and sessions. Failure leaves the actor suspended. Check the audit record before explicit reinstatement, new ticket and fresh grants. After restore purge sessions, pending invitations and setup tickets before reopening. Rotate Google credentials with a pinned revision. Signing key loss requires factor reset before reactivation. Never export QR secrets or log callback queries. Budget operator time separately.
+
+## AUTH-32
+
+The controller exposes only Google start and callback, account status, enrollment, confirmation and revocation. Check fixed redirect destinations and status in the disposable suite. Never mount the general SDK handler. Registration waits for AUTH-34.

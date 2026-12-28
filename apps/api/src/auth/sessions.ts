@@ -40,7 +40,10 @@ export const hash = (id: string, proof: string) =>
     .digest('hex');
 const profile = () => process.env.FF_PROFILE ?? 'local';
 export class Sessions {
-  constructor(private db?: postgres.Sql) {}
+  constructor(
+    private db?: postgres.Sql,
+    readonly scope?: import('./scope.js').Scope
+  ) {}
   async onModuleDestroy() {
     await this.db?.end();
   }

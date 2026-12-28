@@ -33,3 +33,7 @@ The managed service is staged behind an unregistered API boundary until cutover.
 ## AUTH-26
 
 Operator-only ticketFor issues five-minute factor setup authority for an independently verified user. Enroll during a fresh session, confirm once and use the next authenticator code for staff login. Never share a seed. Limit attempts to five per five minutes. Record keyed replay proofs for three minutes and purge obsolete entries. On loss suspend first, revoke all parent sessions and remove the lost factor under dual verification. Check the user is still authorized before restoring the link, require fresh enrollment and approve each role again. No email recovery bypass. Run managed.test.ts for rotation, replay and suspension.
+
+## AUTH-27
+
+The new Scope service checks the active parent on every request, rechecks local admission and exact role, rejects duplicate cookies and legacy bearer headers and limits privilege to fresh factor evidence. Leaving a surface removes only its receipt. Leaving private reading signs out the parent, while revokeAll invalidates every session. PostgreSQL managed.test.ts verifies rotation, origin, bearer denial, scope and logout.

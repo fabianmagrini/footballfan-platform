@@ -29,3 +29,7 @@ Before bootstrapping, independently identify the owner and invite them as an ord
 ## AUTH-25
 
 The managed service is staged behind an unregistered API boundary until cutover. It builds OAuth state from a server-only invitation digest, denies unverified creation, drops stored Google credentials and disables automatic linking. Use managed.test.ts against PostgreSQL for signup denial, verified invitation, session creation and credential inspection. Supply all four identity settings or none. Keep private TLS and production secrets server-side.
+
+## AUTH-26
+
+Operator-only ticketFor issues five-minute factor setup authority for an independently verified user. Enroll during a fresh session, confirm once and use the next authenticator code for staff login. Never share a seed. Limit attempts to five per five minutes. Record keyed replay proofs for three minutes and purge obsolete entries. On loss suspend first, revoke all parent sessions and remove the lost factor under dual verification. Check the user is still authorized before restoring the link, require fresh enrollment and approve each role again. No email recovery bypass. Run managed.test.ts for rotation, replay and suspension.

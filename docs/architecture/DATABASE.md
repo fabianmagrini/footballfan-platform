@@ -48,6 +48,7 @@ The story pointer selects one version by story ID and version. A revision can ci
 | [017_poll_rights.sql](../../apps/api/migrations/017_poll_rights.sql)           | poll rights                                                                                |
 | [018_identity_grants.sql](../../apps/api/migrations/018_identity_grants.sql)   | identity_grants                                                                            |
 | [019_identity.sql](../../apps/api/migrations/019_identity.sql)                 | actor_links, identity_invites, factor_uses                                                 |
+| [020_factor_policy.sql](../../apps/api/migrations/020_factor_policy.sql)       | factor_setup, factor_attempts                                                              |
 
 <!-- end -->
 

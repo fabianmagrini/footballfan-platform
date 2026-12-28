@@ -23,3 +23,7 @@ Protect source licences, editorial integrity, account ownership, confidential re
 Use [operations](runbooks/OPERATIONS.md) to contain, verify and record events. Revoke affected local grants, invalidate sessions and block compromised provider identities. A membership withdrawal alone does not revoke an editorial grant. For publication incidents withdraw the revision, check aliases and verify the new reader version. Preserve restricted evidence outside Git.
 
 Update this register when trust boundaries, identity claims, storage, external processing or promotion controls change. Link each new mitigation to a denial test and assign the hosted verification to a role.
+
+## Better Auth transition
+
+Treat a Google callback as untrusted until the fixed client, state, redirect, verified recipient and one-time invitation are checked. Isolate OAuth cookies from ordinary API routes. Deny actor binding by email, factor replay, enrollment as privilege, and stale child sessions after primary logout. Test simultaneous redemptions and factor challenges against PostgreSQL. Security owns recovery evidence. No native clients, public signup or automatic fallback. See [ADR 0032](adr/0032-better-auth.md).

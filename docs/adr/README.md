@@ -35,3 +35,4 @@ Read the latest applicable amendment alongside the original rationale. These are
 | [0029](./0029-offline-qualification.md)            | Separate preparation from activation               | Offline only                                      |
 | [0030](./0030-identity-selection.md)               | Retain Auth0 for offline qualification             | Privilege model superseded by 0031                |
 | [0031](./0031-identity-reassessment.md)            | Managed sign-in with local privilege approval      | Current, hosted activation pending                |
+| [0032](./0032-better-auth.md)                      | Better Auth with application-owned access          | Accepted target, offline only                     |

@@ -18,6 +18,7 @@ export function betterFixture(capture?: (token: string) => void) {
       verification: [],
       twoFactor: []
     }),
+    logger: { disabled: true },
     telemetry: { enabled: false },
     emailAndPassword: {
       enabled: true,
@@ -28,7 +29,7 @@ export function betterFixture(capture?: (token: string) => void) {
       }
     },
     socialProviders: { google: { clientId: 'fixture', clientSecret: 'fixture' } },
-    plugins: [twoFactor(), testUtils()],
+    plugins: [twoFactor({ allowPasswordless: true }), testUtils()],
     session: { expiresIn: 900, disableSessionRefresh: true }
   });
 }

@@ -1,3 +1,5 @@
+import { rehearse } from './transition.js';
+import { actorHash } from './admission.js';
 import { it, expect } from 'vitest';
 import { Admission, invite, digest } from './admission.js';
 import postgres from 'postgres';
@@ -43,6 +45,14 @@ it.skipIf(!url)('migrates once and prevents actor collision', async () => {
     const stale = digest(await invite(db, 'personal', email, 'operator'));
     await db`update identity_invites set expires_at=now()`;
     await expect(a.redeem(stale, email, 'third')).rejects.toThrow();
+    const legacy = { issuer: 'legacy', subject: 'member', user: 'first' };
+    expect((await rehearse(db, 'personal', [])).votes).toBe(0);
+    await db`insert into profile_members(profile,subject_hash,activated_at,approved_by) values('personal',${actorHash('legacy', 'member')},now(),'operator')`;
+    await db`insert into follows(actor,interest,frequency) values('legacy','club','major')`;
+    expect((await rehearse(db, 'personal', [legacy, legacy])).follows).toBe(1);
+    await expect(
+      rehearse(db, 'personal', [legacy, { ...legacy, user: 'second' }])
+    ).rejects.toThrow();
     await bind('first');
     await expect(bind('second')).rejects.toThrow();
   } finally {

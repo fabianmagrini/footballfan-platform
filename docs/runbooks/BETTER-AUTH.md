@@ -13,3 +13,7 @@ Run the API social.test.ts fixture. It uses real Better Auth state, callback, pa
 ## AUTH-21
 
 Run pool.test.ts against disposable PostgreSQL. Use a dedicated pg pool with explicit search path, validated endpoint and bounded checkout. Allocate one identity connection and one application session connection per instance from the existing two, preserving the 48/129/582 floors. Verify throughput and restricted grants before activation. Better Auth generated six tables with database rate limiting. Only the migration operator may create tables.
+
+## AUTH-22
+
+Migration 019 installs the reviewed Better Auth 1.7.32 tables under ff_identity for public and a suffixed schema for isolated fixtures. Apply as the database migration owner only. Keep actor_links unique in both directions. Verify repeat migration and collision rejection with links.test.ts. Never regenerate SQL at runtime.

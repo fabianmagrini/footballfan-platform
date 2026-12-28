@@ -57,3 +57,7 @@ Exercise resetFactor in the disposable managed test. Verify the owner independen
 ## AUTH-32
 
 The controller exposes only Google start and callback, account status, enrollment, confirmation and revocation. Check fixed redirect destinations and status in the disposable suite. Never mount the general SDK handler. Registration waits for AUTH-34.
+
+## AUTH-33
+
+Run rehearse on an isolated restored copy with an independently verified legacy issuer, subject and Better Auth user ID per binding. Never match on email. Compare returned counts to the source snapshot and require all active seats accounted for. Full-row fingerprints check ownership and history inside a serializable transaction which always rolls back. Repeated, empty and conflicting inputs are covered. Purge sessions and reapprove grants separately at cutover.

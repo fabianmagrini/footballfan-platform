@@ -407,7 +407,7 @@ See the [plan](BETTER-AUTH-PLAN.md) and [increment evidence](runbooks/BETTER-AUT
 - [x] AUTH-30 Update hosted identity configuration
 - [x] AUTH-31 Rehearse operations and costs
 - [x] AUTH-32 Verify authentication journeys
-- [ ] AUTH-33 Rehearse identity transition
+- [x] AUTH-33 Rehearse identity transition
 - [ ] AUTH-34 Switch runtime and retire Auth0
 - [ ] AUTH-35 Refresh documentation and release readiness
 - [ ] AUTH-36 Hosted qualification and activation

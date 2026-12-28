@@ -21,3 +21,5 @@ Use conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). Pull req
 - Documentation describes changed operational or editorial behaviour.
 
 Never use live publisher content in deterministic tests. Use fictional or explicitly rights-cleared fixtures.
+
+Start with [local onboarding](docs/development/GETTING-STARTED.md) and use the [PR checklist](.github/pull_request_template.md).

@@ -1,3 +1,4 @@
+import type { Pool } from 'pg';
 import type postgres from 'postgres';
 import { actorHash } from './admission.js';
 import { randomBytes } from 'node:crypto';
@@ -26,7 +27,7 @@ export async function resetFactor(
   db: postgres.Sql,
   profile: string,
   user: string,
-  pool: import('pg').Pool
+  pool: Pool
 ) {
   await suspend(db, profile, user);
   const client = await pool.connect();

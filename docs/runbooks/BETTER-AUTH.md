@@ -61,3 +61,7 @@ The controller exposes only Google start and callback, account status, enrollmen
 ## AUTH-33
 
 Run rehearse on an isolated restored copy with an independently verified legacy issuer, subject and Better Auth user ID per binding. Never match on email. Compare returned counts to the source snapshot and require all active seats accounted for. Full-row fingerprints check ownership and history inside a serializable transaction which always rolls back. Repeated, empty and conflicting inputs are covered. Purge sessions and reapprove grants separately at cutover.
+
+## AUTH-34
+
+The managed API now uses only Better Auth. Old tenant variables cannot enable login. Google is simulated in managed.test.ts, which drives the actual controller and database. Run pnpm check, docs:check, test:identity, test:db, test:community, test:community:browser, test:editorial and test:portability. The latter signs a disposable parent, exchanges it through the real sidecar and rejects the child alone. Three browser engines cover reader, story, following and staff access. A failed switch requires traffic hold, invalidation and a previously verified paired revision. Do not reopen local authentication.

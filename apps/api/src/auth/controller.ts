@@ -16,7 +16,7 @@ import {
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { surface } from '@footballfan/contracts';
 import { Community } from '../community/community.js';
-import { provider } from './runtime.js';
+import { Body } from '@nestjs/common';
 import { Sessions, cookieName, type BrowserRequest } from './sessions.js';
 import type { ServerResponse } from 'node:http';
 const options = '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
@@ -35,31 +35,32 @@ export class IdentityController {
   @Get('config')
   @Header('Cache-Control', 'private, no-store')
   settings() {
-    const config = provider();
-    if (config) return config.publicConfig;
+    const config = this.sessions.scope;
+    if (config) return { mode: 'better-auth' };
     return { mode: (process.env.FF_PROFILE ?? 'local') === 'local' ? 'local' : 'disabled' };
   }
   @Get('reader')
   @Header('Cache-Control', 'private, no-store')
   @HttpCode(204)
   async reader(@Req() req: BrowserRequest) {
-    const config = provider();
+    const config = this.sessions.scope;
     if (!config || !this.community) throw new ServiceUnavailableException();
-    const identity = await this.sessions.resolve(config, 'reader', req);
-    await this.community.requireActiveReader(JSON.stringify([config.issuer, identity.subject]));
+    const identity = await config.resolve('reader', req);
+    await this.community.requireActiveReader(identity.actor);
   }
   @Post(':area')
   @UseGuards(ThrottlerGuard)
   @Header('Cache-Control', 'private, no-store')
   async login(
+    @Body() body: unknown,
     @Param('area') value: string,
     @Req() req: BrowserRequest,
     @Res({ passthrough: true }) res: ServerResponse
   ) {
-    const config = provider(),
+    const config = this.sessions.scope,
       area = target(value);
     if (!config) throw new ServiceUnavailableException();
-    const { id, proof, ttl } = await this.sessions.exchange(config, area, req, this.community);
+    const { id, proof, ttl } = await config.exchange(area, req, body);
     res.setHeader('Set-Cookie', cookieName(area) + '=' + id + options + ttl);
     return { proof };
   }
@@ -71,8 +72,9 @@ export class IdentityController {
     @Res({ passthrough: true }) res: ServerResponse
   ) {
     const area = target(value);
-    await this.sessions.revoke(req, area);
-    res.setHeader('Set-Cookie', cookieName(area) + '=' + options + '0');
+    if (!this.sessions.scope) throw new ServiceUnavailableException();
+    const cookies = await this.sessions.scope.logout(area, req);
+    res.setHeader('Set-Cookie', [cookieName(area) + '=' + options + '0', ...cookies]);
     return { signedOut: true };
   }
 }

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHmac, createHash, randomBytes } from 'node:crypto';
 // Local-only slot exercise. No Terraform, DNS changes or cloud credentials.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -71,12 +71,14 @@ await admin`create schema ${admin(schema)}`;
 try {
   await migrate(db);
   await seed(db);
-  const issuer = 'https://fixture.au.auth0.com/',
-    clientId = 'fixture-reader';
+  const issuer = 'urn:footballfan:account',
+    secret = crypto.randomUUID();
   start('api', 'dist/main.js', {
     FF_PROFILE: 'personal',
-    FF_AUTH0_ISSUER: issuer,
-    FF_AUTH0_CLIENT_ID: clientId,
+    FF_IDENTITY_SECRET: secret,
+    FF_GOOGLE_CLIENT_ID: 'fixture-client',
+    FF_GOOGLE_CLIENT_SECRET: crypto.randomUUID(),
+    IDENTITY_DATABASE_URL: process.env.TEST_DATABASE_URL,
     WEB_ORIGIN: 'https://private.example',
     SESSION_DATABASE_URL: url.href,
     EDITOR_DATABASE_URL: url.href,
@@ -123,15 +125,35 @@ try {
   const asset = html.match(/\/assets\/[\w.-]+\.css/);
   assert(asset);
   assert.equal((await privateGet(asset[0])).status, 200);
-  const id = randomBytes(32).toString('base64url'),
-    cookie = '__Host-ff-reader=' + id;
+  const token = randomBytes(32).toString('base64url'),
+    parent =
+      '__Secure-ffba.session_token=' +
+      encodeURIComponent(token + '.' + createHmac('sha256', secret).update(token).digest('base64'));
+  const identity = db(schema + '_identity');
+  await db`insert into ${identity}."user"(id,name,email,"emailVerified") values('friend','Friend','friend@example.org',true)`;
+  await db`insert into ${identity}."session"(id,"expiresAt",token,"updatedAt","userId") values('parent',now()+interval '5 minutes',${token},now(),'friend')`;
+  await db`insert into actor_links(profile,user_id,issuer,subject) values('personal','friend',${issuer},'friend')`;
   const hash = (value) => createHash('sha256').update(value).digest('hex');
   const subject = hash(JSON.stringify([issuer, 'friend']));
   await db`insert into profile_members(profile,subject_hash,approved_by) values('personal',${subject},'fixture')`;
-  await db`insert into browser_sessions(digest,issuer,client_id,profile,surface,subject,role,expires_at)
-    values(${hash(id + '.reader')},${issuer},${clientId},'personal','community','friend','contributor',now()+interval '5 minutes')`;
-  assert.equal((await privateGet('/api/v1/feed', cookie)).status, 403);
+  const exchange = () =>
+    fetch('http://127.0.0.1:14175/api/v1/auth/reader', {
+      method: 'POST',
+      headers: {
+        cookie: parent,
+        origin: 'https://private.example',
+        'content-type': 'application/json'
+      },
+      body: '{}'
+    });
+  assert.equal((await exchange()).status, 403);
   await db`update profile_members set activated_at=now() where subject_hash=${subject}`;
+  const response = await exchange();
+  assert.equal(response.status, 201);
+  const child = response.headers.get('set-cookie').split(';')[0];
+  assert.match(child, /^__Host-ff-reader=[\w-]{43}$/);
+  const cookie = child + '; ' + parent;
+  assert.equal((await privateGet('/api/v1/feed', child)).status, 401);
   await probe('http://127.0.0.1:14175', (url, options) =>
     fetch(url, { ...options, headers: { ...options.headers, cookie } })
   );
@@ -220,6 +242,7 @@ try {
     })
   );
   await db.end();
+  await admin`drop schema ${admin(schema + '_identity')} cascade`;
   await admin`drop schema ${admin(schema)} cascade`;
   await admin.end();
 }

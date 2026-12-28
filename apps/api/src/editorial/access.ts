@@ -1,4 +1,3 @@
-import { provider } from '../auth/runtime.js';
 import { Sessions } from '../auth/sessions.js';
 import {
   type CanActivate,
@@ -22,10 +21,10 @@ export class EditorAccess implements CanActivate {
   constructor(@Inject(Sessions) private sessions = new Sessions()) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<EditorRequest>();
-    const config = provider();
+    const config = this.sessions.scope;
     if (config) {
-      const identity = await this.sessions.resolve(config, 'editorial', req);
-      req.editor = JSON.stringify([config.issuer, identity.subject]);
+      const identity = await config.resolve('editorial', req);
+      req.editor = identity.actor;
       return true;
     }
     if ((process.env.FF_PROFILE ?? 'local') !== 'local') throw new ServiceUnavailableException();

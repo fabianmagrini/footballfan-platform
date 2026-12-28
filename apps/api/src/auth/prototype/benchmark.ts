@@ -1,10 +1,8 @@
-import { exportJWK, generateKeyPair, SignJWT, jwtVerify } from 'jose';
-import { claimName } from '@footballfan/contracts';
+import { generateKeyPair, SignJWT, jwtVerify } from 'jose';
 import { betterFixture, betterExchange, origin } from './better.js';
 import { workos } from './workos.js';
 import { clerk } from './clerk.js';
 import { googlePrototype } from './google.js';
-import { verifyAuth0 } from '../auth0.js';
 import type { Lookup } from './candidate.js';
 import type { Identity } from '../identity.js';
 
@@ -95,17 +93,3 @@ const id = await sign({
   firebase: { sign_in_provider: 'google.com' }
 });
 await measure('google', () => google.verify('community', id));
-const config = { issuer: 'https://fixture.au.auth0.com/', clientId: 'fixture-client' };
-const access = await sign({
-  iss: config.issuer,
-  azp: config.clientId,
-  [claimName]: { role: 'contributor', verified: true, mfa: false }
-});
-const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'fixture' };
-const original = globalThis.fetch;
-try {
-  globalThis.fetch = () => Promise.resolve(Response.json({ keys: [jwk] }));
-  await measure('auth0', () => verifyAuth0(config, 'community', access));
-} finally {
-  globalThis.fetch = original;
-}

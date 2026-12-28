@@ -331,7 +331,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
             <summary>Participate</summary>
             {config.mode === 'disabled' ? (
               <p>Sign-in unavailable.</p>
-            ) : config.mode === 'auth0' || import.meta.env.VITE_COMMUNITY_CLIENT_ID ? (
+            ) : config.mode === 'better-auth' ? (
               <Button
                 onClick={() =>
                   void run(async () => {

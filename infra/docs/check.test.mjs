@@ -39,7 +39,7 @@ test('formatting is insignificant but contract changes are visible', () => {
   assert.notEqual(normalize('| PUT |'), normalize('| GET |'));
   assert.match(api(), /\/api\/v1\/feed/);
   assert.match(database(), /identity_grants/);
-  assert(environment().includes('FF_AUTH0_ISSUER'));
+  assert(environment().includes('FF_GOOGLE_CLIENT_ID'));
 });
 
 test('workspace boundaries have a matching architecture entry', () => {

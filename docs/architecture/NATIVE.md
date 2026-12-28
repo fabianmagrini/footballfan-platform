@@ -10,4 +10,4 @@ FootballFan-Android and FootballFan-iOS are prospective consumers of the [HTTP b
 
 Before enabling either platform review a dedicated public client with PKCE, explicit API client allowlist, membership revocation and device logout. Require a design for private reader admission and staff MFA before granting equivalent scopes. Do not automatically join identities by email.
 
-Test interrupted callbacks, replay, offline expiry, account closure and version reconciliation on devices. Ensure unavailable stories disappear after reconnect. [Current denial tests](../../apps/api/src/auth/auth0.test.ts) verify unapproved client IDs fail. See [candidate assessment](../runbooks/AUTH-REVIEW.md) for open provider questions.
+Test interrupted callbacks, replay, offline expiry, account closure and version reconciliation on devices. Ensure unavailable stories disappear after reconnect. [Current denial tests](../../apps/api/src/auth/managed.test.ts) verify unapproved client IDs fail. See [candidate assessment](../runbooks/AUTH-REVIEW.md) for open provider questions.

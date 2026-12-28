@@ -1,7 +1,11 @@
 import { databaseTransport } from '@footballfan/config';
 import { IdentityController } from './auth/controller.js';
 import { Sessions } from './auth/sessions.js';
-import { validateIdentityRuntime } from './auth/auth0.js';
+import { managed, createIdentity } from './auth/managed.js';
+import { BetterController } from './auth/better.controller.js';
+import { Admission } from './auth/admission.js';
+import { Scope } from './auth/scope.js';
+import { identityPool } from './auth/pool.js';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { Readiness } from './telemetry.js';
 import { DiscussionController, CommunityController } from './community/controller.js';
@@ -23,6 +27,7 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
   imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 60 }])],
   controllers: [
     IdentityController,
+    BetterController,
     Readiness,
     AppController,
     EditorialController,
@@ -33,10 +38,22 @@ import { InMemoryStoryRepository, StoryRepository } from './story.repository.js'
     {
       provide: Sessions,
       useFactory: () => {
-        const url = process.env.SESSION_DATABASE_URL;
-        validateIdentityRuntime();
+        const config = managed();
+        if (!config) return new Sessions();
+        const url = config.SESSION_DATABASE_URL;
+        const db = postgres(url, { ...databaseTransport(url), max: 1, connect_timeout: 5 });
+        const schema =
+          process.env.NODE_ENV === 'test' &&
+          ['localhost', '127.0.0.1'].includes(new URL(config.IDENTITY_DATABASE_URL).hostname)
+            ? new URL(url).searchParams.get('search_path')
+            : null;
+        const pool = identityPool(
+          config.IDENTITY_DATABASE_URL,
+          schema ? schema + '_identity' : undefined
+        );
         return new Sessions(
-          url ? postgres(url, { ...databaseTransport(url), max: 2, connect_timeout: 5 }) : undefined
+          db,
+          new Scope(createIdentity(config, new Admission(db, config.FF_PROFILE), pool))
         );
       }
     },

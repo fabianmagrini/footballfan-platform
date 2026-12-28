@@ -25,6 +25,34 @@ export class Admission {
     readonly db: postgres.Sql,
     readonly profile: string
   ) {}
+  async actor(user: string) {
+    const [account] = await this.db<
+      { issuer: string; subject: string }[]
+    >`select issuer,subject from actor_links where user_id=${user} and profile=${this.profile} and suspended_at is null`;
+    if (!account) throw new ForbiddenException();
+    const hash = actorHash(account.issuer, account.subject);
+    const [seat] = await this
+      .db`select 1 from profile_members where profile=${this.profile} and subject_hash=${hash} and activated_at is not null and revoked_at is null and not exists(select 1 from closed_accounts where subject_hash=${hash})`;
+    if (!seat) throw new ForbiddenException();
+    return { ...account, hash };
+  }
+  async role(user: string, area: 'reader' | 'community' | 'editorial') {
+    const account = await this.actor(user);
+    const grants = await this.db<
+      { role: 'moderator' | 'editor' | 'administrator'; approved: Date }[]
+    >`select role,approved_at as approved from identity_grants where profile=${this.profile} and subject_hash=${account.hash} and revoked_at is null`;
+    const eligible = grants.filter((g) =>
+      area === 'community' ? g.role === 'moderator' : area === 'editorial' && g.role !== 'moderator'
+    );
+    if (eligible.length > 1 || (!eligible.length && area === 'editorial'))
+      throw new ForbiddenException();
+    return {
+      ...account,
+      role: eligible[0]?.role ?? ('contributor' as const),
+      approved: eligible[0]?.approved,
+      staff: grants.length > 0
+    };
+  }
   async eligible(key: string, email: string, verified: boolean) {
     if (!verified || !/^[0-9a-f]{64}$/.test(key)) return false;
     const [row] = await this

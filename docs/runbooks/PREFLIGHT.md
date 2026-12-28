@@ -14,7 +14,7 @@ Supply evidence.json from the [release assembly](PROMOTION.md) and prerequisites
 | ------ | ------------------------------------------ | -------------------------------------------------------------------------- |
 | PRE-01 | Sydney rate and profile projections        | Billing owner confirms rates, FX, allowances and unpriced services         |
 | PRE-02 | Finite batch and overflow tests            | Operations verifies real latency and costs                                 |
-| PRE-03 | Synthetic Auth0 claims                     | Identity owner verifies tenant, MFA, key rollover and privacy              |
+| PRE-03 | Better Auth, Google fixtures and TOTP      | Verify consent, live callback, key rotation, recovery and privacy          |
 | PRE-04 | Invitation, denial and withdrawal tests    | Private browser access and authorized probes                               |
 | PRE-05 | Mock project, state and copy checks        | Project owner approves parent, billing, locking, isolation and restoration |
 | PRE-06 | Restricted claim fixtures                  | Protected environment, live token denial and suspension                    |

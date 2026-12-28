@@ -1,5 +1,7 @@
 # Product traceability
 
+AUTH-19 through AUTH-35 cover offline [Better Auth qualification](../runbooks/BETTER-AUTH.md). AUTH-36 remains on hold. Revalidate PRE-03 Google consent and factors, PRE-04 invitation and denial, PRE-07 secret access, PRE-08 private pools, PRE-09 callback DNS, PRE-10 private delivery and PRE-13 evidence before any deployment.
+
 Use the [specification](../../football-intelligence-platform-spec.md) as intent. The review map identifies the first implementation or test to inspect. Coverage here means a documented route to evidence. See [status](../STATUS.md) for actual readiness.
 
 | Spec section | Implementation or review record                             | Verification or remaining decision                     |

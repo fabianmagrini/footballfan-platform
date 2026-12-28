@@ -1,5 +1,7 @@
 # Identity provider review
 
+Historical comparison only. [Better Auth operations](IDENTITY.md) supersede the earlier recommendation and benchmark configuration.
+
 ## AUTH-06 • Monthly planning in USD
 
 Run `pnpm test:identity` and `node infra/identity/cost.mjs`. Model one active identity per seat and privileged MFA. The output is a floor. Add quoted usage, hosting, support, email, optional domains and maintenance time at your own hourly rate. Unknown charges are not assumed covered.

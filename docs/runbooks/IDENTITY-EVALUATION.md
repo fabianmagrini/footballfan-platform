@@ -1,5 +1,7 @@
 # Authentication evaluation
 
+Historical comparison only. [Better Auth operations](IDENTITY.md) supersede the earlier recommendation and benchmark configuration.
+
 ## AUTH-01 • Personal economics
 
 For 25 distinct monthly users signing in with Google, all three fit the published base allowances. Count separate tenant identities separately. These are planning thresholds, excluding taxes, messaging, support and paid security features. Recheck terms before purchase.

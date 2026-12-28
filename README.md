@@ -12,7 +12,7 @@ Development defaults to local. After building, use `pnpm profile:compare persona
 
 ## Authentication
 
-See the [authentication runbook](docs/runbooks/IDENTITY.md) for the optional Auth0 integration, offline sign-in tests, session grants and rollback. [ADR 0031](docs/adr/0031-identity-reassessment.md) explains the provider decision. No provider credentials are needed for local fixtures. Hosted sign-in remains disabled until explicitly configured. Named hosted profiles require [private reader access](docs/runbooks/PRIVATE-ACCESS.md) before serving stories or API data.
+See the [Better Auth runbook](docs/runbooks/IDENTITY.md) and [ADR 0032](docs/adr/0032-better-auth.md). Local uses fixtures. Google sign-in for invited members is implemented offline. Hosted activation is on hold.
 
 ## Quick start
 

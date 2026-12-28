@@ -7,7 +7,7 @@ FootballFan uses a TypeScript modular monolith, a server-rendered reader and sep
 ```mermaid
 flowchart LR
   Reader[Browser] --> Web[TanStack Start SSR]
-  Reader --> IdP[Auth0 when configured]
+  API --> IdP[Better Auth and Google]
   Web --> API[NestJS]
   API --> Policy[Domain policies]
   API --> DB[(PostgreSQL 17)]

@@ -9,7 +9,7 @@ Use the workspace manifests and [lockfile](../../pnpm-lock.yaml) for versions. A
 | Tailwind, shadcn/ui and Storybook | Own accessible components, design tokens and fixture states              | Revisit a managed component library if local maintenance grows             |
 | NestJS, Zod                       | Keep transport and guards separate from validated data and domain rules  | Replace individual adapters before splitting into services                 |
 | PostgreSQL 17                     | Transactional decisions, row locks, constraints and durable delivery     | Evaluate a queue only after measuring backlog and contention               |
-| Auth0                             | Existing client and audience verification, scoped application sessions   | Evaluate WorkOS or Better Auth if entitlement or residency blocks adoption |
+| Better Auth                       | API-owned Google login, PostgreSQL sessions and staff TOTP               | Reassess operator burden and recovery during hosted qualification          |
 | Vitest, Playwright and axe        | Fast policy feedback plus real browser journeys                          | Add device and assistive checks where automation lacks coverage            |
 | OpenTelemetry                     | Export portable telemetry without coupling the domain to a vendor        | Change collectors and destinations separately from instrumentation         |
 | Terraform and GCP                 | Reviewable private Sydney hosting model with portable application images | Compare AWS using recovery, region and cost criteria                       |

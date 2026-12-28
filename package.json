@@ -9,6 +9,11 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "docs:links": "node infra/docs/cli.mjs links",
+    "docs:coverage": "node infra/docs/cli.mjs coverage",
+    "docs:contracts": "pnpm --filter @footballfan/contracts build && node infra/docs/cli.mjs contracts",
+    "docs:generate": "pnpm --filter @footballfan/contracts build && node infra/docs/cli.mjs generate && prettier --write docs/architecture/API.md docs/architecture/DATABASE.md docs/runbooks/COSTS.md",
+    "docs:check": "pnpm --filter @footballfan/contracts build && node --test infra/docs/*.test.mjs && node infra/docs/cli.mjs all && prettier --check '*.md' 'docs/**/*.md' '.github/*.md' 'infra/docs/*.mjs'",
     "profile:generate": "node infra/profiles/projection.mjs && prettier --write infra/hosting/gcp/profiles.json",
     "profile:test": "node infra/profiles/cli.mjs test",
     "profile:plan": "node infra/profiles/cli.mjs plan",

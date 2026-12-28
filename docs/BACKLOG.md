@@ -361,3 +361,30 @@ Track offline qualification in the [evaluation runbook](runbooks/IDENTITY-EVALUA
 
 - [ ] Before activation verify actual Auth0 MFA method timestamps, recovery and social connections, tenant residency, deletion and export. Qualify migration 018 and read-only grants in staging under [ADR 0031](adr/0031-identity-reassessment.md).
 - [ ] Verify native callbacks, client isolation and recovery on Android and iOS before admitting mobile clients.
+
+## Documentation consolidation
+
+- [x] DOC-01 [Documentation home](README.md)
+- [x] DOC-02 [Current status and evidence levels](STATUS.md)
+- [x] DOC-03 [Architecture and data flows](ARCHITECTURE.md)
+- [x] DOC-04 [Threat model](THREAT_MODEL.md)
+- [x] DOC-05 [Technology stack and alternatives](architecture/TECHNOLOGY-STACK.md)
+- [x] DOC-06 [Authentication architecture](architecture/AUTHENTICATION.md)
+- [x] DOC-07 [Personal GCP deployment sequence](deployment/PERSONAL-GCP.md)
+- [x] DOC-08 [Account ownership and recovery](operations/ACCOUNT-OWNERSHIP.md)
+- [x] DOC-09 [Consolidated cost scenarios](runbooks/COSTS.md#combined-operating-forecast)
+- [x] DOC-10 [Developer onboarding](development/GETTING-STARTED.md)
+- [x] DOC-11 [Agent workflow and PR template](../AGENTS.md)
+- [x] DOC-12 [Database catalogue and ERD](architecture/DATABASE.md)
+- [x] DOC-13 [API and schema reference](architecture/API.md)
+- [x] DOC-14 [Domain glossary](product/GLOSSARY.md)
+- [x] DOC-15 [Story lifecycle](product/STORY-LIFECYCLE.md)
+- [x] DOC-16 [Testing strategy](development/TESTING.md)
+- [x] DOC-17 [Environment catalogue](development/CONFIGURATION.md)
+- [x] DOC-18 [ADR catalogue](adr/README.md)
+- [x] DOC-19 [Specification traceability](product/TRACEABILITY.md)
+- [x] DOC-20 [Troubleshooting](development/TROUBLESHOOTING.md)
+- [x] DOC-21 [Release history](../CHANGELOG.md)
+- [x] DOC-22 [Privacy and data lifecycle](operations/DATA-LIFECYCLE.md)
+- [x] DOC-23 [Native client integration](architecture/NATIVE.md)
+- [x] DOC-24 [Documentation verification and CI](development/DOCUMENTATION.md)

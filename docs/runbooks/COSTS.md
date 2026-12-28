@@ -21,3 +21,29 @@ Run `pnpm profile:plan personal` for risk gates and sensitivity. At the same rat
 The [processing decision](../adr/0024-personal-processing.md) preserves 720 potential polls per UTC day for 15 sources under the 750-attempt quota. A timely poll at minute zero followed by delivery at minute four allows up to six minutes from observation for the first 90 items, including the two-minute execution limit. The remaining ten of a 100-item burst wait for minute 19. This checks nominal capacity against the 90% within 15 minutes objective for entry to review. It cannot guarantee scheduler timing, database latency or actual approval. Polling remains permission-gated and manual review is mandatory.
 
 Run `pnpm test:profiles`, the GCP mock suite and `pnpm test:ingestion` against disposable PostgreSQL. Verify the 90/10 split, review-only state and 100-row ranking limit. Before activation measure the 90th percentile observation-to-review time, queue age, missed starts and cost per execution. Reassess capacity if routine bursts exceed 100 items or jobs miss their windows.
+
+## Combined operating forecast
+
+The table uses [repository rates](../../infra/profiles/rates.json), the [cloud estimator](../../infra/profiles/cost.mjs) and [identity assumptions](AUTH-REVIEW.md). Local uses fixtures and has no hosted line. For each hosted profile combine discounted monthly cloud cost and the illustrative US$35 Auth0 floor using the snapshot FX rate. Annualise the unrounded combination over 12 identical months. The no-allowance column covers cloud alone. The estimates are scenarios, not quotes or spending authorization.
+
+<!-- inventory -->
+
+| Profile    | Seats | Slots | Target AUD | Alerts AUD    | Cloud AUD | No allowances AUD | Combined AUD | Annual AUD | Combined USD | Annual USD |
+| ---------- | ----- | ----- | ---------- | ------------- | --------- | ----------------- | ------------ | ---------- | ------------ | ---------- |
+| personal   | 25    | 1     | 30         | 15, 25, 40    | 29.92     | 38.52             | 83.61        | 1003.31    | 54.50        | 654.06     |
+| beta       | 1000  | 1     | 100        | 50, 90, 120   | 196.80    | 209.22            | 250.49       | 3005.87    | 163.29       | 1959.53    |
+| production | 10000 | 2     | 500        | 250, 450, 500 | 789.25    | 814.13            | 842.94       | 10115.27   | 549.51       | 6594.14    |
+
+<!-- end -->
+
+Even the Personal combined scenario exceeds the A$30 cloud goal. At beta and production volumes the actual identity tier can cost more. Reprice before approval. Compare [warning thresholds and emergency hold](SPENDING.md) against the billing scope. External subscriptions may never appear in GCP alerts.
+
+| Unpriced line                   | Input required before committing funds                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Domain, private DNS and network | Annual renewal divided by 12, private connectivity, forwarding and egress beyond the model allowance |
+| Operations                      | State, KMS, registry, secrets, telemetry export, alert destinations and support hours × loaded rate  |
+| Messaging                       | Invitations, retries, recovery and sender plan                                                       |
+| Content                         | Publisher rights, minimum fees, AI requests and evaluation runs                                      |
+| Taxes and risk                  | Applicable tax, FX movement and allowance loss                                                       |
+
+Add confirmed monthly AUD lines plus incremental USD lines divided by usdPerAud. Replace the identity floor with the accepted quote. Avoid counting included network and log usage twice. Review actual invoices monthly and on changes to seats, poll rate, job duration or retention.

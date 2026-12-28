@@ -2,7 +2,9 @@
 
 Football Fan is a story-first football intelligence platform for [footballfan.com.au](https://footballfan.com.au). It groups reporting about the same event, makes evidence and uncertainty visible, and supports informed fan discussion. The product specification is in [football-intelligence-platform-spec.md](./football-intelligence-platform-spec.md).
 
-This repository currently contains the Phase 1 foundation: a responsive reader experience, contract-validated NestJS API, permission-gated ingestion worker, pure domain policies, fictional fixtures, and automated quality gates. The API reads PostgreSQL when DATABASE_URL is set. Development without a database uses the in-memory fixture.
+Start with the [documentation home](docs/README.md) and [current deployment status](docs/STATUS.md). Hosted activation remains on hold.
+
+The platform includes editorial review, identity and membership controls, community moderation, private AI proposals, operating profiles, release rehearsals and a responsive reader experience, contract-validated NestJS API, permission-gated ingestion worker, pure domain policies, fictional fixtures, and automated quality gates. The API reads PostgreSQL when DATABASE_URL is set. Development without a database uses the in-memory fixture.
 
 ## Operating profiles
 
@@ -47,7 +49,7 @@ pnpm dev
 
 See [hardening and database tests](docs/adr/0003-public-reads-and-job-delivery.md) for the separate PostgreSQL gate. Export runtime variables in the shell when overriding defaults.
 
-The reader uses [TanStack Start and Query](docs/adr/0004-tanstack-start.md). Use Node 22.12+ on the 22.x line. The compiled SSR smoke test needs the API running on port 3001.
+The reader uses [TanStack Start and Query](docs/adr/0004-tanstack-start.md). Use the Node version in Quick start. The compiled SSR smoke test needs the API running on port 3001.
 
 See [reader persistence](docs/adr/0005-reader-storage.md) for deployment, tests and rollback.
 
@@ -69,11 +71,12 @@ Run `pnpm storybook` for the [component catalogue](docs/FE-05.md) on port 6006. 
 
 ## Repository map
 
-- `apps/web` — reader and future contributor/editor React application.
+- `apps/web` — TanStack Start reader, contributor, moderator and editorial application.
 - `apps/api` — REST/BFF boundary. Repositories are replaceable application ports.
 - `apps/worker` — PostgreSQL job runner and [source ingestion](docs/adr/0006-ingestion.md).
 - `packages/contracts` — canonical Zod schemas and shared API types.
 - `packages/domain` — pure lifecycle, ranking, and safety policy.
+- `packages/observability` — shared metrics and tracing.
 - `packages/config` — validated runtime configuration and safe defaults.
 - `docs` — architecture, ADRs, security, operations, and delivery guidance.
 - `evaluations` — versioned, rights-cleared AI evaluation fixtures and policy gates.
@@ -83,6 +86,8 @@ Run `pnpm storybook` for the [component catalogue](docs/FE-05.md) on port 6006. 
 Work in thin vertical slices that leave the main branch releasable. Put business rules in `packages/domain`, validate all untrusted boundaries with canonical contracts, and keep database/provider details behind interfaces. No UI or AI worker may write directly to another module's tables. Automated publication remains off until the documented evaluation and editorial gates are met.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md), [AGENTS.md](./AGENTS.md), and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) before changing the system.
+
+Feature-specific migration numbers below identify when a feature was introduced. Apply the complete [migration inventory](docs/architecture/DATABASE.md) in order.
 
 ## Source ingestion
 

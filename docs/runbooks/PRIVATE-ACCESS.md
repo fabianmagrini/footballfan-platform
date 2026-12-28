@@ -4,7 +4,7 @@
 
 ## PRE-04a · Invite and withdraw
 
-1. After approval, use the [identity runbook](IDENTITY.md) and migrations 014 and 015. Disable public registration. Verify the intended person and their exact Auth0 tenant issuer and immutable subject through a trusted channel. Give a friend only the contributor role. Operators also need a community role and seat to enter the site. Editorial work requires separate authorization.
+1. After approval, use the [identity runbook](IDENTITY.md) and all migrations through 018, including membership (014), sessions (015) and privileged grants (018). Disable public registration. Verify the intended person and their exact Auth0 tenant issuer and immutable subject through a trusted channel. Give a friend only the contributor role. Operators also need a community role and seat to enter the site. Editorial work requires separate authorization.
 2. With a restricted operator identity, bind the selected profile, SHA-256 lowercase hex of the UTF-8 bytes of `JSON.stringify([issuer, subject])` and an accountable approver reference as parameters to the first statement. Preserve the issuer's final slash. Never match on email or use an invitation URL as a credential. Keep identifiers and tokens out of logs. An existing row requires review.
 3. Share the approved private HTTPS origin only after network access has been arranged. The first successful login activates a seat under the [profile cap](PROFILES.md). Personal allows 25 active members. Neither a pending grant nor a full profile grants access by itself.
 
@@ -18,7 +18,7 @@ WHERE profile = $1 AND subject_hash = $2 AND revoked_at IS NULL
 RETURNING revoked_at;
 ```
 
-For withdrawal confirm exactly one affected row. Delete affected browser sessions with the session operator identity using the exact issuer, subject and profile. Block the identity at the provider for suspension. Verify the next request fails. Already delivered material cannot be recalled. Before granting access again, remove old sessions, wait for previous bearer tokens to expire, review closure and record fresh approval with activation reset. Never give the runtime permission to approve grants.
+For staff suspension also revoke every applicable identity_grants row. See [authorization boundaries](../architecture/AUTHENTICATION.md). For withdrawal confirm exactly one affected row. Delete affected browser sessions with the session operator identity using the exact issuer, subject and profile. Block the identity at the provider for suspension. Verify the next request fails. Already delivered material cannot be recalled. Before granting access again, remove old sessions, wait for previous bearer tokens to expire, review closure and record fresh approval with activation reset. Never give the runtime permission to approve grants.
 
 ## PRE-04b · Protect the origin
 

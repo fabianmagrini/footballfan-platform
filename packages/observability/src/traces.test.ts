@@ -71,3 +71,28 @@ it('validates the profile ratio and can suppress trace export', async () => {
     vi.restoreAllMocks();
   }
 });
+
+it('keeps failed query details out of the API span', async () => {
+  const sink = new InMemorySpanExporter();
+  vi.spyOn(sink, 'shutdown').mockResolvedValue();
+  vi.stubEnv('FF_TRACE_RATIO', '1');
+  try {
+    setupTracing('api', sink);
+    await expect(readerQuery(() => Promise.reject(new Error('private-query')))).rejects.toThrow(
+      'private-query'
+    );
+    await stopTracing();
+    const spans = sink.getFinishedSpans();
+    expect(spans).toHaveLength(1);
+    const span = spans[0]!;
+    expect(span.resource.attributes['service.name']).toBe('footballfan-api');
+    expect(span.name).toBe('postgres.reader');
+    expect(
+      JSON.stringify([span.attributes, span.events, span.status, span.resource.attributes])
+    ).not.toContain('private-query');
+  } finally {
+    await stopTracing();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  }
+});

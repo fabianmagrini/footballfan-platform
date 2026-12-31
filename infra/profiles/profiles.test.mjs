@@ -36,7 +36,7 @@ test('inheritance cannot leak mutable policy, relax safety or introduce secrets'
   ])
     assert.throws(() => profileSchema.parse({ ...p, ...patch }));
   p.alerts.push(99);
-  assert.deepEqual(operatingProfile('personal').alerts, [15, 25, 40]);
+  assert.deepEqual(operatingProfile('personal').alerts, [15, 30, 40, 50]);
   assert.throws(() => profileSchema.parse({ ...operatingProfile('production'), ha: false }));
 });
 

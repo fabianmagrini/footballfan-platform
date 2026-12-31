@@ -1,3 +1,4 @@
+import { Mutations, UncertainWrite } from '../mutations';
 import { useIdentity, signIn, signOut, headersFor } from '../identity';
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,20 +19,32 @@ import { Link } from '@tanstack/react-router';
 type Page = ReturnType<typeof discussionPage.parse>;
 type Item = Page['comments'][number];
 type Queue = ReturnType<typeof moderationQueue.parse>;
-async function call(token: string, path: string, method = 'GET', body?: unknown): Promise<unknown> {
-  const response = await fetch('/api/v1/' + path, {
+async function call(
+  token: string,
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  writes?: Mutations
+): Promise<unknown> {
+  const url = '/api/v1/' + path;
+  const init = {
     method,
     cache: 'no-store',
     headers: {
       ...(path === 'account' && method === 'DELETE' ? { 'X-Confirm-Closure': 'DELETE' } : {}),
       ...headersFor(token),
-      ...(body
-        ? { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }
-        : {})
+      ...(body ? { 'Content-Type': 'application/json' } : {})
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000)
-  });
+  } as const;
+  if (method !== 'GET') {
+    if (!writes) throw new UncertainWrite();
+    const { response, value } = await writes.send(url, init);
+    if (!response.ok) throw new Error(String(response.status));
+    return value;
+  }
+  const response = await fetch(url, init);
   if (!response.ok) throw new Error(String(response.status));
   return response.json() as Promise<unknown>;
 }
@@ -87,7 +100,9 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
   const [message, setMessage] = useState('');
   const [match, setMatch] = useState('');
   const path = 'stories/' + encodeURIComponent(id);
-  const api = (url: string, method?: string, body?: unknown) => call(token, url, method, body);
+  const writes = useRef(new Mutations());
+  const api = (url: string, method?: string, body?: unknown) =>
+    call(token, url, method, body, writes.current);
   async function refresh(cursor?: string) {
     const data = discussionPage.parse(
       await api(path + (token ? '/discussion' : '/comments') + (cursor ? '?cursor=' + cursor : ''))
@@ -108,6 +123,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
     try {
       setMessage((await task()) || '');
     } catch (error) {
+      if (error instanceof UncertainWrite) return setMessage(error.message);
       const status = error instanceof Error ? error.message : '';
       if (status === '401' || status === '403') setQueue(undefined);
       if (status === '404') setPage(undefined);

@@ -1,6 +1,7 @@
 import { projection, path } from './projection.mjs';
 import { readFileSync } from 'node:fs';
 import { plan, transition } from './plan.mjs';
+import { personalScenarios } from './personal.mjs';
 import { estimate } from './cost.mjs';
 import { operatingProfile, profileName } from '../../packages/contracts/dist/profiles.js';
 import assert from 'node:assert/strict';
@@ -42,8 +43,13 @@ switch (command) {
     );
     break;
   case 'estimate':
-    assert(!other);
-    output = estimate(p);
+    assert(
+      other === undefined ||
+        (name === 'personal' && ['scenarios', 'scenarios-free'].includes(other))
+    );
+    output = other
+      ? personalScenarios(undefined, undefined, other === 'scenarios-free' ? 0 : undefined)
+      : estimate(p);
     break;
   case 'compare': {
     assert(other);

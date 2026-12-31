@@ -19,6 +19,9 @@ export async function google(invitation: string) {
   );
   location.assign(target.url);
 }
+export async function checkEnrollment() {
+  return accountStatus.parse(await call('identity/status')).enrolled;
+}
 export async function setup(ticket: string) {
   const { uri } = enrolledSeed.parse(await call('identity/enroll', { ticket }));
   const key = new URL(uri).searchParams.get('secret');

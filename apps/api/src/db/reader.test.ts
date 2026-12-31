@@ -7,7 +7,7 @@ import { SourceRegistry } from './registry.js';
 import { seed } from './seed.js';
 import { it, expect } from 'vitest';
 import postgres from 'postgres';
-import { migrate } from './migrate.js';
+import { migrate, migrations } from './migrate.js';
 const url = process.env.TEST_DATABASE_URL;
 if (process.env.REQUIRE_DB_TESTS && !url) throw Error('TEST_DATABASE_URL required');
 it.skipIf(!url)('migrates and protects reader history', async () => {
@@ -18,7 +18,11 @@ it.skipIf(!url)('migrates and protects reader history', async () => {
   await admin`create schema ${admin(schema)}`;
   try {
     await Promise.all([migrate(db), migrate(db)]);
-    expect(await db`select * from reader_migrations`).toHaveLength(20);
+    expect(
+      (await db<{ version: number }[]>`select version from reader_migrations order by version`).map(
+        (row) => row.version
+      )
+    ).toEqual(migrations.map(([version]) => version));
     await db`insert into stories(id,slug) values('test','test')`;
     await db`insert into story_revisions(story_id,version,material_at,body,support) values('test',1,now(),'{}','[]'),('test',2,now(),'{}','[]')`;
     await db`update stories set current_version=2`;

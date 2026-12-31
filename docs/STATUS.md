@@ -2,7 +2,7 @@
 
 AUTH-19 through AUTH-35 cover offline [Better Auth qualification](runbooks/BETTER-AUTH.md). AUTH-36 remains on hold. Revalidate PRE-03 Google consent and factors, PRE-04 invitation and denial, PRE-07 secret access, PRE-08 private pools, PRE-09 callback DNS, PRE-10 private delivery and PRE-13 evidence before any deployment.
 
-**Deployment is on hold.** Local is the default. Personal is the first intended private GCP deployment. Production names a capacity profile for staging exercises. No live release, publisher activation or infrastructure approval follows from passing CI.
+**Deployment is on hold.** See [Personal readiness](adr/0033-personal-readiness.md) for the 54-connection planning minimum without jobs and the A$60 combined monthly budget with A$3.10 Google headroom in the base case. Local is the default. Personal is the first intended private GCP deployment. Production names a capacity profile for staging exercises. No live release, publisher activation or infrastructure approval follows from passing CI.
 
 ## Evidence baseline
 

@@ -18,7 +18,7 @@ Migration 010 stores a single immutable decision per suggestion. In Moderator wo
 
 ## H9-04 • Distributed account limits and discussion ranking
 
-Migration 011 enforces 30 mutations per account per handler per minute across replicas. A PostgreSQL queue coalesces changes by story. API instances claim 50 at a time every five seconds using skip locked. Snapshot, queue acknowledgement and reader invalidation commit together. Grant the API role access to these tables before enabling it. Monitor discussion.delivery.failed, pending rows and oldest queue age.
+Migration 011 enforces 30 mutations per account per handler per minute across replicas. A PostgreSQL queue coalesces changes by story. Local API instances in embedded mode claim up to 50 at a time every five seconds using skip locked. [Personal](0033-personal-readiness.md#ready-07a-personal-discussion-ranking) reads current activity without a worker. Snapshot, queue acknowledgement and reader invalidation commit together. Grant the API role access to these tables before enabling it. Monitor discussion.delivery.failed, pending rows and oldest queue age.
 
 Discussed weights log unique visible commenters twice as strongly as log votes and decays with days since latest activity. Eight distinct voters in sixty seconds flag a possible burst and cap vote weight at seven while the burst remains in the tally. Check voting alerts in Moderator workspace. These are initial thresholds, not proof of abuse. No account is sanctioned automatically. Test with pnpm test:community and pnpm test:community:browser.
 
@@ -35,3 +35,7 @@ Use /search?q=Sydney for shareable searches. Query data participates in reader i
 ## Verification scope
 
 Use PostgreSQL 17 with a disposable loopback TEST_DATABASE_URL. Build first. Run pnpm test:db, pnpm test:community, pnpm test:community:browser, pnpm test:editorial, pnpm test:incidents, pnpm test:ingestion and pnpm test:e2e serially. The mobile journey includes reporting, issuing a restriction, appealing and lifting it. The live issuer, rollout privileges and actual data retention require separate operational checks.
+
+## Recovering ambiguous writes
+
+Serialize member changes and closure with the actor lock. Commit the acknowledgement and change together. A matching actor, UUID and operation fingerprint can return the original acknowledgement even after later changes. Refresh current state before acting on it. This adds storage and serializes concurrent changes by one actor. Keep the separate existing submission and moderation receipts. See [recovery](../runbooks/GCP-BOOTSTRAP.md#confirming-mutation-outcomes).

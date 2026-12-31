@@ -147,3 +147,34 @@ export async function privateAccess(request, dispatch, send = fetch) {
   for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
   return response;
 }
+
+// No origin calls, redirects, cookies, scripts or references to packaged assets.
+// A gateway can serve this response even when the entire revision is offline.
+export function maintenanceResponse(request) {
+  const url = new URL(request.url);
+  const page =
+    request.method === 'GET' &&
+    !url.pathname.startsWith('/api/') &&
+    (request.headers.get('accept') ?? '').includes('text/html');
+  const body = page
+    ? '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FootballFan maintenance</title><main><h1>FootballFan is undergoing maintenance</h1><p>Please return later. If you were saving a change, check its status before submitting it again.</p></main></html>'
+    : '{"message":"Service temporarily unavailable"}';
+  return new Response(request.method === 'HEAD' ? null : body, {
+    status: 503,
+    headers: {
+      'Content-Type': page ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex'
+    }
+  });
+}
+
+export function maintenanceEnabled(env) {
+  if (env.FF_MAINTENANCE === undefined || env.FF_MAINTENANCE === 'false') return false;
+  if (env.FF_PROFILE !== 'personal' || env.FF_MAINTENANCE !== 'true')
+    throw Error('Invalid Personal maintenance configuration');
+  return true;
+}

@@ -1,3 +1,4 @@
+import { recordMutation } from '../db/request-stage.js';
 import { mergeDuplicate } from './merge.js';
 import { Proposals } from './proposals.js';
 import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
@@ -44,7 +45,7 @@ export class Workflow {
     const hash = createHash('sha256')
       .update(JSON.stringify([id, d]))
       .digest('hex');
-    return this.db.begin(async (tx) => {
+    return recordMutation(this.db, async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor + key},0))`;
       const [existing] = await tx<
         { fingerprint: string; version: number }[]

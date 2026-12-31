@@ -6,7 +6,8 @@
     "requests": 20000,
     "backupGiB": 10,
     "logGiB": 1,
-    "networkAUD": 2
+    "networkAUD": 3,
+    "flowLogsAUD": 1
   },
   "beta": {
     "activeHours": 35,

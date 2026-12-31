@@ -49,7 +49,10 @@ The story pointer selects one version by story ID and version. A revision can ci
 | [018_identity_grants.sql](../../apps/api/migrations/018_identity_grants.sql)   | identity_grants                                                                            |
 | [019_identity.sql](../../apps/api/migrations/019_identity.sql)                 | actor_links, identity_invites, factor_uses                                                 |
 | [020_factor_policy.sql](../../apps/api/migrations/020_factor_policy.sql)       | factor_setup, factor_attempts                                                              |
+| [021_member_receipts.sql](../../apps/api/migrations/021_member_receipts.sql)   | member_receipts                                                                            |
 
 <!-- end -->
+
+Apply migration 021 before enabling keyed member writes. The community runtime needs SELECT, INSERT and DELETE on member_receipts and SELECT and INSERT access to the new closure_request column on closed_accounts. Verify these permissions under the restricted role before rollout. Existing closure rows can retain NULL.
 
 Back up before schema changes, test migration twice in isolation and verify old and new readers before switching. Rehearse [private SQL recovery](../runbooks/PRIVATE-SQL.md). Prefer a corrective additive migration if old binaries cannot safely serve. Never roll back into a privilege bypass. See [session grants](../runbooks/IDENTITY.md) for restricted permissions.

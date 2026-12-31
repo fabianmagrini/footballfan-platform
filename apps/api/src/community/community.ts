@@ -1,6 +1,8 @@
+import { memberWrite } from './receipt.js';
+import { recordMutation } from '../db/request-stage.js';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { interests, preferences, followsStory, type Preferences } from '@footballfan/contracts';
-import { charge, deliverRanks } from './ranking.js';
+import { charge, deliverRanks, voteActivity, liveRanks, invalidateDiscussion } from './ranking.js';
 import { Safety, writable } from './safety.js';
 import { Moderation } from './moderation.js';
 import type postgres from 'postgres';
@@ -31,6 +33,11 @@ export class Community {
     return charge(this.db, actor, scope);
   }
   bursts() {
+    if (liveRanks()) {
+      return this.db`select s.id as "storyId",v.voters,statement_timestamp() computed
+      from stories s cross join lateral (${voteActivity(this.db)}) v
+      where v.burst order by v.latest desc,s.id limit 100`;
+    }
     return this
       .db`select story_id as "storyId",voters,computed from discussion_rank where burst order by computed desc limit 100`;
   }
@@ -65,18 +72,24 @@ export class Community {
     const choices = await this.preferences(actor);
     return (await this.published()).filter((story) => followsStory(story, choices));
   }
-  async follow(actor: string, id: string, frequency?: Preferences[number]['frequency']) {
-    if (!frequency) await this.db`delete from follows where actor=${actor} and interest=${id}`;
-    else {
-      if (!(await this.published()).some((s) => interests(s).some((i) => i.id === id)))
-        throw new NotFoundException();
-      await this.db.begin(async (tx) => {
-        await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
+  async follow(
+    actor: string,
+    id: string,
+    frequency: Preferences[number]['frequency'] | undefined,
+    key: string
+  ) {
+    await memberWrite(this.db, actor, key, ['follow', id, frequency], async (tx) => {
+      if (!frequency) await tx`delete from follows where actor=${actor} and interest=${id}`;
+      else {
+        const reader = new PublicStories({ current: () => readRevisions(tx, this.production) });
+        if (!(await reader.published()).some((s) => interests(s).some((i) => i.id === id)))
+          throw new NotFoundException();
         const rows =
           await tx`insert into follows select ${actor},${id},${frequency} where (select count(*) from follows where actor=${actor} and interest<>${id})<200 on conflict(actor,interest) do update set frequency=excluded.frequency returning interest`;
         if (!rows.length) throw new ConflictException();
-      });
-    }
+      }
+      return { saved: true };
+    });
     return this.preferences(actor);
   }
   // A read must never activate a pending seat, including after re-invitation.
@@ -111,18 +124,29 @@ export class Community {
       await tx`update profile_members set activated_at=now() where profile=${policy.name} and subject_hash=${subject}`;
     });
   }
-  async close(actor: string) {
-    await this.db.begin(async (tx) => {
+  async close(actor: string, key: string) {
+    await recordMutation(this.db, async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor},1))`;
-      await tx`insert into closed_accounts(subject_hash) values(${createHash('sha256').update(actor).digest('hex')}) on conflict do nothing`;
-      await tx`update profile_members set revoked_at=now() where subject_hash=${createHash('sha256').update(actor).digest('hex')} and revoked_at is null`;
+      const owner = createHash('sha256').update(actor).digest('hex');
+      const [closed] = await tx<
+        { closure_request: string | null }[]
+      >`select closure_request from closed_accounts where subject_hash=${owner}`;
+      if (closed) {
+        if (closed.closure_request === key.toLowerCase()) return;
+        throw new ForbiddenException();
+      }
+      await tx`insert into closed_accounts(subject_hash,closure_request) values(${owner},${key})`;
+      await tx`delete from member_receipts where actor_hash=${owner}`;
+      await tx`update profile_members set revoked_at=now() where subject_hash=${owner} and revoked_at is null`;
       await tx`delete from follows where actor=${actor}`;
       await tx`delete from account_limits where actor=${actor}`;
       await tx`delete from boundaries where viewer=${actor} or subject=${actor}`;
-      await tx`delete from votes where user_id=${actor}`;
+      const votes = await tx`delete from votes where user_id=${actor}`;
       await tx`delete from submission_keys where actor=${actor}`;
       await tx`delete from suggestions where owner_id=${actor}`;
-      await tx`update comments set user_id='closed:'||id, body='Deleted', hidden=true,version=version+1 where user_id=${actor}`;
+      const comments =
+        await tx`update comments set user_id='closed:'||id, body='Deleted', hidden=true,version=version+1 where user_id=${actor}`;
+      if (votes.count || comments.count) await invalidateDiscussion(tx);
     });
     return { closed: true };
   }
@@ -156,7 +180,7 @@ export class Community {
     const fingerprint = createHash('sha256')
       .update(JSON.stringify([url, context]))
       .digest('hex');
-    const id = await this.db.begin(async (tx) => {
+    const id = await recordMutation(this.db, async (tx) => {
       await writable(tx, actor);
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor + key},0))`;
       const [prior] = await tx<
@@ -189,17 +213,23 @@ export class Community {
     }
     return items;
   }
-  async decideSuggestion(actor: string, id: string, outcome: string, reason: string) {
-    return this.db.begin(async (tx) => {
-      const [row] = await tx<
-        { owner_id: string }[]
-      >`select owner_id from suggestions where id=${id} and owner_id<>${actor} for update`;
-      if (!row) throw new NotFoundException();
-      if ((await this.lookup(tx, row.owner_id, id)).state !== 'pending')
-        throw new ConflictException();
-      await tx`insert into suggestion_decisions(id,staff,outcome,reason) values(${id},${actor},${outcome},${reason})`;
-      return { outcome };
-    });
+  async decideSuggestion(actor: string, id: string, outcome: string, reason: string, key: string) {
+    return memberWrite(
+      this.db,
+      actor,
+      key,
+      ['decideSuggestion', id, outcome, reason],
+      async (tx) => {
+        const [row] = await tx<
+          { owner_id: string }[]
+        >`select owner_id from suggestions where id=${id} and owner_id<>${actor} for update`;
+        if (!row) throw new NotFoundException();
+        if ((await this.lookup(tx, row.owner_id, id)).state !== 'pending')
+          throw new ConflictException();
+        await tx`insert into suggestion_decisions(id,staff,outcome,reason) values(${id},${actor},${outcome},${reason})`;
+        return { outcome };
+      }
+    );
   }
   async status(actor: string, id: string) {
     return this.db.begin((tx) => this.lookup(tx, actor, id));
@@ -234,20 +264,27 @@ export class Community {
     if (write && locked) throw new ConflictException('Thread locked');
     return locked;
   }
-  async vote(actor: string, id: string, on?: boolean) {
-    return this.db.begin(async (tx) => {
+  async vote(actor: string, id: string, ...change: [] | [boolean, string]) {
+    const [on] = change;
+    const apply = async (tx: postgres.TransactionSql) => {
       await this.thread(tx, id);
       if (on) await writable(tx, actor);
-      if (on === true)
-        await tx`insert into votes(story_id,user_id) values(${id},${actor}) on conflict do nothing`;
-      if (on === false) await tx`delete from votes where story_id=${id} and user_id=${actor}`;
+      if (on !== undefined) {
+        const changed = on
+          ? await tx`insert into votes(story_id,user_id) values(${id},${actor}) on conflict do nothing`
+          : await tx`delete from votes where story_id=${id} and user_id=${actor}`;
+        if (changed.count) await invalidateDiscussion(tx);
+      }
       return {
         voted: !!(await tx`select 1 from votes where story_id=${id} and user_id=${actor}`).length
       };
-    });
+    };
+    return change.length === 0
+      ? this.db.begin(apply)
+      : memberWrite(this.db, actor, change[1], ['vote', id, on], apply);
   }
-  async post(actor: string, id: string, body: string, parent?: string) {
-    return this.db.begin(async (tx) => {
+  async post(actor: string, id: string, body: string, parent: string | undefined, key: string) {
+    return memberWrite(this.db, actor, key, ['post', id, body, parent], async (tx) => {
       await writable(tx, actor);
       await this.thread(tx, id, true);
       if (
@@ -259,11 +296,12 @@ export class Community {
         throw new NotFoundException();
       const commentId = randomUUID();
       await tx`insert into comments(id,story_id,parent_id,user_id,body) values(${commentId},${id},${parent ?? null},${actor},${body})`;
+      await invalidateDiscussion(tx);
       return { id: commentId };
     });
   }
-  async edit(actor: string, id: string, version: number, body: string) {
-    return this.db.begin(async (tx) => {
+  async edit(actor: string, id: string, version: number, body: string, key: string) {
+    return memberWrite(this.db, actor, key, ['edit', id, version, body], async (tx) => {
       await writable(tx, actor);
       const [comment] = await tx<
         { story_id: string }[]
@@ -291,8 +329,15 @@ export class Community {
     });
   }
 
-  async report(actor: string, id: string, reason: string, detail: string, comment?: string) {
-    return this.db.begin(async (tx) => {
+  async report(
+    actor: string,
+    id: string,
+    reason: string,
+    detail: string,
+    comment: string | undefined,
+    key: string
+  ) {
+    return memberWrite(this.db, actor, key, ['report', id, reason, detail, comment], async (tx) => {
       await this.thread(tx, id);
       const [target] = comment
         ? await tx<

@@ -9,7 +9,12 @@ variable "private_sql" {
 locals {
   private_count = var.private_sql == null ? 0 : 1
   # Allow old and new revisions to coexist, plus all jobs and maintenance.
-  connection_floor = var.profile == null ? 0 : 2 * local.capacity.slots * local.capacity.max * (3 * local.capacity.pool + 2) + 3 * local.capacity.pool + 10
+  legacy_floor = var.profile == null ? 0 : 2 * local.capacity.slots * local.capacity.max * (3 * local.capacity.pool + 2) + 3 * local.capacity.pool + 10
+  # Personal budgets two app revisions, two two-session monitor revisions,
+  # maintenance, server reserves, recovery clients and spare slots separately.
+  personal_api_slots = var.profile == "personal" ? 2 * local.capacity.slots * local.capacity.max * (3 * local.capacity.pool + 2) : 0
+  personal_job_slots = var.profile == "personal" && var.job_slot != null ? 3 * local.capacity.pool : 0
+  connection_floor   = var.profile == "personal" ? local.personal_api_slots + local.personal_job_slots + 4 + 10 + 3 + 3 + 2 : local.legacy_floor
   db_env = var.private_sql == null ? {} : {
     FF_SQL_CA   = var.private_sql.ca_pem
     FF_SQL_IP   = google_sql_database_instance.staging.private_ip_address

@@ -1,3 +1,5 @@
+import { trackRequest } from '../dist/db/request-stage.js';
+import { CapacityFilter } from '../dist/db/capacity.js';
 import { Workflow } from '../dist/editorial/workflow.js';
 import { Sessions } from '../dist/auth/sessions.js';
 import { charge, deliverRanks } from '../dist/community/ranking.js';
@@ -58,6 +60,8 @@ try {
     .useValue(new PostgresStories(db))
     .compile();
   app = module.createNestApplication();
+  app.use(trackRequest);
+  app.useGlobalFilters(new CapacityFilter(app.getHttpAdapter()));
   await app.init();
   const http = request(app.getHttpServer());
   const call = (method, path, token = alice, key = crypto.randomUUID()) =>
@@ -86,10 +90,31 @@ try {
   await submit(await sign('x', 'moderator'), { url }).expect(403);
   await submit(alice, { url, owner: 'bob' }).expect(400);
   await submit(alice, { url: 'http://127.0.0.1' }).expect(400);
+  // Lose the status read after the submission and its receipt commit.
+  const community = app.get(Community);
+  const status = community.status;
+  community.status = async () => {
+    throw new postgres.PostgresError({ code: '53300', severity: 'FATAL', message: 'private' });
+  };
+  try {
+    const failure = await submit(alice, { url }).expect(503);
+    assert.equal(failure.body.outcome, 'recorded');
+    assert.doesNotMatch(failure.text, /53300|private/);
+  } finally {
+    community.status = status;
+  }
   const [a, b] = await Promise.all(
     [url, url + '?utm_campaign=x'].map((url) => submit(alice, { url }).expect(202))
   );
   assert.deepEqual(a.body, b.body);
+  const receipts = await db`select suggestion from submission_keys where request_id=${key}`;
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].suggestion, a.body.id);
+  assert.equal(
+    (await db`select id from suggestions where owner_id=${JSON.stringify(['test', 'alice'])}`)
+      .length,
+    1
+  );
   assert.equal(a.body.slug, fixtureStory.slug);
   await submit(alice, { url: url + '2' }).expect(409);
   await call('get', 'submissions/' + a.body.id, bob).expect(404);
@@ -117,16 +142,41 @@ try {
   assert.equal((await call('get', 'submissions/' + pending.id)).body.state, 'accepted');
   const story = 'stories/' + fixtureStory.id;
   await Promise.all(Array.from({ length: 10 }, () => call('put', story + '/vote').expect(200)));
-  await call('put', story + '/vote', bob).expect(200);
+  const voteKey = crypto.randomUUID();
+  await call('put', story + '/vote', bob, voteKey).expect(200);
   assert.equal((await call('get', story)).body.engagement.upvotes, 2);
   for (let i = 0; i < 2; i++) await call('delete', story + '/vote', bob).expect(200);
+  // A stale repeat must not overwrite a subsequent removal.
+  await call('put', story + '/vote', bob, voteKey).expect(200);
   assert.equal((await call('get', story)).body.engagement.upvotes, 1);
   const post = (body, who = alice) => call('post', story + '/comments', who).send(body);
-  const {
-    body: { id }
-  } = await post({ body: 'First' }).expect(201);
+  const commentKey = crypto.randomUUID();
+  const firstComment = () =>
+    call('post', story + '/comments', alice, commentKey)
+      .send({ body: 'First' })
+      .expect(201);
+  const [initial, duplicate] = await Promise.all([firstComment(), firstComment()]);
+  const { id } = initial.body;
+  assert.equal(duplicate.body.id, id);
+  assert.equal((await db`select id from comments where body='First'`).length, 1);
+  await call('post', story + '/comments', alice, commentKey)
+    .send({ body: 'Changed' })
+    .expect(409);
+  await call('put', story + '/vote', alice, commentKey).expect(409);
+  await call('post', story + '/comments', alice, 'invalid')
+    .send({ body: 'First' })
+    .expect(400);
+  await http
+    .post('/api/v1/' + story + '/comments')
+    .set('Authorization', 'Bearer ' + alice)
+    .send({ body: 'First' })
+    .expect(400);
   await post({ body: 'Reply', parentId: id }, bob).expect(201);
-  await post({ body: 'Invalid', parentId: crypto.randomUUID() }).expect(404);
+  const invalidKey = crypto.randomUUID();
+  await call('post', story + '/comments', alice, invalidKey)
+    .send({ body: 'Invalid', parentId: crypto.randomUUID() })
+    .expect(404);
+  assert.equal((await db`select 1 from member_receipts where request_id=${invalidKey}`).length, 0);
   const edit = (token, body = 'Updated') =>
     call('patch', 'comments/' + id, token).send({ body, version: 1 });
   await edit(bob).expect(404);
@@ -142,7 +192,13 @@ try {
   assert.equal((await call('get', story + '/discussion')).body.comments[1].mine, true);
   console.log('Concurrent votes, public privacy, replies and stale author edits passed');
   const report = { storyId: fixtureStory.id, reason: 'abuse', detail: 'private detail' };
-  await call('post', 'reports', bob).send(report).expect(201);
+  // The same UUID for a different authenticated member cannot expose Alice's receipt.
+  for (let i = 0; i < 2; i++)
+    await call('post', 'reports', bob, commentKey).send(report).expect(201);
+  const acknowledgements =
+    await db`select result from member_receipts where request_id=${commentKey}`;
+  assert.equal(acknowledgements.length, 2);
+  assert.doesNotMatch(JSON.stringify(acknowledgements), /First|private detail|alice|bob/);
   const safety = { ...report, reason: 'safety', commentId: id };
   await call('post', 'reports', bob).send(safety).expect(201);
   await call('post', 'reports', bob).send(safety).expect(409);
@@ -159,13 +215,16 @@ try {
   await prefer('block');
   await post({ body: 'blocked', parentId: id }, bob).expect(404);
   await prefer('clear');
-  const issue = (token) =>
-    call('post', 'admin/reports/' + flag.id + '/sanction', token).send({
+  const issue = (token, receipt) =>
+    call('post', 'admin/reports/' + flag.id + '/sanction', token, receipt).send({
       hours: 1,
       reason: 'Rules'
     });
   await issue(bob).expect(403);
-  await issue(mod).expect(201);
+  const sanctionKey = crypto.randomUUID();
+  await issue(mod, sanctionKey).expect(201);
+  await issue(mod, sanctionKey).expect(201);
+  await issue(bob, sanctionKey).expect(403);
   await issue(mod).expect(409);
   await post({ body: 'restricted' }).expect(403);
   await call('put', story + '/vote').expect(403);
@@ -220,7 +279,16 @@ try {
   const former = await sign('former');
   await post({ body: 'Leaving' }, former).expect(201);
   await call('delete', 'account', former).expect(400);
-  await call('delete', 'account', former).set('X-Confirm-Closure', 'DELETE').expect(200);
+  const closure = crypto.randomUUID();
+  await call('delete', 'account', former, closure).set('X-Confirm-Closure', 'DELETE').expect(200);
+  await call('delete', 'account', former, closure).set('X-Confirm-Closure', 'DELETE').expect(403);
+  const [closed] =
+    await db`select subject_hash from closed_accounts where closure_request=${closure}`;
+  assert.ok(closed);
+  assert.equal(
+    (await db`select 1 from member_receipts where actor_hash=${closed.subject_hash}`).length,
+    0
+  );
   await call('get', story + '/discussion', former).expect(403);
   assert.equal((await db`select from comments where body='Leaving'`).length, 0);
   process.env.COMMUNITY_JWKS_URL = 'http://invalid';
@@ -251,6 +319,10 @@ try {
   await call('get', 'search?q=...').expect(400);
   await call('put', 'me/follows/unknown').send({ frequency: 'all' }).expect(404);
   const club = 'me/follows/australia-women';
+  const followKey = crypto.randomUUID();
+  await call('put', club, alice, followKey).send({ frequency: 'all' }).expect(200);
+  await call('delete', club).expect(200);
+  await call('put', club, alice, followKey).send({ frequency: 'all' }).expect(200, []);
   await call('put', club).send({ frequency: 'all' }).expect(200);
   assert.equal((await call('get', 'me/following')).body.length, 1);
   assert.equal((await call('get', 'me/following', bob)).body.length, 0);

@@ -1,7 +1,12 @@
 import { it, expect } from 'vitest';
 import postgres from 'postgres';
 import { migrate } from './db/migrate.js';
-import { mailer } from './mail.js';
+import { mailer, signInLink } from './mail.js';
+it('pins the invitation link to the selected profile', () => {
+  expect(signInLink('personal')).toBe('https://personal.footballfan.com.au/sign-in');
+  for (const profile of ['beta', 'production', 'staging'])
+    expect(signInLink(profile)).toBe('https://staging.footballfan.com.au/sign-in');
+});
 
 const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(

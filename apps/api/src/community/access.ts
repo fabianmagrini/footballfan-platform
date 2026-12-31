@@ -12,7 +12,7 @@ import { Community } from './community.js';
 import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
 export interface Member {
   method: string;
-  headers: { authorization?: string };
+  headers: { authorization?: string; 'idempotency-key'?: string };
   actor: string;
   moderator: boolean;
 }

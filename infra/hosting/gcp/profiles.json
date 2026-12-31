@@ -37,8 +37,8 @@
     "members": 25,
     "trace": 0.01,
     "retention": 14,
-    "target": 30,
-    "alerts": [15, 25, 40],
+    "target": 50,
+    "alerts": [15, 30, 40, 50],
     "staging": "local"
   },
   "beta": {

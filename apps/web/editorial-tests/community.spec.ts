@@ -47,9 +47,35 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await region.getByLabel('Article URL').fill('https://example.org/football-australia/squad');
   await click('Submit link');
   await expect(region.getByText('Read existing story')).toBeVisible();
+  // Let the first write commit, then lose only its response at the browser.
+  const attempts: string[] = [];
+  await page.route('**/api/v1/stories/*/comments', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    attempts.push(route.request().headers()['idempotency-key'] ?? '');
+    if (attempts.length > 1) return route.continue();
+    const committed = await route.fetch();
+    expect(committed.status()).toBe(201);
+    await route.fulfill({ status: 503, body: '' });
+  });
+  await region.getByLabel('Your comment').fill('Check the venue');
+  await click('Post comment');
+  await expect(region.getByText(/result is uncertain/)).toBeVisible();
+  await page.reload();
+  await login(process.env.MEMBER_TOKEN!);
+  await click('Read discussion');
+  await expect(region.locator('article > p').filter({ hasText: /^Check the venue$/ })).toHaveCount(
+    1
+  );
   await reach(page, region.getByLabel('Your comment'));
   await page.keyboard.type('Check the venue');
   await click('Post comment');
+  await expect(region.getByText('Comment saved.')).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0]).toBeTruthy();
+  expect(attempts[1]).toBe(attempts[0]);
+  await expect(region.locator('article > p').filter({ hasText: /^Check the venue$/ })).toHaveCount(
+    1
+  );
   await open('Report comment');
   await accessible(page);
   await reach(page, region.locator('textarea[name="detail"]:visible'));

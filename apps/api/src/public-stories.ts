@@ -11,7 +11,7 @@ export class PublicStories {
     return this.repository.readerVersion();
   }
   async published(key?: string, discussed = false, query?: string) {
-    const revisions = [...(await this.repository.current(key, query))];
+    const revisions = [...(await this.repository.current(key, query, discussed))];
     if (discussed) {
       const score = (r: (typeof revisions)[number]) =>
         r.discussionScore ??

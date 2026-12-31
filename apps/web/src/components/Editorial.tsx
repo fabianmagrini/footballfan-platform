@@ -1,3 +1,4 @@
+import { Mutations } from '../mutations';
 import { useIdentity, signIn, signOut, headersFor } from '../identity';
 import { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ export function Editorial() {
   const config = useIdentity();
   const client = useQueryClient();
   const token = useRef('');
-  const retry = useRef({ body: '', key: '' });
+  const writes = useRef(new Mutations());
   const [queue, setQueue] = useState<Queue>();
   const [audit, setAudit] = useState<ReturnType<typeof historySchema.parse>>([]);
   const [selected, setSelected] = useState('');
@@ -29,32 +30,38 @@ export function Editorial() {
   const item = queue?.find((row) => row.story.id === selected);
   function clear() {
     token.current = '';
-    retry.current = { body: '', key: '' };
+    writes.current = new Mutations();
     setQueue(undefined);
     setAudit([]);
     setSelected('');
     setMessage('');
   }
   async function call(path: string, body?: string, key?: string): Promise<unknown> {
-    const response = await fetch('/api/v1/admin/' + path, {
-      method: body ? 'POST' : 'GET',
-      headers: {
-        ...headersFor(token.current),
-        ...(body
-          ? { 'Content-Type': 'application/json', 'Idempotency-Key': key ?? retry.current.key }
-          : {})
-      },
-      body,
+    const url = '/api/v1/admin/' + path;
+    const init = {
+      headers: headersFor(token.current),
       cache: 'no-store',
       credentials: 'same-origin',
       redirect: 'error',
       signal: AbortSignal.timeout(10000)
-    });
+    } as const;
+    const { response, value } = body
+      ? await writes.current.send(
+          url,
+          {
+            ...init,
+            method: 'POST',
+            headers: { ...init.headers, 'Content-Type': 'application/json' },
+            body
+          },
+          key
+        )
+      : { response: await fetch(url, init), value: undefined };
     if (!response.ok) {
       if ([401, 403].includes(response.status)) clear();
       throw Error(messages[response.status] ?? 'Request rejected. Check the form and refresh.');
     }
-    return response.json() as Promise<unknown>;
+    return body ? value : (response.json() as Promise<unknown>);
   }
   async function run(task: () => Promise<void>) {
     setBusy(true);
@@ -104,9 +111,6 @@ export function Editorial() {
     });
     if (!parsed.success) throw Error('Check the reason, canonical story or correction evidence.');
     const body = JSON.stringify(parsed.data);
-    const fingerprint = selected + body;
-    if (retry.current.body !== fingerprint)
-      retry.current = { body: fingerprint, key: crypto.randomUUID() };
     await call('stories/' + encodeURIComponent(selected) + '/decisions', body);
     client.removeQueries({ queryKey: ['story'] });
     client.removeQueries({ queryKey: ['feed'] });

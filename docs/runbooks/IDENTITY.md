@@ -6,7 +6,7 @@
 
 Use the managed settings in the [configuration catalogue](../development/CONFIGURATION.md). The Google web client must allow exactly the approved HTTPS WEB_ORIGIN followed by /api/v1/identity/callback/google. No wildcards, additional clients, token exchange from browsers or caller-supplied return targets. Test return from Google on the approved private network. Keep cloud access, Google account recovery and app privileges independent.
 
-Apply migrations through 020 offline using a migration owner. Restrict the identity pool to usage and row operations in ff_identity. Give the application session role only membership and grant reads, membership activation, invitation redemption, link creation and reads, session and factor ledger operations. Reserve approvals, suspension and factor reset for the operator. Confirm effective grants by testing denied operations. Keep all credential values outside Terraform inputs, logs, analytics and traces. Redact callback URLs, cookies, codes, invitations, receipts and seeds.
+Apply migrations through 021 offline using a migration owner. Restrict the identity pool to usage and row operations in ff_identity. Give the application session role only membership and grant reads, membership activation, invitation redemption, link creation and reads, session and factor ledger operations. Reserve approvals, suspension and factor reset for the operator. Confirm effective grants by testing denied operations. Keep all credential values outside Terraform inputs, logs, analytics and traces. Redact callback URLs, cookies, codes, invitations, receipts and seeds.
 
 ## Operator procedure
 

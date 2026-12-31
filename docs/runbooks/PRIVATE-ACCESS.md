@@ -4,7 +4,7 @@
 
 ## PRE-04a · Invite and withdraw
 
-1. Follow the [identity runbook](IDENTITY.md) through migration 020. Use the operator invitation procedure and share the private origin and code through trusted channels. Pending invitations expire after 24 hours. Personal allows 25 active seats.
+1. Follow the [identity runbook](IDENTITY.md) through migration 021. Use the operator invitation procedure and share the private origin and code through trusted channels. Pending invitations expire after 24 hours. Personal allows 25 active seats.
 2. Confirm the exact assigned issuer and subject in actor_links. Bind the selected profile and SHA-256 of the UTF-8 JSON actor tuple as parameters for withdrawal.
 
 ```sql

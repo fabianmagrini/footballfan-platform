@@ -4,7 +4,7 @@
 
 Baseline cf26601. Inventory with git grep -il auth0 and the [plan](../BETTER-AUTH-PLAN.md). Review API runtime, sessions, guards, web popup and proxy, operator scripts, GCP identity secrets and mock plans, identity contracts, cost model and release receipts. The current provider uses issuer and subject tuples, hashed membership and grants and three scoped cookies. Preserve actor keys through mapping. Inventory live seats, grants, OAuth clients and secrets privately before any switch. Counts are unknown. No credentials inspected.
 
-Run `pnpm test:identity`, API auth tests and `pnpm benchmark:identity`. Baseline bundle 186242 compressed JS bytes, managed connection floors 48, 129 and 582. See [measurements](AUTH-REVIEW.md). Never replace live measurements with fixtures. The first owner needs independent approval, verified invitation and factor setup. Recovery suspends access before re-verification.
+Run `pnpm test:identity`, API auth tests and `pnpm benchmark:identity`. Baseline bundle 186242 compressed JS bytes, historical connection floors 48, 129 and 582. See [measurements](AUTH-REVIEW.md). Never replace live measurements with fixtures. The first owner needs independent approval, verified invitation and factor setup. Recovery suspends access before re-verification.
 
 ## AUTH-20
 
@@ -12,7 +12,7 @@ Run the API social.test.ts fixture. It uses real Better Auth state, callback, pa
 
 ## AUTH-21
 
-Run pool.test.ts against disposable PostgreSQL. Use a dedicated pg pool with explicit search path, validated endpoint and bounded checkout. Allocate one identity connection and one application session connection per instance from the existing two, preserving the 48/129/582 floors. Verify throughput and restricted grants before activation. Better Auth generated six tables with database rate limiting. Only the migration operator may create tables.
+Run pool.test.ts against disposable PostgreSQL. Use a dedicated pg pool with explicit search path, validated endpoint and bounded checkout. Allocate one identity connection and one application session connection per instance from the existing two, within the [current connection floors](PRIVATE-SQL.md#capacity-and-validation). Verify throughput and restricted grants before activation. Better Auth generated six tables with database rate limiting. Only the migration operator may create tables.
 
 ## AUTH-22
 
@@ -69,3 +69,40 @@ The managed API now uses only Better Auth. Old tenant variables cannot enable lo
 ## AUTH-35
 
 Use pnpm docs:check for routes, configuration, migration inventory, costs, links and formatting. Run pnpm --silent preflight with each hosted profile and demo42 from the clean built checkout. Require exit 2 without protected inputs. AUTH-36 is a separate approval for hosted evidence and activation. No live Google, infrastructure or delivery action is included.
+
+## Recovering interrupted sign-in
+
+1. Wait for database readiness. Open the clean sign-in page and start a new Google flow. Never refresh a callback or reuse its code, state or URL. Keep these values out of incident reports.
+2. Use the invited account. If registration already completed, leave the invitation blank. If registration never started, use the original valid invitation. Ask the operator to verify membership and invitation status if uncertain.
+3. Confirm fresh reader access. A failed redirect alone cannot prove rollback. Check authoritative session records if a session might have committed. Follow the existing revocation process if access is in doubt. Do not repeat factor or revocation operations until their outcome is confirmed.
+
+The callback converts a native 53300 into the existing private 303 failure redirect without forwarding cookies or provider details. Other exceptions retain normal handling. The browser removes either outcome marker before exchanging a successful login. Reload of the cleaned URL cannot repeat that exchange. This does not invalidate old links or prove initial-login refusal.
+
+Run `pnpm test:db` with disposable loopback PostgreSQL and permission to create temporary roles. The managed fixture uses simulated Google responses, a zero-connection role before code exchange and an injected driver error after a real session commit. Verify zero then one stored session, no returned cookies on either failure and successful fresh sign-in. Run `pnpm test:community:browser` for the failed redirect and reload after a simulated reader 503 in Chromium, Firefox and WebKit. Live Google, server-wide saturation and hosted recovery remain separate evidence.
+
+## Interrupted authenticator or device changes
+
+Open **Account security** and select **Check authenticator status**. This reads the current account's enabled flag. It cannot verify ticket consumption, factor consistency or other devices. After an uncertain outcome, avoid resubmitting codes and tickets. The same tab retains a generic review flag across reloads when session storage works. This flag can survive a change of account. Closing the tab can lose it. No seed, code, ticket or account identifier is stored by this safeguard. Device revocation remains available in an emergency.
+
+### Operator check
+
+Independently identify the affected user and profile. Pause new sign-ins during device reconciliation. From an approved operator session use the [recovery module](../../apps/api/src/auth/recovery.ts) with a read-only Postgres.js client pinned to the application schema in the affected database. Use the internal Better Auth user ID from the verified link. Never accept a caller-supplied email as proof of ownership.
+
+```ts
+const state = await securitySnapshot(db, profile, userId);
+```
+
+The query reads both schemas in one statement. It requires existing operator read access to actor_links, factor_setup, browser_sessions and the identity user, twoFactor and session tables. Do not expand runtime permissions. Missing links, unavailable records and failed checks leave the outcome unknown. Record only the incident reference, observation time and necessary findings in restricted evidence.
+
+| Observation                                                             | Response                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Absent factor with claimed ticket                                       | Setup may have stopped before seed creation. Check for in-flight work and independently approve a replacement ticket.                                                     |
+| Pending factor                                                          | A seed exists but confirmation is outstanding. If the original setup context or seed is lost, use the verified suspension and reset procedure. Never retrieve the secret. |
+| Enabled factor with absent ticket                                       | Both factor records agree. Sign in afresh and verify access with a new authenticator code. Never replay the confirmation code.                                            |
+| Inconsistent factor, unexpected ticket, expired setup or suspended link | Stop and investigate. Keep suspended accounts blocked. Use dual verification for reset and explicit approvals for reinstatement.                                          |
+| Either session count positive                                           | Rows remain, including possible expired records. Verify timing and activity. Follow authorized revocation or incident suspension procedures, then check again.            |
+| Both counts zero                                                        | No primary or matching profile sessions remain at observation time. Verify prior access is denied before reopening.                                                       |
+
+A snapshot establishes current state only. It cannot attribute a change to one request or prevent new logins. Dismiss the warning after operator review. Dismissal changes no server records.
+
+Run `pnpm test:db` against disposable loopback PostgreSQL for ticket consumption, factor verification, wrong-profile denial, interrupted revocation, fresh authorized cleanup and suspension. Run `pnpm test:community:browser` for simulated confirmation and revocation failures across reloads. Hosted grants and live operator rehearsals remain outstanding.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { localApi } from '../../apps/web/scripts/sidecar.mjs';
+import { localApi, privateAccess } from '../../apps/web/scripts/sidecar.mjs';
 test('fixed private sidecar forwards member mutations and reader version without caching', async () => {
   const response = await localApi(
     new Request('https://untrusted.invalid/api/v1/comments?q=1', {
@@ -95,4 +95,52 @@ test('only fixed callbacks relay isolated secure state and primary cookies', asy
     (await localApi(new Request(base + 'list-sessions'), 'id', assert.fail)).status,
     404
   );
+});
+
+test('reader overload blocks writes and page redirects until a fresh access check succeeds', async () => {
+  let dispatched = 0;
+  let checks = 0;
+  const request = (path, method, status) =>
+    privateAccess(
+      new Request('https://reader.example' + path, {
+        method,
+        headers: { cookie: '__Host-ff-reader=' + 'a'.repeat(43) }
+      }),
+      async () => {
+        dispatched++;
+        return new Response(null, { status: 204 });
+      },
+      async () => {
+        checks++;
+        return new Response(null, { status });
+      }
+    );
+  for (const [path, method] of [
+    ['/api/v1/comments', 'POST'],
+    ['/', 'GET']
+  ]) {
+    const response = await request(path, method, 503);
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.has('location'), false);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+  }
+  assert.equal(dispatched, 0);
+  assert.equal((await request('/', 'GET', 204)).status, 204);
+  assert.equal(checks, 3);
+  assert.equal(dispatched, 1);
+});
+
+test('a lost response after forwarding a mutation never triggers sidecar replay', async () => {
+  let attempts = 0;
+  const result = await localApi(
+    new Request('https://reader.example/api/v1/comments', { method: 'POST', body: '{}' }),
+    'trace',
+    async () => {
+      attempts++;
+      throw Error('unknown commit outcome');
+    }
+  );
+  assert.equal(result.status, 503);
+  assert.equal(attempts, 1);
+  assert.equal(await result.text(), '');
 });

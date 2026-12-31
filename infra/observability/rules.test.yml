@@ -59,3 +59,30 @@ tests:
         eval_time: 6m
         exp_alerts:
           - exp_labels: { service: api, team: operations, severity: page }
+
+  - interval: 15s
+    input_series:
+      - series: ff_operations_up
+        values: '1+0x20'
+      - series: ff_operations_sample_seconds
+        values: '0+0x17 270'
+    alert_rule_test:
+      - alertname: OperationsUnavailable
+        eval_time: 4m
+        exp_alerts: []
+      - alertname: OperationsUnavailable
+        eval_time: 4m15s
+        exp_alerts:
+          - exp_labels: { team: operations, severity: page }
+      - alertname: OperationsUnavailable
+        eval_time: 4m30s
+        exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: ff_operations_up
+        values: '1+0x5'
+    alert_rule_test:
+      - alertname: OperationsUnavailable
+        eval_time: 1m
+        exp_alerts:
+          - exp_labels: { team: operations, severity: page }

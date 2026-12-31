@@ -7,11 +7,21 @@ variable "profile" {
     error_message = "Local and unknown profiles cannot target GCP."
   }
 }
+variable "personal_maintenance" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = "Personal revision fallback only. Close external admission before replacing a revision."
+  validation {
+    condition     = !var.personal_maintenance || (var.profile == "personal" && var.job_slot == null)
+    error_message = "Personal maintenance requires Personal with scheduled jobs omitted."
+  }
+}
 locals {
   profiles    = jsondecode(file("${path.module}/profiles.json"))
   capacity    = try(local.profiles[var.profile], null)
   paired      = try(local.capacity.slots == 2, true)
-  runtime_env = var.profile == null ? {} : { FF_SPEND_HOLD = tostring(var.spend_hold), FF_PROFILE = var.profile, FF_TRACE_RATIO = tostring(local.capacity.trace) }
+  runtime_env = var.profile == null ? {} : { FF_MAINTENANCE = tostring(var.personal_maintenance), FF_SPEND_HOLD = tostring(var.spend_hold), FF_PROFILE = var.profile, FF_TRACE_RATIO = tostring(local.capacity.trace) }
 }
 moved {
   from = google_compute_region_url_map.staging

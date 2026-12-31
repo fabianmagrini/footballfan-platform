@@ -7,5 +7,9 @@ export function projection() {
     profileName.options.filter((n) => n !== 'local').map((n) => [n, operatingProfile(n)])
   );
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+export const budgetPath = new URL('../hosting/bootstrap/personal-budget.json', import.meta.url);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   writeFileSync(path, JSON.stringify(projection(), null, 2) + '\n');
+  const { currency, target, alerts } = operatingProfile('personal');
+  writeFileSync(budgetPath, JSON.stringify({ currency, target, alerts }) + '\n');
+}

@@ -3,6 +3,10 @@ variable "billing" {
   type        = object({ account = string, project_number = string, state_number = optional(string), currency = string, monthly = number, channel = string })
   default     = null
   validation {
+    condition     = var.profile != "personal" || var.billing == null
+    error_message = "Personal billing belongs to bootstrap. Omit hosting billing."
+  }
+  validation {
     condition     = var.billing == null ? true : (can(regex("^[0-9A-F]{6}-[0-9A-F]{6}-[0-9A-F]{6}$", var.billing.account)) && can(regex("^[0-9]+$", var.billing.project_number)) && contains(["AUD", "USD"], var.billing.currency) && var.billing.monthly > 0 && floor(var.billing.monthly) == var.billing.monthly && can(regex("^projects/${var.project}/notificationChannels/[0-9]+$", var.billing.channel)))
     error_message = "Supply a positive budget and project-scoped channel."
   }
@@ -12,12 +16,13 @@ variable "billing" {
   }
 }
 resource "google_billing_budget" "staging" {
-  count           = var.billing == null ? 0 : 1
+  count           = var.billing == null || var.profile == "personal" ? 0 : 1
   display_name    = "Football Fan staging"
   billing_account = var.billing.account
   budget_filter {
-    projects        = [for p in compact([var.billing.project_number, var.billing.state_number]) : "projects/${p}"]
-    calendar_period = "MONTH"
+    projects               = [for p in compact([var.billing.project_number, var.billing.state_number]) : "projects/${p}"]
+    calendar_period        = "MONTH"
+    credit_types_treatment = "INCLUDE_ALL_CREDITS"
   }
   amount {
     specified_amount {
@@ -52,5 +57,24 @@ variable "spend_hold" {
   validation {
     condition     = !var.spend_hold || var.profile != null
     error_message = "Emergency hold requires an explicit staging profile."
+  }
+}
+
+# Operator attestation only. The delivery evidence stays in the restricted vault.
+variable "personal_budget_delivery" {
+  type = object({
+    project                = string
+    role_email_received    = bool
+    channel_email_received = bool
+    rules_restored         = bool
+  })
+  default = null
+  validation {
+    condition = var.profile != "personal" || try(
+      var.personal_budget_delivery.project == var.project &&
+      var.personal_budget_delivery.role_email_received &&
+      var.personal_budget_delivery.channel_email_received &&
+    var.personal_budget_delivery.rules_restored, false)
+    error_message = "Personal hosting requires confirmed bootstrap budget delivery to both inboxes and verified final rules for this project."
   }
 }

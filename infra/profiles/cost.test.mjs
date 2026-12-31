@@ -12,10 +12,10 @@ test('Sydney snapshot reconciles original workload, HA and every job minimum', (
   assert.equal(p.jobBillableSeconds, 788400);
   assert.equal(p.breakdown.jobs, 27.57);
   assert.equal(p.breakdown.database, 15.9);
-  assert.deepEqual(p.alerts, [15, 25, 40]);
+  assert.deepEqual(p.alerts, [15, 30, 40]);
   for (const [q, net, gross] of [
     [profile(), 0, 0],
-    [original, 44.6, 53.84],
+    [original, 46.6, 55.84],
     [profile('beta'), 196.8, 209.22],
     [profile('production'), 789.25, 814.13]
   ]) {

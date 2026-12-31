@@ -1,9 +1,10 @@
 mock_provider "google" {}
 variables {
-  profile         = "personal"
-  suffix          = "demo42"
-  parent          = "standalone"
-  billing_account = "ABCDEF-123456-ABCDEF"
+  profile              = "personal"
+  suffix               = "demo42"
+  parent               = "standalone"
+  billing_account      = "ABCDEF-123456-ABCDEF"
+  personal_alert_email = "alerts@example.invalid"
 }
 run "isolated_projects" {
   command = plan
@@ -117,4 +118,109 @@ run "key_isolation" {
     b.encryption[0].default_kms_key_name == google_kms_crypto_key.state[k].id && google_kms_crypto_key.state[k].rotation_period == "7776000s" && google_kms_crypto_key_iam_member.storage[k].crypto_key_id == google_kms_crypto_key.state[k].id && google_kms_crypto_key_iam_member.storage[k].role == "roles/cloudkms.cryptoKeyEncrypterDecrypter"])
     error_message = "Each Sydney bucket must use its own rotating key."
   }
+}
+
+run "personal_budget" {
+  command = plan
+  override_resource {
+    target          = google_monitoring_notification_channel.personal[0]
+    override_during = plan
+    values          = { name = "projects/ff-staging-personal-demo42/notificationChannels/1234" }
+  }
+  assert {
+    condition = (
+      length(google_billing_budget.personal) == 1 &&
+      google_billing_budget.personal[0].billing_account == var.billing_account &&
+      google_monitoring_notification_channel.personal[0].project == local.projects.hosting &&
+      google_monitoring_notification_channel.personal[0].enabled &&
+      google_monitoring_notification_channel.personal[0].type == "email" &&
+      google_monitoring_notification_channel.personal[0].labels["email_address"] == var.personal_alert_email
+    )
+    error_message = "Bootstrap must create the Personal budget and independent email channel."
+  }
+  assert {
+    condition = (
+      google_billing_budget.personal[0].amount[0].specified_amount[0].currency_code == "AUD" &&
+      tostring(google_billing_budget.personal[0].amount[0].specified_amount[0].units) == "50" &&
+      length(google_billing_budget.personal[0].threshold_rules) == 5 &&
+      toset([for t in google_billing_budget.personal[0].threshold_rules : t.threshold_percent if t.spend_basis == "CURRENT_SPEND"]) == toset([0.3, 0.6, 0.8, 1]) &&
+      one([for t in google_billing_budget.personal[0].threshold_rules : t.threshold_percent if t.spend_basis == "FORECASTED_SPEND"]) == 1
+    )
+    error_message = "Personal requires AUD 15/30/40/50 actual alerts and a separate AUD 50 forecast."
+  }
+  assert {
+    condition = (
+      google_billing_budget.personal[0].budget_filter[0].calendar_period == "MONTH" &&
+      google_billing_budget.personal[0].budget_filter[0].projects == null &&
+      google_billing_budget.personal[0].budget_filter[0].resource_ancestors == null &&
+      google_billing_budget.personal[0].budget_filter[0].credit_types_treatment == "INCLUDE_SPECIFIED_CREDITS" &&
+      toset(google_billing_budget.personal[0].budget_filter[0].credit_types) == toset(["FREE_TIER", "DISCOUNT", "SUSTAINED_USAGE_DISCOUNT", "COMMITTED_USAGE_DISCOUNT", "COMMITTED_USAGE_DISCOUNT_DOLLAR_BASE"])
+    )
+    error_message = "Cover the whole account monthly and subtract only approved recurring credits."
+  }
+  assert {
+    condition     = !google_billing_budget.personal[0].all_updates_rule[0].disable_default_iam_recipients && one(google_billing_budget.personal[0].all_updates_rule[0].monitoring_notification_channels) == "projects/ff-staging-personal-demo42/notificationChannels/1234"
+    error_message = "Keep role email and the direct Monitoring channel."
+  }
+}
+
+run "reject_missing_alert_email" {
+  command = plan
+  variables { personal_alert_email = null }
+  expect_failures = [var.personal_alert_email]
+}
+run "reject_invalid_alert_email" {
+  command = plan
+  variables { personal_alert_email = "invalid" }
+  expect_failures = [var.personal_alert_email]
+}
+run "other_profiles_keep_hosting_budgets" {
+  command = plan
+  variables {
+    profile              = "beta"
+    personal_alert_email = null
+  }
+  assert {
+    condition     = length(google_billing_budget.personal) == 0 && length(google_monitoring_notification_channel.personal) == 0
+    error_message = "Do not add an account budget to other profiles."
+  }
+}
+
+run "personal_foundation_only" {
+  command = plan
+  variables {
+    parent = "organizations/123456"
+    suffix = "abcd1234"
+  }
+  assert {
+    condition     = alltrue([for p in google_project.isolated : p.org_id == "123456" && p.folder_id == null && !p.auto_create_network]) && length(google_service_account.probe) == 0 && length(google_service_account_iam_member.probe) == 0 && length(google_iam_workload_identity_pool.github) == 0
+    error_message = "The initial organisation seed must not enable federation or create probe permissions."
+  }
+  assert {
+    condition     = length(google_kms_crypto_key_iam_member.storage) == 2 && alltrue([for k, grant in google_kms_crypto_key_iam_member.storage : grant.role == "roles/cloudkms.cryptoKeyEncrypterDecrypter" && google_kms_crypto_key.state[k].destroy_scheduled_duration == "2592000s"])
+    error_message = "Restrict key usage to encryption and decryption and retain the recovery window."
+  }
+  assert {
+    condition     = alltrue([for k, writer in google_service_account.writer : writer.project == "ff-state-personal-abcd1234" && writer.account_id == "tf-${k}-state" && google_storage_bucket_iam_member.writer[k].bucket == "ff-state-personal-abcd1234-${k}" && output.backends[k].prefix == "footballfan/staging/personal/${k}"])
+    error_message = "Do not share writer accounts or backend targets."
+  }
+}
+
+run "deny_personal_missing_independent_email" {
+  command = plan
+  variables {
+    parent               = "organizations/123456"
+    suffix               = "abcd1234"
+    personal_alert_email = null
+  }
+  expect_failures = [var.personal_alert_email]
+}
+
+run "deny_personal_unreviewed_parent" {
+  command = plan
+  variables {
+    parent = "footballfan.com.au"
+    suffix = "abcd1234"
+  }
+  expect_failures = [var.parent]
 }

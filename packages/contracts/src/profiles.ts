@@ -42,8 +42,8 @@ const personal = {
   members: 25,
   trace: 0.01,
   retention: 14,
-  target: 30,
-  alerts: [15, 25, 40],
+  target: 50,
+  alerts: [15, 30, 40, 50],
   staging: 'local'
 };
 const beta = {
@@ -194,7 +194,9 @@ export const profileSchema = z
           p.pitr &&
           p.backupDays >= 14 &&
           p.target > 0 &&
-          p.alerts.length === 3 &&
+          (p.name === 'personal'
+            ? p.alerts.length === 4 && p.alerts[3] === p.target
+            : p.alerts.length === 3) &&
           p.members > 0,
     'Invalid hosting policy'
   )

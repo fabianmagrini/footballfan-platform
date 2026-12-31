@@ -2,7 +2,19 @@ import { createHmac } from 'node:crypto';
 import { mailCommand, mailReceipt, mailStatus } from '@footballfan/contracts/mail';
 import type postgres from 'postgres';
 
-export function mailer(db: postgres.Sql, salt: string, key: string, send: typeof fetch) {
+export function signInLink(profile: string) {
+  return profile === 'personal'
+    ? 'https://personal.footballfan.com.au/sign-in'
+    : 'https://staging.footballfan.com.au/sign-in';
+}
+
+export function mailer(
+  db: postgres.Sql,
+  salt: string,
+  key: string,
+  send: typeof fetch,
+  profile = 'staging'
+) {
   if (salt.length < 32 || !key) throw Error('Missing mail credentials');
   const hash = (to: string) => createHmac('sha256', salt).update(to).digest('hex');
   async function provider(path: string, options: RequestInit) {
@@ -40,7 +52,7 @@ export function mailer(db: postgres.Sql, salt: string, key: string, send: typeof
               from: 'Football Fan <invites@footballfan.com.au>',
               to: [cmd.to],
               subject: 'Your private Football Fan invitation',
-              text: 'Your invitation is ready. Use your approved account on the private network at https://staging.footballfan.com.au/sign-in. If you did not expect this invitation, ignore this email.'
+              text: `Your invitation is ready. Use your approved account on the private network at ${signInLink(profile)}. If you did not expect this invitation, ignore this email.`
             })
           })
         );

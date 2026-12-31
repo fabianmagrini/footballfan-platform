@@ -1,3 +1,4 @@
+import { activity, liveRanks } from '../community/ranking.js';
 import { databaseTransport } from '@footballfan/config';
 import { operatingProfile } from '@footballfan/contracts/profiles';
 import { requireSchema } from './migrate.js';
@@ -48,8 +49,10 @@ export class PostgresStories implements StoryRepository {
     >`select m.canonical_id from story_merges m join stories s on s.id=m.duplicate_id where (s.slug=${key} or s.id=${key}) and s.state='ARCHIVED' and exists(select 1 from story_revisions r where r.story_id=s.id and r.approved_at is not null)`;
     return row?.canonical_id;
   }
-  async current(key?: string, query?: string): Promise<Revision[]> {
-    return readerQuery(() => readRevisions(this.db, this.production, key, false, query));
+  async current(key?: string, query?: string, discussed = false): Promise<Revision[]> {
+    return readerQuery(() =>
+      readRevisions(this.db, this.production, key, false, query, discussed && liveRanks())
+    );
   }
 }
 export async function readRevisions(
@@ -57,8 +60,12 @@ export async function readRevisions(
   production: boolean,
   key?: string,
   editorial = false,
-  query?: string
+  query?: string,
+  liveDiscussion = false
 ): Promise<Revision[]> {
+  const tally = liveDiscussion
+    ? sql`(${activity(sql)}) live`
+    : sql`discussion_rank where story_id=s.id`;
   const rows = await sql<
     {
       id: string;
@@ -78,7 +85,7 @@ export async function readRevisions(
  select s.id,s.slug,s.state,r.version,r.material_at,r.body,r.support,
  jsonb_agg(jsonb_build_object('id',o.id,'publisher',p.publisher,'url',i.canonical_url,'role',l.role) order by l.position) sources,
  bool_and(p.allow_summary) summary_allowed,
- coalesce((select (2*ln(1+contributors)+ln(1+least(voters,case when burst then 7 else 100 end)))/(1+greatest(0,extract(epoch from now()-latest))/86400) from discussion_rank where story_id=s.id),0)::float8 score,
+ coalesce((select (2*ln(1+contributors)+ln(1+least(voters,case when burst then 7 else 100 end)))/(1+greatest(0,extract(epoch from now()-latest))/86400) from ${tally}),0)::float8 score,
  (select count(*)::int from votes where story_id=s.id) upvotes,
  (select count(*)::int from comments where story_id=s.id and not hidden) comments
  from stories s join story_revisions r on (s.id,s.current_version)=(r.story_id,r.version)

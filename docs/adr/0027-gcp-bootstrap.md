@@ -8,4 +8,6 @@ Each root owns one Sydney bucket in the state project with uniform bucket access
 
 Use bucket-level object administration for two separate keyless backend identities. The bootstrap operator, provider and state writer are distinct responsibilities. No impersonation grants are included. Do not set a bucket-wide retention lock that would interfere with removing Terraform lock objects. State writers can overwrite objects. Isolate access and review inherited permissions before use.
 
+Personal bootstrap also owns the account-wide alert budget and its direct Monitoring email channel. This allows delivery checks before application workloads without introducing a third state boundary. Only one bootstrap may own these controls for the account. The sensitive email is part of protected state. Hosting requires a project-specific operator confirmation and cannot declare another Personal budget.
+
 Use partial GCS backends so bucket names and identities are supplied only for an approved environment. The backend identity is selected independently of provider credentials. First creation requires a controlled local seed and a verified migration. The offline renderer never runs Terraform. Use one default workspace per isolated root. Verify initialized metadata and planned inputs before granting approval.

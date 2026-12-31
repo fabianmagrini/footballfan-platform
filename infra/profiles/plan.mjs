@@ -1,4 +1,5 @@
 import usage from './usage.json' with { type: 'json' };
+import { personalScenarios } from './personal.mjs';
 import { estimate } from './cost.mjs';
 import { operatingProfile, profileName } from '../../packages/contracts/dist/profiles.js';
 import assert from 'node:assert/strict';
@@ -12,6 +13,7 @@ export function plan(name) {
       jobsAtTimeout: estimate(p, undefined, { ...usage, jobSeconds: p.timeout }).monthly
     };
   }
+  const scenarios = p.name === 'personal' ? personalScenarios() : null;
   const hosted = p.provider === 'gcp';
   const gates = hosted
     ? [
@@ -23,6 +25,9 @@ export function plan(name) {
         'retention and source rights review'
       ]
     : [];
+  if (scenarios) {
+    gates.push('verify combined Google and Cloudflare costs including unpriced items');
+  }
   if (forecast.monthly > reviewedCeilings[p.name])
     gates.push('exceeds reviewed OP forecast ceiling');
   if (forecast.remaining < 0) gates.unshift('over target');
@@ -34,6 +39,12 @@ export function plan(name) {
   return {
     profile: p,
     forecast,
+    ...(scenarios
+      ? {
+          forecastScope: 'Scheduled Google baseline excluding gateway and Cloudflare',
+          personalScenarios: scenarios
+        }
+      : {}),
     provision: false,
     activation: false,
     gates,
@@ -43,7 +54,7 @@ export function plan(name) {
           slots: p.slots === 2 ? ['blue', 'green'] : ['blue'],
           profile: p.name,
           paused: true,
-          ranking: p.rank ? 'scheduled' : 'continuous'
+          ranking: scenarios ? 'omitted' : p.rank ? 'scheduled' : 'continuous'
         }
       : null
   };

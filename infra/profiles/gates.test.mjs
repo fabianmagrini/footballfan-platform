@@ -6,7 +6,7 @@ const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 test('forecast increases and budget changes require review', () => {
   for (const [name, target, baseline] of [
     ['local', 0, 0],
-    ['personal', 30, 49.19],
+    ['personal', 50, 49.19],
     ['beta', 100, 191.18],
     ['production', 500, 942.92]
   ]) {
@@ -45,7 +45,7 @@ test('profile commands and CI stay offline for infrastructure', () => {
     if (key.startsWith('profile:') || key === 'test:profiles')
       assert.match(
         value,
-        /^node (?:infra\/profiles\/cli\.mjs (?:validate|compare|estimate|plan|transition|test)|--test infra\/profiles\/\*\.test\.mjs|infra\/profiles\/projection\.mjs && prettier --write infra\/hosting\/gcp\/profiles\.json)$/
+        /^node (?:infra\/profiles\/cli\.mjs (?:validate|compare|estimate|plan|transition|test)|--test infra\/profiles\/\*\.test\.mjs|infra\/profiles\/projection\.mjs && prettier --write infra\/hosting\/gcp\/profiles\.json infra\/hosting\/bootstrap\/personal-budget\.json)$/
       );
   }
   for (const name of readdirSync(new URL('.', import.meta.url)).filter(

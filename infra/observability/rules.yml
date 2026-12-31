@@ -11,7 +11,7 @@ groups:
         expr: ff_oldest_pending_seconds >= 900
         labels: { team: operations, severity: page }
       - alert: OperationsUnavailable
-        expr: ff_operations_up == 0 or absent(ff_operations_up) or time() - ff_operations_sample_seconds > 180
+        expr: (min(ff_operations_up) or vector(0)) != 1 or time() - (max(ff_operations_sample_seconds) or vector(time() - 181)) > 180 or max(ff_operations_sample_seconds) > time()
         for: 1m
         labels: { team: operations, severity: page }
       - alert: ModelFailure

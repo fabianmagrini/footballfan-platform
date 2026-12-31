@@ -1,23 +1,53 @@
+import { privateBundle } from './hosting/state-review.mjs';
 import { cleanCommit } from './candidate.mjs';
-import { readFileSync } from 'node:fs';
-import { join, isAbsolute } from 'node:path';
 import { qualify } from './release/preflight.mjs';
-const [profile, suffix, dir, ...extra] = process.argv.slice(2);
-try {
-  if (extra.length || (dir && !isAbsolute(dir))) throw Error();
-  const read = (name) => (dir ? JSON.parse(readFileSync(join(dir, name), 'utf8')) : undefined);
-  const report = qualify(
+
+function report(args) {
+  if (args.length === 1 && args[0] === '--rehearse') {
+    // Never consume a candidate or private inputs in the working-tree rehearsal.
+    const reports = ['personal', 'beta', 'production'].map((profile) =>
+      qualify(profile, 'abcd1234', null)
+    );
+    if (reports.some((r) => r.decision !== 'hold' || r.activation || r.provision)) throw Error();
+    return {
+      mode: 'offline-rehearsal',
+      decision: 'hold',
+      provision: false,
+      activation: false,
+      reports
+    };
+  }
+  const [profile, suffix, dir, bundle, ...extra] = args;
+  if (
+    extra.length ||
+    args.some((arg) => !arg) ||
+    profile === '--rehearse' ||
+    (bundle && profile !== 'personal')
+  )
+    throw Error();
+  const commit = cleanCommit();
+  const files = dir
+    ? privateBundle(dir, ['evidence.json', 'prerequisites.json'], false)
+    : undefined;
+  return qualify(
     profile,
     suffix,
-    cleanCommit(),
-    read('evidence.json'),
-    read('prerequisites.json')
+    commit,
+    files && JSON.parse(files['evidence.json']),
+    files && JSON.parse(files['prerequisites.json']),
+    Date.now(),
+    bundle
+      ? privateBundle(bundle, ['hosting.tfplan', 'hosting.tfplan.json', 'metadata.json'])
+      : undefined
   );
-  console.log(JSON.stringify(report, null, 2));
-  if (report.decision === 'hold') process.exitCode = 2;
+}
+try {
+  const result = report(process.argv.slice(2));
+  console.log(JSON.stringify(result, null, 2));
+  if (result.decision === 'hold') process.exitCode = 2;
 } catch {
   console.error(
-    'Preflight blocked. Require a clean checkout, named profile, project suffix and valid evidence inputs.'
+    'Preflight blocked. Check the clean candidate, target and protected evidence, or use --rehearse alone.'
   );
   process.exitCode = 1;
 }

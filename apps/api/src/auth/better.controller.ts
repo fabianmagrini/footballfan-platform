@@ -17,6 +17,7 @@ import { Sessions, type BrowserRequest } from './sessions.js';
 import { parent, enroll, factor } from './factors.js';
 import { startInput } from '@footballfan/contracts/managed';
 import { authorizationTarget } from '@footballfan/contracts/browser';
+import { classifyCapacity } from '../db/capacity.js';
 import { identityPath } from './managed.js';
 
 @Controller('api/v1/identity')
@@ -48,13 +49,21 @@ export class BetterController {
   @Get('callback/google')
   async callback(@Req() req: BrowserRequest & { url: string }, @Res() res: ServerResponse) {
     const { origin, auth } = this.scope.service;
-    const result = await auth.handler(
-      new Request(origin + identityPath + '/callback/google' + new URL(req.url, origin).search, {
+    const request = new Request(
+      origin + identityPath + '/callback/google' + new URL(req.url, origin).search,
+      {
         headers: this.scope.headers(req)
-      })
+      }
     );
-    const ok = result.status === 302 && result.headers.get('location') === origin + '/sign-in';
-    if (ok) res.setHeader('Set-Cookie', result.headers.getSetCookie());
+    // A database refusal can occur after state consumption. Never retry the callback.
+    let ok = false;
+    try {
+      const result = await auth.handler(request);
+      ok = result.status === 302 && result.headers.get('location') === origin + '/sign-in';
+      if (ok) res.setHeader('Set-Cookie', result.headers.getSetCookie());
+    } catch (error) {
+      if (!classifyCapacity(error)) throw error;
+    }
     res.writeHead(303, {
       'Cache-Control': 'private, no-store',
       'Referrer-Policy': 'no-referrer',

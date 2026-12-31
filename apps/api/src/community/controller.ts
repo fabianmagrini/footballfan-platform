@@ -44,6 +44,9 @@ function parse<T>(
   if (!result.success) throw new BadRequestException();
   return result.data;
 }
+function requestKey(req: Member) {
+  return parse(decisionKey, req.headers['idempotency-key']);
+}
 @Controller('api/v1')
 @UseGuards(ThrottlerGuard, MemberAccess)
 export class CommunityController {
@@ -57,7 +60,8 @@ export class CommunityController {
     return this.store.safety.boundary(
       req.actor,
       parse(decisionKey, id),
-      parse(boundaryInput, body).mode
+      parse(boundaryInput, body).mode,
+      requestKey(req)
     );
   }
   @Get('notices')
@@ -81,26 +85,39 @@ export class CommunityController {
   sanction(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
     if (!req.moderator) throw new ForbiddenException();
     const { hours, reason } = parse(sanctionInput, body);
-    return this.store.safety.sanction(req.actor, parse(decisionKey, id), hours, reason);
+    return this.store.safety.sanction(
+      req.actor,
+      parse(decisionKey, id),
+      hours,
+      reason,
+      requestKey(req)
+    );
   }
   @Post('notices/:id/appeal')
   appeal(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
     return this.store.safety.appeal(
       req.actor,
       parse(decisionKey, id),
-      parse(appealInput, body).detail
+      parse(appealInput, body).detail,
+      requestKey(req)
     );
   }
   @Post('admin/appeals/:id')
   resolve(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
     if (!req.moderator) throw new ForbiddenException();
     const { lift, reason } = parse(appealResult, body);
-    return this.store.safety.resolve(req.actor, parse(decisionKey, id), lift, reason);
+    return this.store.safety.resolve(
+      req.actor,
+      parse(decisionKey, id),
+      lift,
+      reason,
+      requestKey(req)
+    );
   }
   @Delete('account')
   close(@Req() req: Member, @Headers('x-confirm-closure') confirm: string) {
     if (confirm !== 'DELETE') throw new BadRequestException();
-    return this.store.close(req.actor);
+    return this.store.close(req.actor, requestKey(req));
   }
   @Get('me/follows')
   @Header('Cache-Control', 'private, no-store')
@@ -115,12 +132,17 @@ export class CommunityController {
   @Put('me/follows/:id')
   @Header('Cache-Control', 'private, no-store')
   follow(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
-    return this.store.follow(req.actor, parse(interestId, id), parse(followInput, body).frequency);
+    return this.store.follow(
+      req.actor,
+      parse(interestId, id),
+      parse(followInput, body).frequency,
+      requestKey(req)
+    );
   }
   @Delete('me/follows/:id')
   @Header('Cache-Control', 'private, no-store')
   unfollow(@Req() req: Member, @Param('id') id: string) {
-    return this.store.follow(req.actor, parse(interestId, id));
+    return this.store.follow(req.actor, parse(interestId, id), undefined, requestKey(req));
   }
   @Get('notifications')
   @Header('Cache-Control', 'private, no-store')
@@ -141,7 +163,13 @@ export class CommunityController {
   decideSuggestion(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
     if (!req.moderator) throw new ForbiddenException();
     const { outcome, reason } = parse(submissionDecision, body);
-    return this.store.decideSuggestion(req.actor, parse(decisionKey, id), outcome, reason);
+    return this.store.decideSuggestion(
+      req.actor,
+      parse(decisionKey, id),
+      outcome,
+      reason,
+      requestKey(req)
+    );
   }
   @Post('submissions')
   @HttpCode(202)
@@ -159,7 +187,14 @@ export class CommunityController {
 
   @Post('reports') report(@Req() req: Member, @Body() body: unknown) {
     const input = parse(reportInput, body);
-    return this.store.report(req.actor, input.storyId, input.reason, input.detail, input.commentId);
+    return this.store.report(
+      req.actor,
+      input.storyId,
+      input.reason,
+      input.detail,
+      input.commentId,
+      requestKey(req)
+    );
   }
   @Get('admin/reports')
   @Header('Cache-Control', 'private, no-store')
@@ -184,10 +219,10 @@ export class CommunityController {
     );
   }
   @Put('stories/:id/vote') vote(@Req() req: Member, @Param('id') id: string) {
-    return this.store.vote(req.actor, id, true);
+    return this.store.vote(req.actor, id, true, requestKey(req));
   }
   @Delete('stories/:id/vote') revoke(@Req() req: Member, @Param('id') id: string) {
-    return this.store.vote(req.actor, id, false);
+    return this.store.vote(req.actor, id, false, requestKey(req));
   }
   @Get('stories/:id/vote') @Header('Cache-Control', 'private, no-store') voted(
     @Req() req: Member,
@@ -201,11 +236,17 @@ export class CommunityController {
     @Body() body: unknown
   ) {
     const input = parse(commentInput, body);
-    return this.store.post(req.actor, id, input.body, input.parentId);
+    return this.store.post(req.actor, id, input.body, input.parentId, requestKey(req));
   }
   @Patch('comments/:id') edit(@Req() req: Member, @Param('id') id: string, @Body() body: unknown) {
     const input = parse(editInput, body);
-    return this.store.edit(req.actor, parse(decisionKey, id), input.version, input.body);
+    return this.store.edit(
+      req.actor,
+      parse(decisionKey, id),
+      input.version,
+      input.body,
+      requestKey(req)
+    );
   }
   @Get('stories/:id/discussion')
   @Header('Cache-Control', 'private, no-store')

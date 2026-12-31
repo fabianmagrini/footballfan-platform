@@ -42,3 +42,40 @@ export async function resetFactor(db: postgres.Sql, profile: string, user: strin
     client.release();
   }
 }
+
+// Operator only. Read both namespaces at one statement snapshot. Never fetch
+// credentials, ticket digests, seeds, session tokens or personal identifiers.
+export async function securitySnapshot(db: postgres.Sql, profile: string, user: string) {
+  const [namespace] = await db<{ name: string }[]>`select current_schema() as name`;
+  if (!namespace?.name) throw Error('Missing application schema');
+  const app = namespace.name;
+  const identity = app === 'public' ? 'ff_identity' : app + '_identity';
+  const [row] = await db<
+    {
+      factor: 'enabled' | 'pending' | 'absent' | 'inconsistent';
+      ticket: 'absent' | 'expired' | 'claimed' | 'unused';
+      parents: number;
+      scoped: number;
+      suspended: boolean;
+    }[]
+  >`
+    select case
+      when u."twoFactorEnabled" is true and f.verified is true then 'enabled'
+      when u."twoFactorEnabled" is not true and f.id is null then 'absent'
+      when u."twoFactorEnabled" is not true and f.verified is false then 'pending'
+      else 'inconsistent' end as factor,
+    case when t.user_id is null then 'absent'
+      when t.expires_at<=now() then 'expired'
+      when t.parent_id is null then 'unused' else 'claimed' end as ticket,
+    a.suspended_at is not null as suspended,
+    (select count(*)::int from ${db(identity + '.session')} s where s."userId"=a.user_id) as parents,
+    (select count(*)::int from ${db(app + '.browser_sessions')} b where
+      b.profile=a.profile and b.issuer=a.issuer and b.subject=a.subject) as scoped
+    from ${db(app + '.actor_links')} a
+    join ${db(identity + '.user')} u on u.id=a.user_id
+    left join ${db(identity + '.twoFactor')} f on f."userId"=a.user_id
+    left join ${db(app + '.factor_setup')} t on t.user_id=a.user_id
+    where a.profile=${profile} and a.user_id=${user}`;
+  if (!row) throw Error('Unknown identity');
+  return row;
+}

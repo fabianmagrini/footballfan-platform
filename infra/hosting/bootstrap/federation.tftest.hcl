@@ -1,9 +1,10 @@
 mock_provider "google" {}
 variables {
-  profile         = "personal"
-  suffix          = "demo42"
-  parent          = "standalone"
-  billing_account = "ABCDEF-123456-ABCDEF"
+  profile              = "personal"
+  suffix               = "demo42"
+  parent               = "standalone"
+  billing_account      = "ABCDEF-123456-ABCDEF"
+  personal_alert_email = "alerts@example.invalid"
 }
 run "immutable_subject" {
   command = plan

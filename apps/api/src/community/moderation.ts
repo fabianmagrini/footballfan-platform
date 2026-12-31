@@ -1,3 +1,5 @@
+import { invalidateDiscussion } from './ranking.js';
+import { recordMutation } from '../db/request-stage.js';
 import type postgres from 'postgres';
 import { ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
 import type { actionInput } from '@footballfan/contracts';
@@ -15,7 +17,7 @@ export class Moderation {
  order by r.resolved,(r.reason='safety') desc,r.created_at,r.id limit 30 offset ${page * 30}`;
   }
   async decide(actor: string, key: string, id: string, input: Action) {
-    return this.db.begin(async (tx) => {
+    return recordMutation(this.db, async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${actor + key},0))`;
       const [prior] =
         await tx`select * from moderation_actions where actor=${actor} and request_id=${key}`;
@@ -46,6 +48,7 @@ export class Moderation {
         if (action === 'hide' || action === 'restore') {
           if (target?.hidden === (action === 'hide')) throw new ConflictException();
           await tx`update comments set hidden=${action === 'hide'},version=version+1 where id=${comment}`;
+          await invalidateDiscussion(tx);
         } else if (action !== 'dismiss') throw new BadRequestException();
       } else if (action === 'lock' || action === 'unlock') {
         const changed =

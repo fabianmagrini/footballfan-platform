@@ -46,8 +46,14 @@ async function rehearse(name, exercise) {
 try {
   await rehearse('safety', async (db) => {
     const community = new Community(db, false);
-    const comment = await community.post('author', id, 'Synthetic safety case');
-    await community.report('reader', id, 'safety', 'Restricted context', comment.id);
+    const comment = await community.post(
+      'author',
+      id,
+      'Synthetic safety case',
+      undefined,
+      randomUUID()
+    );
+    await community.report('reader', id, 'safety', 'Restricted context', comment.id, randomUUID());
     assert.deepEqual((await metrics(db)).alerts, ['safety-report']);
     const [report] = await community.moderation.queue(0);
     assert.equal(report.reason, 'safety');

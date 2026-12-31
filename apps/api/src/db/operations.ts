@@ -20,5 +20,10 @@ export async function metrics(db: postgres.Sql) {
   if (snapshot.safety_reports) alerts.push('safety-report');
   if (snapshot.ai_failures) alerts.push('model-failure');
   if (snapshot.ai_cost_micros !== '0') alerts.push('unexpected-spend');
-  return { event: 'operations.snapshot', ...snapshot, alerts };
+  return {
+    event: 'operations.snapshot',
+    ...snapshot,
+    sampled_at: snapshot.sampled_at as Date,
+    alerts
+  };
 }

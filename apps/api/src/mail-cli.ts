@@ -23,7 +23,7 @@ async function run() {
     throw Error();
   const db = postgres(url, { ...databaseTransport(url), max: 1, connect_timeout: 5 });
   try {
-    const mail = mailer(db, MAIL_HMAC_KEY, RESEND_API_KEY, fetch);
+    const mail = mailer(db, MAIL_HMAC_KEY, RESEND_API_KEY, fetch, FF_PROFILE);
     console.log(await mail(JSON.parse(readFileSync(0, 'utf8'))));
   } finally {
     await db.end();

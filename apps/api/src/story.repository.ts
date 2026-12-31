@@ -12,7 +12,7 @@ export abstract class StoryRepository {
   readerVersion?(): Promise<string>;
   canonicalId?(key: string): Promise<string | undefined>;
   probe?(): Promise<void>;
-  abstract current(key?: string, query?: string): Promise<readonly Revision[]>;
+  abstract current(key?: string, query?: string, discussed?: boolean): Promise<readonly Revision[]>;
 }
 export class InMemoryStoryRepository implements StoryRepository {
   readerVersion() {

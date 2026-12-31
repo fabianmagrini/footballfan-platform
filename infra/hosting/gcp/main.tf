@@ -74,6 +74,7 @@ resource "google_sql_database_instance" "staging" {
       ssl_mode           = "ENCRYPTED_ONLY"
     }
     backup_configuration {
+      location                       = var.profile == "personal" ? local.region : null
       enabled                        = true
       point_in_time_recovery_enabled = true
       transaction_log_retention_days = 7
@@ -176,7 +177,7 @@ resource "google_cloud_run_v2_service" "slot" {
       }
       env {
         name  = "WEB_ORIGIN"
-        value = "https://staging.footballfan.com.au"
+        value = var.profile == "personal" ? "https://personal.footballfan.com.au" : "https://staging.footballfan.com.au"
       }
       env {
         name  = "FF_RANKING_MODE"
@@ -197,7 +198,7 @@ resource "google_cloud_run_v2_service" "slot" {
         timeout_seconds   = 3
         http_get {
           port = 3001
-          path = "/api/v1/ready"
+          path = var.profile == "personal" ? "/api/v1/health" : "/api/v1/ready"
         }
       }
     }

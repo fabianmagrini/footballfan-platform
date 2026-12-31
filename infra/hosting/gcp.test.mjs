@@ -96,3 +96,18 @@ test('registry check hashes bytes and staging requires the actual slot', async (
   await verifyDestination('blue', request);
   await assert.rejects(verifyDestination('green', request));
 });
+
+test('a healthy process cannot substitute for database readiness during a traffic check', async () => {
+  const paths = [];
+  await assert.rejects(
+    verifyDestination('blue', async (url) => {
+      const path = new URL(url).pathname;
+      paths.push(path);
+      return new Response(null, {
+        status: path === '/api/v1/health' ? 200 : 503,
+        headers: { 'x-ff-slot': 'blue' }
+      });
+    })
+  );
+  assert.deepEqual(paths, ['/api/v1/ready']);
+});

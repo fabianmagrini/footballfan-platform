@@ -36,3 +36,4 @@ Read the latest applicable amendment alongside the original rationale. These are
 | [0030](./0030-identity-selection.md)               | Retain Auth0 for offline qualification             | Privilege model superseded by 0031                |
 | [0031](./0031-identity-reassessment.md)            | Managed sign-in with local privilege approval      | Provider superseded by 0032                       |
 | [0032](./0032-better-auth.md)                      | Better Auth with application-owned access          | Current, hosted activation pending                |
+| [0033](./0033-personal-readiness.md)               | Personal hosting capacity and affordability        | Offline design only, deployment on hold           |

@@ -1,7 +1,8 @@
+import { Mutations, UncertainWrite } from '../mutations';
 import { useIdentity, signIn, signOut, headersFor } from '../identity';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   preferences,
   interests,
@@ -19,21 +20,31 @@ export const Route = createFileRoute('/following')({
   component: Following
 });
 const storageKey = 'footballfan.interests.v1';
-async function account(token: string, interest?: string, frequency?: string) {
-  const response = await fetch(
-    '/api/v1/me/follows' + (interest ? '/' + encodeURIComponent(interest) : ''),
-    {
-      method: interest ? (frequency ? 'PUT' : 'DELETE') : 'GET',
+function Following() {
+  const writes = useRef(new Mutations());
+  async function account(token: string, interest?: string, frequency?: string) {
+    const path = '/api/v1/me/follows';
+    const init = {
       headers: { ...headersFor(token), 'Content-Type': 'application/json' },
-      body: frequency ? JSON.stringify({ frequency }) : undefined,
       cache: 'no-store',
       signal: AbortSignal.timeout(8000)
+    } as const;
+    if (interest) {
+      const { response, value } = await writes.current.send(
+        path + '/' + encodeURIComponent(interest),
+        {
+          ...init,
+          method: frequency ? 'PUT' : 'DELETE',
+          body: frequency ? JSON.stringify({ frequency }) : undefined
+        }
+      );
+      if (!response.ok) throw Error();
+      return preferences.parse(value);
     }
-  );
-  if (!response.ok) throw Error();
-  return preferences.parse(await response.json());
-}
-function Following() {
+    const response = await fetch(path, init);
+    if (!response.ok) throw Error();
+    return preferences.parse(await response.json());
+  }
   const config = useIdentity();
   const {
     data: { stories }
@@ -72,7 +83,8 @@ function Following() {
         localStorage.setItem(storageKey, JSON.stringify(updated));
         setLocal(updated);
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof UncertainWrite) return setMessage(error.message);
       setMessage('Could not save changes. Check your session or browser storage.');
     } finally {
       setBusy(false);

@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@better-auth/utils": "0.5.3",
-    "@nestjs/testing": "^12.7.4",
+    "@nestjs/testing": "^12.7.6",
     "@types/pg": "8.23.1",
     "@types/supertest": "^6.0.3",
     "supertest": "^7.1.1",

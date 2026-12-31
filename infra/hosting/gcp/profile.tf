@@ -29,11 +29,13 @@ moved {
 }
 
 resource "google_logging_project_bucket_config" "application" {
-  count          = var.profile == null ? 0 : 1
-  project        = var.project
-  location       = "global"
+  count   = var.profile == null ? 0 : 1
+  project = var.project
+  # The organisation default must place this system bucket before project creation.
+  location       = local.region
   bucket_id      = "_Default"
   retention_days = local.capacity.retention
+  lifecycle { prevent_destroy = true }
 }
 
 variable "expires_at" {

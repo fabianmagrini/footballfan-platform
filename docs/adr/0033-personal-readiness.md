@@ -57,3 +57,9 @@ Keep the offline rehearsal permanently on HOLD. Require a clean candidate, separ
 ## READY-10 Foundation decision
 
 Keep the [foundation decision](../runbooks/FOUNDATION.md) separate from hosting qualification. The first seed must cover both projects and their state controls together. Even a matching owner record leaves the offline tool on HOLD. Require independent authentication and a fresh check before execution. Stop again before state migration.
+
+## GCP-05a.5b.3d Sydney logging
+
+The owner selected Sydney as the organisation default for future inheriting projects. Keep the two direct child projects. The previous global fallback would leave system log buckets outside the selected region. A folder override would change the reviewed parent and privilege model. Existing resources remain outside this decision.
+
+[Foundation review](../runbooks/FOUNDATION.md#gcp-05a5b3d-logging-placement) now requires a fresh organisation location observation. The shared hosting root targets the Sydney `_Default` bucket only. Verify both system buckets in both projects after authorised creation. No setting is changed by this decision.

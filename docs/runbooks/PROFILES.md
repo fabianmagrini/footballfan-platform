@@ -30,7 +30,7 @@ Migration 014 scopes grants to the exact profile and SHA-256 hex of UTF-8 JSON.s
 
 ## OP-08 • Logging, trace sampling and spend alerts
 
-Keep structured redacted request logs. Trace export requires a separately reviewed endpoint. FF_TRACE_RATIO sets deterministic trace sampling at 1%, 5% or 10%. The mock targets the global _Default bucket in an isolated project for 14, 30 or 90 days. Confirm location, import existing configuration and obtain retention approval before changes, especially reductions. This excludes required audit logs. For Personal, supply the bootstrap alert email and confirm both routes before hosting. Other hosted profiles use the hosting billing input and a tested channel. Thresholds are AUD amounts divided by the monthly target. Missing billing input leaves alerts absent and blocks qualification.
+Keep structured redacted request logs. Trace export requires a separately reviewed endpoint. FF_TRACE_RATIO sets deterministic trace sampling at 1%, 5% or 10%. Hosted profiles target the Sydney `_Default` bucket for 14, 30 or 90 days. Legacy staging with a null profile manages no bucket. Stop on an existing global bucket or any replacement plan. The retention resource has a destruction guard and cannot move logs. Confirm location, import existing configuration and obtain retention approval before changes, especially reductions. This excludes required audit logs. For Personal, supply the bootstrap alert email and confirm both routes before hosting. Other hosted profiles use the hosting billing input and a tested channel. Thresholds are AUD amounts divided by the monthly target. Missing billing input leaves alerts absent and blocks qualification.
 
 ## OP-09 • Temporary beta staging
 

@@ -588,6 +588,11 @@ test('foundation owner decision is separate, scoped, time limited and cannot exe
     owner: operator,
     billingAuthorityVerified: true,
     regionalDefaultsVerified: true,
+    loggingDefault: {
+      parent: review.parent,
+      storageLocation: 'australia-southeast1',
+      observedAt: review.reviewed
+    },
     temporaryAccessVerified: true,
     existingProjectExcluded: true
   };
@@ -624,6 +629,32 @@ test('foundation owner decision is separate, scoped, time limited and cannot exe
   assert.throws(() => compareDecision(report, decision, now + 3600000));
   assert.throws(() => compareDecision(request(input, 'b'.repeat(40)), decision, now));
   assert.throws(() => request(input, null));
+  assert.throws(() => request({ ...input, loggingDefault: undefined }));
+  for (const patch of [
+    { parent: 'organizations/987' },
+    { storageLocation: 'global' },
+    { storageLocation: 'australia-southeast2' },
+    { storageLocation: undefined },
+    { observedAt: new Date(now - 1).toISOString() },
+    { observedAt: new Date(now + 1).toISOString() }
+  ]) {
+    assert.throws(() =>
+      request({ ...input, loggingDefault: { ...input.loggingDefault, ...patch } })
+    );
+  }
+  const later = requestReview(
+    args[1],
+    commit,
+    {
+      ...input,
+      loggingDefault: { ...input.loggingDefault, observedAt: new Date(now + 1000).toISOString() }
+    },
+    seed,
+    {},
+    now + 1000
+  );
+  assert.notEqual(later.request, report.request);
+  assert.throws(() => compareDecision(later, { ...decision, request: later.request }, now + 1000));
   for (const key of [
     'billingAuthorityVerified',
     'regionalDefaultsVerified',

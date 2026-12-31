@@ -1,4 +1,4 @@
-FROM cgr.dev/chainguard/node@sha256:002595199e4edacc1e5d4a8d5cdd926308e54194714b2675bd5ca542de6441fe
+FROM cgr.dev/chainguard/node@sha256:4099ba487b3ec8001387fb2f0f59d0961c4e59b386534a231ca42d85fd1960dc
 ARG REVISION
 ARG ROLE
 LABEL org.opencontainers.image.source="https://github.com/fabianmagrini/footballfan-platform" \

@@ -98,7 +98,7 @@
     "@vitest/coverage-v8": "4.1.12",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.1.5",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jose": "6.3.1",
     "prettier": "^3.5.3",
     "srvx": "1.0.11",

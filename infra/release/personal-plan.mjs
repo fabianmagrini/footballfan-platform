@@ -5,6 +5,10 @@ import { digest, personal, requireMatch } from '../hosting/execution.mjs';
 import { deploymentImages } from '../hosting/images.mjs';
 import { registryCopies } from '../hosting/mirror.mjs';
 
+import { operatingProfile } from '../../packages/contracts/dist/profiles.js';
+
+const capacity = operatingProfile('personal');
+const loggingBucket = 'google_logging_project_bucket_config.application[0]';
 const service = 'google_cloud_run_v2_service.slot["blue"]';
 const database = 'google_sql_database_instance.staging';
 const secrets = [
@@ -23,7 +27,7 @@ const expected = [
   'google_compute_subnetwork.application[0]',
   'google_compute_global_address.sql[0]',
   'google_service_networking_connection.sql[0]',
-  'google_logging_project_bucket_config.application[0]',
+  loggingBucket,
   'google_service_account.runtime["app"]',
   ...secrets.map((name) => 'google_secret_manager_secret_iam_member.reader["ff-' + name + '"]')
 ].sort();
@@ -61,6 +65,13 @@ export function checkLaunch(args, record, receipt, files, now) {
     requireMatch(mode === 'managed' && isDeepStrictEqual(change.actions, ['create']));
     const after = change.after;
     requireMatch(after && (!Object.hasOwn(after, 'project') || after.project === app));
+    if (address === loggingBucket)
+      requireMatch(
+        after.project === app &&
+          after.bucket_id === '_Default' &&
+          after.location === capacity.region &&
+          after.retention_days === capacity.retention
+      );
     if (address === 'google_service_account.runtime["app"]')
       requireMatch(after.account_id === 'ff-app' && after.project === app);
     if (address === 'google_compute_network.private[0]')

@@ -268,6 +268,11 @@ export const foundationReview = z.strictObject({
   seed: reviewedSeed,
   billingAuthorityVerified: z.literal(true),
   regionalDefaultsVerified: z.literal(true),
+  loggingDefault: z.strictObject({
+    parent: executionReview.shape.parent,
+    storageLocation: z.literal('australia-southeast1'),
+    observedAt: z.iso.datetime()
+  }),
   temporaryAccessVerified: z.literal(true),
   existingProjectExcluded: z.literal(true),
   owner: operator

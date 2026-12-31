@@ -22,6 +22,7 @@ export function readiness() {
     beforeRequest: [
       'Clean commit and independently reviewed first seed',
       'Confirm effective privileges, parent, billing authority and recovery access',
+      'Verify organisation logging storageLocation is australia-southeast1 before both projects',
       'Confirm regional defaults and a single budget owner'
     ],
     ownerDecision: 'pending',
@@ -48,6 +49,12 @@ export function requestReview(suffix, commit, input, files, env, now = Date.now(
   requireMatch(typeof commit === 'string' && /^[0-9a-f]{40}$/.test(commit));
   const review = foundationReview.parse(input);
   checkSeed(['personal', suffix, 'bootstrap'], review.seed, files, env, now);
+  const { parent, observedAt } = review.loggingDefault;
+  requireMatch(
+    parent === review.seed.execution.parent &&
+      Date.parse(review.seed.execution.reviewed) <= Date.parse(observedAt) &&
+      Date.parse(observedAt) <= now
+  );
   const report = readiness();
   const scope = 'personal-gcp-05-06-first-seed-only';
   const request = digest(JSON.stringify({ scope, commit, suffix, review, report }));
@@ -58,6 +65,7 @@ export function requestReview(suffix, commit, input, files, env, now = Date.now(
     request,
     expires: review.seed.execution.expires,
     reviewed: review.seed.execution.reviewed,
+    loggingObservedAt: observedAt,
     ownerBinding: digest(review.owner)
   };
 }
@@ -71,6 +79,7 @@ export function compareDecision(report, input, now = Date.now()) {
       receipt.request === report.request &&
       digest(receipt.owner) === report.ownerBinding &&
       Date.parse(report.reviewed) <= time &&
+      Date.parse(report.loggingObservedAt) <= time &&
       time <= now &&
       now < Date.parse(report.expires)
   );

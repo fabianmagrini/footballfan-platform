@@ -791,6 +791,15 @@ Follow the [Personal deployment handbook](deployment/PERSONAL-GCP.md). Record co
   - [x] GCP-04i Reviewed execution controls, protected state migration and recovery offline in READY-08. Live hardening remains pending.
   - [x] GCP-04j Record [foundation readiness](runbooks/FOUNDATION.md), blockers and scope for a separate creation decision.
 - [ ] GCP-05 Project bootstrap — verify both project IDs, numbers, billing links, budgets, enabled APIs and inherited access.
+  - [x] GCP-05a [Read-only foundation verification and project naming](runbooks/FOUNDATION.md#gcp-05a-read-only-verification). No creation authority.
+    - [x] GCP-05a.1–2 Review local isolation, naming templates and identity consistency privately.
+    - [x] GCP-05a.3 Compare the intended parent, visible inventory and candidate names without reserving IDs.
+    - [x] GCP-05a.4 Review billing scope, budget ownership, notification paths and offline thresholds. Live delivery requires separate evidence.
+    - [x] GCP-05a.5a–e Review capacity, [Sydney logging](runbooks/FOUNDATION.md#gcp-05a5b3d-logging-placement), effective policies, credentials and least privilege.
+    - [x] GCP-05a.5f Review directory, IAM and billing recovery separately. Document rehearsal, monitoring and evidence requirements. Live recovery remains a separate gate.
+    - [x] GCP-05a.6 [Foundation review handoff](runbooks/FOUNDATION.md#gcp-05a6-foundation-review-handoff). Retain the existing Personal project names and protected suffix. Global availability remains unverified.
+      - [x] Recorded historical findings, recovery gaps and fresh evidence requirements. Offline report returned HOLD for 34 resources.
+  - [ ] [READY-10b separate decision](runbooks/FOUNDATION.md#ready-10b-separate-decision) before any seed. Obtain separate provider access approval, refresh private evidence and review the exact request. Provisioning, migration and hosting remain on hold.
 - [ ] GCP-06 Protected Terraform state — verify separate encrypted backends, locking, version recovery and least-privilege access. Review alongside GCP-05 before applying the shared bootstrap root.
 - [ ] GCP-07 GitHub federation and IAM — verify approved claims, rejected claims, scoped runtime identities and secret access.
 - [ ] GCP-08 Networking and private connectivity — confirm how invited devices reach the service and prove unauthorized network paths fail.

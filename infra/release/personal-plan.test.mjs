@@ -168,7 +168,12 @@ const fixture = {
     }),
     resource('google_compute_global_address.sql[0]'),
     resource('google_service_networking_connection.sql[0]'),
-    resource('google_logging_project_bucket_config.application[0]'),
+    resource('google_logging_project_bucket_config.application[0]', {
+      project,
+      bucket_id: '_Default',
+      location: 'australia-southeast1',
+      retention_days: 14
+    }),
     resource('google_service_account.runtime["app"]', { account_id: 'ff-app', project }),
     ...[
       'runtime-db',
@@ -284,5 +289,24 @@ test('even rehashed launch artifacts cannot bypass Personal boundaries', () => {
     const plan = structuredClone(fixture);
     mutate(plan);
     assert.equal(check({ plan }), true, String(mutate));
+  }
+});
+
+test('Personal requires the exact Sydney retention target even after rehashing', () => {
+  for (const patch of [
+    { location: 'global' },
+    { location: 'australia-southeast2' },
+    { location: undefined },
+    { project: undefined },
+    { project: 'ff-state-personal-abcd1234' },
+    { bucket_id: '_Required' },
+    { retention_days: 30 }
+  ]) {
+    const plan = structuredClone(fixture);
+    const bucket = plan.resource_changes.find(
+      (r) => r.address === 'google_logging_project_bucket_config.application[0]'
+    );
+    Object.assign(bucket.change.after, patch);
+    assert.equal(check({ plan }), true, JSON.stringify(patch));
   }
 });

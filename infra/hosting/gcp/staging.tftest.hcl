@@ -21,6 +21,10 @@ run "database_diagnostics" {
 run "staging" {
   command = plan
   assert {
+    condition     = length(google_logging_project_bucket_config.application) == 0
+    error_message = "Unexpected staging logging scope, location or retention."
+  }
+  assert {
     condition     = alltrue([for s in google_cloud_run_v2_service.slot : one([for e in s.template[0].containers[1].env : e.value if e.name == "WEB_ORIGIN"]) == "https://staging.footballfan.com.au"])
     error_message = "Wrong browser origin for staging."
   }
@@ -84,6 +88,13 @@ run "invalid_budget" {
 
 run "personal" {
   command = plan
+  assert {
+    condition = length(google_logging_project_bucket_config.application) == 1 && alltrue([
+      for bucket in google_logging_project_bucket_config.application :
+      bucket.project == var.project && bucket.location == "australia-southeast1" && bucket.bucket_id == "_Default" && bucket.retention_days == 14
+    ])
+    error_message = "Unexpected personal logging scope, location or retention."
+  }
   assert {
     condition     = alltrue([for s in google_cloud_run_v2_service.slot : one([for e in s.template[0].containers[1].env : e.value if e.name == "WEB_ORIGIN"]) == "https://personal.footballfan.com.au"])
     error_message = "Wrong browser origin for personal."
@@ -156,6 +167,13 @@ run "reject_duplicate_personal_budget" {
 
 run "beta" {
   command = plan
+  assert {
+    condition = length(google_logging_project_bucket_config.application) == 1 && alltrue([
+      for bucket in google_logging_project_bucket_config.application :
+      bucket.project == var.project && bucket.location == "australia-southeast1" && bucket.bucket_id == "_Default" && bucket.retention_days == 30
+    ])
+    error_message = "Unexpected beta logging scope, location or retention."
+  }
   variables {
     profile    = "beta"
     expires_at = timeadd(timestamp(), "24h")
@@ -183,6 +201,13 @@ run "expired" {
 
 run "production_rehearsal" {
   command = plan
+  assert {
+    condition = length(google_logging_project_bucket_config.application) == 1 && alltrue([
+      for bucket in google_logging_project_bucket_config.application :
+      bucket.project == var.project && bucket.location == "australia-southeast1" && bucket.bucket_id == "_Default" && bucket.retention_days == 90
+    ])
+    error_message = "Unexpected production_rehearsal logging scope, location or retention."
+  }
   variables {
     profile     = "production"
     job_slot    = "green"

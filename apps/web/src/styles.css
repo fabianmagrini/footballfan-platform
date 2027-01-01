@@ -417,3 +417,253 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Direction D. Keep all critical information outside the decorative illustration. */
+.masthead {
+  background: #073b2c;
+  color: white;
+}
+.masthead .demo {
+  color: #ccded3;
+}
+.masthead .brand span span,
+.masthead nav a[aria-current] {
+  color: #c4fa75;
+}
+.reader .masthead :focus-visible {
+  outline-color: #c4fa75;
+}
+.wrap {
+  width: min(1220px, 92%);
+}
+.layout > *,
+.reader fieldset,
+.reader form,
+.footer-inner > * {
+  min-width: 0;
+}
+.layout {
+  column-gap: clamp(1.2rem, 3vw, 2.4rem);
+}
+.layout aside,
+.lead {
+  background: white;
+  border: 1px solid #d8e1d8;
+  border-radius: 1rem;
+}
+.front aside h2,
+.section-heading h1,
+.detail h2 {
+  font-family: Georgia, serif;
+}
+.front aside h2 {
+  font-size: 1.45rem;
+}
+.story-card h2 {
+  font-size: clamp(1.4rem, 2vw, 1.8rem);
+}
+.lead {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  padding: 0;
+  margin: 1.25rem 0;
+  overflow: hidden;
+}
+.lead > div:first-child {
+  padding: clamp(1rem, 2vw, 2rem);
+  min-width: 0;
+}
+.lead h2 {
+  font-size: clamp(1.9rem, 3vw, 3.1rem);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  color: #10382b;
+}
+.ground {
+  background: center/cover no-repeat url('./ground.svg?inline');
+  min-height: 190px;
+}
+.story-meta [data-slot='badge'] {
+  border: none;
+  border-radius: 5px;
+  background: #e4f1e8;
+  padding: 0.35rem 0.55rem;
+}
+.story-meta .text-destructive {
+  background: #ffead7;
+}
+.story-meta,
+.source-line {
+  gap: 0.55rem 0.8rem;
+}
+.story-meta time {
+  margin: 0;
+}
+.story-meta > span:nth-child(2) {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.73rem;
+}
+.source-line a,
+.shortcuts a,
+.shortcuts button,
+.reader footer button,
+.reader summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.reader summary {
+  display: list-item;
+  line-height: 2.75;
+}
+.shortcuts,
+.desk .tools,
+.interest {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.shortcuts {
+  margin: 0.6rem 0;
+  color: var(--color-primary);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.shortcut {
+  background: white;
+  color: #073b2c;
+  border-radius: 2rem;
+  border: 1px solid #bccdc1;
+  padding: 0.45rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: inherit;
+}
+.mark {
+  background: #086a3f;
+  color: white;
+  font: bold 0.72rem system-ui;
+  display: inline-grid;
+  place-items: center;
+  width: 29px;
+  height: 31px;
+  clip-path: polygon(0 10%, 50% 0, 100% 10%, 100% 70%, 50% 100%, 0 70%);
+}
+.reader :is(button, input, select, textarea) {
+  max-width: 100%;
+}
+.reader button {
+  white-space: normal;
+  min-height: 44px;
+}
+.reader footer {
+  background: white;
+}
+.reader footer input {
+  padding: 0.7rem;
+}
+.reader footer button {
+  margin: 0.3rem;
+}
+@media (max-width: 990px) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ground {
+    grid-row: 1;
+    min-height: clamp(125px, 35vw, 230px);
+    background-position: center 58%;
+  }
+}
+@media (max-width: 480px) {
+  .masthead nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+  }
+  .masthead nav a {
+    grid-column: span 2;
+    padding: 0.1rem;
+    min-width: 0;
+  }
+  .masthead nav a:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .story-meta,
+  .source-line {
+    font-size: 0.8rem;
+  }
+  .reader main {
+    padding-top: 1rem;
+  }
+  .search-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .interest span {
+    flex: 1 0 7rem;
+  }
+  .desk fieldset {
+    margin: 0;
+    padding: 0.5rem;
+  }
+}
+
+.fixture-brief {
+  padding: 1.35rem;
+  margin: -1.5rem -1.5rem 1.5rem;
+  border-radius: 1rem;
+  background: #073b2c;
+  color: white;
+}
+.fixture-brief > div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-around;
+  text-align: center;
+}
+.fixture-brief .mark {
+  display: grid;
+  width: 44px;
+  height: 49px;
+  font-size: 1rem;
+  background: #c4fa75;
+  color: #073b2c;
+  margin: 0 auto 0.6rem;
+}
+.fixture-brief a {
+  color: #c4fa75;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.reader .fixture-brief a:focus-visible {
+  outline-color: #c4fa75;
+}
+.masthead-inner > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.reader main > .access-note {
+  font-size: 0.85rem;
+  margin: 0 0 0.9rem;
+  color: var(--color-muted-foreground);
+}
+@media (max-width: 480px) {
+  .masthead .demo {
+    order: 2;
+    width: 100%;
+  }
+  .masthead-inner > a:not(.brand) {
+    margin-left: auto;
+  }
+  .masthead-inner {
+    gap: 0 0.6rem;
+  }
+}

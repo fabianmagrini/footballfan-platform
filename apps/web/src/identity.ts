@@ -1,4 +1,4 @@
-import { exchange } from './managed';
+import { capabilities, exchange } from './managed';
 import { useEffect, useState } from 'react';
 import { signInConfig, type Surface, type SignInConfig } from '@footballfan/contracts';
 
@@ -48,4 +48,25 @@ export async function signOut(token: string, area: Surface | 'reader') {
     signal: AbortSignal.timeout(8000)
   });
   if (!response.ok && response.status !== 401) throw Error('Sign-out failed. Please retry.');
+}
+
+export function useAccess(mode: SignInConfig['mode']) {
+  const [access, set] = useState<
+    Awaited<ReturnType<typeof capabilities>> | 'expired' | 'offline'
+  >();
+  useEffect(() => {
+    let current = true;
+    if (mode === 'better-auth' && location.pathname !== '/sign-in')
+      void capabilities()
+        .then((v) => {
+          if (current) set(v);
+        })
+        .catch((e) => {
+          if (current) set(e instanceof Error && e.message === '401' ? 'expired' : 'offline');
+        });
+    return () => {
+      current = false;
+    };
+  }, [mode]);
+  return mode === 'better-auth' ? access : undefined;
 }

@@ -161,7 +161,12 @@ it.skipIf(!url)(
 
       const req = { method: 'POST', headers: { origin, cookie: cookies(response) } };
 
-      expect(await controller.status(req)).toEqual({ moderator: false, enrolled: false });
+      expect(await controller.status(req)).toEqual({
+        moderator: false,
+        enrolled: false,
+        participate: true,
+        editorial: false
+      });
       await expect(
         controller.start(req, { redirect: 'evil' }, {} as ServerResponse)
       ).rejects.toThrow();
@@ -211,7 +216,17 @@ it.skipIf(!url)(
         'Unknown identity'
       );
       expect(await snapshot()).toMatchObject({ factor: 'absent', ticket: 'unused' });
-      const { uri } = await enroll(service, headers, { ticket: authorized });
+      const old = await enroll(service, headers, { ticket: authorized });
+      expect(Date.parse(old.expiresAt)).toBeGreaterThan(Date.now());
+      await db`update factor_setup set expires_at=now()-interval '1 second' where user_id=${active!.user.id}`;
+      await expect(factor(service, headers, { code: '000000' }, true)).rejects.toMatchObject({
+        status: 410
+      });
+      const replacement = await ticketFor(db, active!.user.id, 'operator');
+      const { uri } = await enroll(service, headers, { ticket: replacement });
+      expect(uri === old.uri).toBe(false);
+      await expect(enroll(service, headers, { ticket: replacement })).rejects.toThrow();
+
       await expect(enroll(service, headers, { ticket })).rejects.toThrow();
       expect(await snapshot()).toMatchObject({ factor: 'pending', ticket: 'claimed' });
       await expect(enroll(service, headers, { ticket: authorized })).rejects.toThrow();

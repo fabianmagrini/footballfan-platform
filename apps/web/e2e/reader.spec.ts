@@ -15,6 +15,7 @@ test('deep link, refresh, back and forward preserve story and feed context', asy
   await expect(page.getByRole('heading', { name: 'Timeline' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Latest stories' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Matildas/ })).toBeFocused();
   await page.goForward();
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
 });

@@ -1,3 +1,6 @@
+import { markRead } from '../lib/visits';
+import { useEffect } from 'react';
+import { Shortcuts } from '../components/Shortcuts';
 import { CommunityPanel } from '../components/CommunityPanel';
 import { storyHead } from '../seo';
 import { StoryDetail } from '../components/StoryDetail';
@@ -24,9 +27,13 @@ export const Route = createFileRoute('/stories/$slug')({
 function Detail() {
   const { slug } = Route.useParams();
   const { data } = useSuspenseQuery(storyQuery(slug));
+  useEffect(() => {
+    markRead(data);
+  }, [data]);
   return (
     <>
       <StoryDetail story={data} />
+      <Shortcuts contextual stories={[data]} />
       <CommunityPanel key={data.id} story={data} />
     </>
   );

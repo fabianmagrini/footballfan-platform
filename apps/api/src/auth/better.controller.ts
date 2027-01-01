@@ -8,6 +8,7 @@ import {
   Inject,
   UseGuards,
   Header,
+  ForbiddenException,
   BadRequestException,
   ServiceUnavailableException
 } from '@nestjs/common';
@@ -75,8 +76,21 @@ export class BetterController {
   @Header('Cache-Control', 'private, no-store')
   async status(@Req() req: BrowserRequest) {
     const { user } = await parent(this.scope.service, this.scope.headers(req));
-    const { role } = await this.scope.service.admission.role(user.id, 'community');
-    return { moderator: role === 'moderator', enrolled: !!user.twoFactorEnabled };
+    const grant = async (area: 'community' | 'editorial') => {
+      try {
+        return await this.scope.service.admission.role(user.id, area);
+      } catch (error) {
+        if (error instanceof ForbiddenException) return undefined;
+        throw error;
+      }
+    };
+    const community = await grant('community');
+    return {
+      moderator: community?.role === 'moderator',
+      participate: !!community,
+      editorial: !!(await grant('editorial')),
+      enrolled: !!user.twoFactorEnabled
+    };
   }
   @Post('enroll')
   @Header('Cache-Control', 'private, no-store')

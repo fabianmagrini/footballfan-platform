@@ -47,6 +47,7 @@ for (const width of [390, 1440]) {
         'Discussed',
         'Following',
         'Search',
+        'Manage interests',
         'Matildas name squad for the Sydney international window'
       ]) {
         await page.keyboard.press(

@@ -1,5 +1,6 @@
+import { createPortal } from 'react-dom';
 import { Mutations, UncertainWrite } from '../mutations';
-import { useIdentity, signIn, signOut, headersFor } from '../identity';
+import { useAccess, useIdentity, signIn, signOut, headersFor } from '../identity';
 import { useState, useRef, useLayoutEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -57,10 +58,18 @@ export function CommunityPanel({ story }: { story: Story }) {
       panel.current?.querySelector<HTMLElement>('fieldset summary, fieldset button')?.focus();
   }, [session]);
   return (
-    <section ref={panel} className="desk community" aria-label="Community">
+    <section
+      id="discussion"
+      tabIndex={-1}
+      ref={panel}
+      className="desk community"
+      aria-label="Community"
+    >
       <h2>Community</h2>
       <p>
-        {story.engagement.upvotes} upvotes · {story.engagement.commentCount} comments
+        {story.engagement.upvotes} {story.engagement.upvotes === 1 ? 'upvote' : 'upvotes'} ·{' '}
+        {story.engagement.commentCount}{' '}
+        {story.engagement.commentCount === 1 ? 'comment' : 'comments'}
       </p>
       <Panel
         key={session ? 'member' : 'reader'}
@@ -76,6 +85,7 @@ export function CommunityPanel({ story }: { story: Story }) {
 }
 function Panel({ token, sign, id }: { token: string; sign: (token: string) => void; id: string }) {
   const config = useIdentity();
+  const access = useAccess(config.mode);
   const client = useQueryClient();
   const [page, setPage] = useState<Page>();
   const [reportPage, setReportPage] = useState(0);
@@ -110,6 +120,12 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
     setPage(cursor && page ? { ...data, comments: [...page.comments, ...data.comments] } : data);
     if (token) setVoted(voteResult.parse(await api(path + '/vote')).voted);
   }
+  const connected = useRef(false);
+  useLayoutEffect(() => {
+    if (connected.current || !token.startsWith('session:')) return;
+    connected.current = true;
+    void run(() => refresh());
+  }, [token]);
   async function review(index = reportPage) {
     setQueue(moderationQueue.parse(await api('admin/reports?page=' + index)));
     setReportPage(index);
@@ -131,7 +147,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         (
           {
             400: 'Check the fields and try again.',
-            401: 'Token missing or expired.',
+            401: 'Token missing or expired. Sign in again before retrying.',
             403: 'This action requires additional permissions.',
             404: 'This item is unavailable.',
             409: 'Already reported or changed. Refresh before retrying.',
@@ -271,8 +287,12 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
         if (edit && item)
           await api('comments/' + item.id, 'PATCH', { body, version: item.version });
         else await api(path + '/comments', 'POST', { body, parentId: item?.id });
-        await refresh();
-        await client.invalidateQueries();
+        try {
+          await refresh();
+          await client.invalidateQueries();
+        } catch {
+          return 'Comment saved. Refresh discussion to see it.';
+        }
         return 'Comment saved.';
       },
       <label>
@@ -322,6 +342,7 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
               <>
                 <details>
                   <summary>Reply</summary>
+                  <blockquote>{item.body.slice(0, 120)}</blockquote>
                   {compose(item)}
                 </details>
                 {item.mine && (
@@ -338,67 +359,80 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
       </article>
     );
   }
+  const closure = (
+    <details>
+      <summary>Close account</summary>
+      <p>
+        Remove comments, votes and suggestions permanently. Moderation records are retained. Your
+        identity provider account remains active.
+      </p>
+      <Button
+        disabled={busy}
+        onClick={() => {
+          if (window.confirm('Permanently close your Football Fan account?'))
+            void run(async () => {
+              await api('account', 'DELETE');
+              await signOut(token, 'community').catch(() => {});
+              sign('');
+              await client.invalidateQueries();
+            });
+        }}
+      >
+        Delete my account
+      </Button>
+    </details>
+  );
   return (
     <>
       <p role="status">{message}</p>
       <fieldset disabled={busy}>
         {!token ? (
-          <details>
-            <summary>Participate</summary>
-            {config.mode === 'disabled' ? (
-              <p>Sign-in unavailable.</p>
-            ) : config.mode === 'better-auth' ? (
-              <Button
-                onClick={() =>
-                  void run(async () => {
-                    const value = await signIn(config, 'community');
+          config.mode === 'better-auth' &&
+          (typeof access !== 'object' || !access.participate) ? null : (
+            <details open={config.mode === 'better-auth'}>
+              <summary>Participate</summary>
+              {config.mode === 'better-auth' && (
+                <p>Continue with your signed-in account to vote, comment or report.</p>
+              )}
+              {config.mode === 'disabled' ? (
+                <p>Sign-in unavailable.</p>
+              ) : config.mode === 'better-auth' ? (
+                <Button
+                  onClick={() =>
+                    void run(async () => {
+                      const value = await signIn(config, 'community');
+                      await call(value, path + '/vote');
+                      sign(value);
+                    })
+                  }
+                >
+                  Start participating
+                </Button>
+              ) : (
+                form(
+                  'Connect',
+                  async (data) => {
+                    const raw = data.get('token');
+                    const value = typeof raw === 'string' ? raw.trim() : '';
+                    if (!value) throw Error('401');
                     await call(value, path + '/vote');
                     sign(value);
-                  })
-                }
-              >
-                Sign in
-              </Button>
-            ) : (
-              form(
-                'Connect',
-                async (data) => {
-                  const raw = data.get('token');
-                  const value = typeof raw === 'string' ? raw.trim() : '';
-                  if (!value) throw Error('401');
-                  await call(value, path + '/vote');
-                  sign(value);
-                  return '';
-                },
-                <label>
-                  Community access token
-                  <input required name="token" type="password" autoComplete="off" />
-                </label>
-              )
-            )}
-          </details>
+                    return '';
+                  },
+                  <label>
+                    Community access token
+                    <input required name="token" type="password" autoComplete="off" />
+                  </label>
+                )
+              )}
+            </details>
+          )
         ) : (
           <>
-            <details>
-              <summary>Close account</summary>
-              <p>
-                Remove comments, votes and suggestions permanently. Moderation records are retained.
-                Your identity provider account remains active.
-              </p>
-              <Button
-                onClick={() => {
-                  if (window.confirm('Permanently close your Football Fan account?'))
-                    void run(async () => {
-                      await api('account', 'DELETE');
-                      await signOut(token, 'community').catch(() => {});
-                      sign('');
-                      await client.invalidateQueries();
-                    });
-                }}
-              >
-                Delete my account
-              </Button>
-            </details>
+            {config.mode === 'better-auth' && document.getElementById('participation-account')
+              ? createPortal(closure, document.getElementById('participation-account')!)
+              : closure}
+            <p>Ending participation keeps your private reader session open.</p>
             <Button
               variant="outline"
               onClick={() =>
@@ -526,157 +560,168 @@ function Panel({ token, sign, id }: { token: string; sign: (token: string) => vo
             Older comments
           </Button>
         )}
-        {token && (
-          <details>
-            <summary>Moderator workspace</summary>
-            {inbox(true)}
-            <Button
-              onClick={() =>
-                void run(async () => {
-                  const list = voteBursts.parse(await api('admin/vote-bursts'));
-                  setBursts(list);
-                  return list.length ? '' : 'No voting alerts.';
-                })
-              }
-            >
-              Check voting alerts
-            </Button>
-            {bursts.map((item) => (
-              <p key={item.storyId}>
-                Review {item.storyId} · {item.voters} votes · burst detected, influence capped.
-                Check for legitimate news interest.
-              </p>
-            ))}
-            <Button onClick={() => void run(review)}>Load reports</Button>
-            <Button
-              onClick={() =>
-                void run(async () => {
-                  const list = safetyList.parse(await api('admin/appeals'));
-                  setAppeals(list);
-                  return list.length ? '' : 'No appeals.';
-                })
-              }
-            >
-              Load appeals
-            </Button>
-            {appeals.map((a) => (
-              <article key={a.id}>
-                <p>
-                  {a.reason} · {a.detail}
-                </p>
-                {form(
-                  'Resolve appeal',
-                  async (data) => {
-                    await api('admin/appeals/' + a.id, 'POST', {
-                      lift: data.get('result') === 'Lift',
-                      reason: data.get('reason')
-                    });
-                    setAppeals([]);
-                    return 'Appeal resolved.';
-                  },
-                  <>
-                    <label>
-                      Outcome
-                      <select name="result">
-                        <option>Lift</option>
-                        <option>Uphold</option>
-                      </select>
-                    </label>
-                    <label>
-                      Response
-                      <textarea name="reason" required maxLength={1000} />
-                    </label>
-                  </>
-                )}
-              </article>
-            ))}
-            {queue && reportPage > 0 && (
-              <Button onClick={() => void run(() => review(reportPage - 1))}>
-                Previous reports
+        {token &&
+          (config.mode !== 'better-auth' || (typeof access === 'object' && access.moderator)) && (
+            <details>
+              <summary>Moderator workspace</summary>
+              {inbox(true)}
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    const list = voteBursts.parse(await api('admin/vote-bursts'));
+                    setBursts(list);
+                    return list.length ? '' : 'No voting alerts.';
+                  })
+                }
+              >
+                Check voting alerts
               </Button>
-            )}
-            {queue?.length === 30 && (
-              <Button onClick={() => void run(() => review(reportPage + 1))}>Next reports</Button>
-            )}
-            {queue?.length === 0 && <p>No reports on this page.</p>}
-            {queue?.map((r) => (
-              <article key={r.id + '-' + r.expectedActions}>
-                <h3>
-                  {r.reason} · {r.resolved ? 'Resolved' : 'Open'}
-                </h3>
-                <p>
-                  {r.storyId} · {r.detail}
+              {bursts.map((item) => (
+                <p key={item.storyId}>
+                  Review {item.storyId} · {item.voters} votes · burst detected, influence capped.
+                  Check for legitimate news interest.
                 </p>
-                {r.original && (
-                  <>
-                    <p>Reported text · {r.original}</p>
-                    <p>Current text · {r.body}</p>
-                  </>
-                )}
-                {r.original && !r.resolved && (
-                  <details>
-                    <summary>Account action</summary>
-                    {form(
-                      'Issue notice',
-                      async (data) => {
-                        await api('admin/reports/' + r.id + '/sanction', 'POST', {
-                          hours: Number(data.get('hours')),
-                          reason: data.get('reason')
-                        });
-                        return 'Notice issued.';
-                      },
-                      <>
-                        <label>
-                          Restriction hours (0 for warning)
-                          <input type="number" name="hours" min="0" max="168" required />
-                        </label>
-                        <label>
-                          Reason for member
-                          <textarea name="reason" required maxLength={1000} />
-                        </label>
-                      </>
-                    )}
-                  </details>
-                )}
-                {r.history.map((h, i) => (
-                  <p key={i}>
-                    {h.at} · {h.actor} · {h.action} · {h.reason}
+              ))}
+              <Button onClick={() => void run(review)}>Load reports</Button>
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    const list = safetyList.parse(await api('admin/appeals'));
+                    setAppeals(list);
+                    return list.length ? '' : 'No appeals.';
+                  })
+                }
+              >
+                Load appeals
+              </Button>
+              {appeals.map((a) => (
+                <article key={a.id}>
+                  <p>
+                    {a.reason} · {a.detail}
                   </p>
-                ))}
-                {form(
-                  'Record action',
-                  async (data) => {
-                    await api('admin/reports/' + r.id + '/actions', 'POST', {
-                      action: data.get('action'),
-                      reason: data.get('reason'),
-                      expectedActions: r.expectedActions,
-                      commentVersion: r.commentVersion
-                    });
-                    await review();
-                    await refresh();
-                    await client.invalidateQueries();
-                    return 'Action recorded.';
-                  },
-                  <>
-                    <label>
-                      Action
-                      <select name="action">
-                        <option>
-                          {r.body ? (r.hidden ? 'restore' : 'hide') : r.locked ? 'unlock' : 'lock'}
-                        </option>
-                        {!r.resolved && <option>dismiss</option>}
-                      </select>
-                    </label>
-                    <label>
-                      Decision reason
-                      <textarea name="reason" required maxLength={2000} />
-                    </label>
-                  </>
-                )}
-              </article>
-            ))}
-          </details>
-        )}
+                  {form(
+                    'Resolve appeal',
+                    async (data) => {
+                      await api('admin/appeals/' + a.id, 'POST', {
+                        lift: data.get('result') === 'Lift',
+                        reason: data.get('reason')
+                      });
+                      setAppeals([]);
+                      return 'Appeal resolved.';
+                    },
+                    <>
+                      <label>
+                        Outcome
+                        <select name="result" required defaultValue="">
+                          <option value="">Choose an outcome</option>
+                          <option>Lift</option>
+                          <option>Uphold</option>
+                        </select>
+                      </label>
+                      <label>
+                        Response
+                        <textarea name="reason" required maxLength={1000} />
+                      </label>
+                    </>
+                  )}
+                </article>
+              ))}
+              {queue && reportPage > 0 && (
+                <Button onClick={() => void run(() => review(reportPage - 1))}>
+                  Previous reports
+                </Button>
+              )}
+              {queue?.length === 30 && (
+                <Button onClick={() => void run(() => review(reportPage + 1))}>Next reports</Button>
+              )}
+              {queue?.length === 0 && <p>No reports on this page.</p>}
+              {queue?.map((r) => (
+                <article key={r.id + '-' + r.expectedActions}>
+                  <h3>
+                    {r.reason} · {r.resolved ? 'Resolved' : 'Open'}
+                  </h3>
+                  <p>
+                    {r.storyId} · {r.detail}
+                  </p>
+                  {r.original && (
+                    <>
+                      <p>Reported text · {r.original}</p>
+                      <p>Current text · {r.body}</p>
+                    </>
+                  )}
+                  {r.original && !r.resolved && (
+                    <details>
+                      <summary>Account action</summary>
+                      <p>Warn or restrict this member separately from the content decision.</p>
+                      {form(
+                        'Issue notice',
+                        async (data) => {
+                          await api('admin/reports/' + r.id + '/sanction', 'POST', {
+                            hours: Number(data.get('hours')),
+                            reason: data.get('reason')
+                          });
+                          return 'Notice issued.';
+                        },
+                        <>
+                          <label>
+                            Restriction hours (0 for warning)
+                            <input type="number" name="hours" min="0" max="168" required />
+                          </label>
+                          <label>
+                            Reason for member
+                            <textarea name="reason" required maxLength={1000} />
+                          </label>
+                        </>
+                      )}
+                    </details>
+                  )}
+                  <h4>Content decisions and reversals</h4>
+                  {r.history.map((h, i) => (
+                    <p key={i}>
+                      {h.at} · {h.actor} · {h.action} · {h.reason}
+                    </p>
+                  ))}
+                  {form(
+                    'Record action',
+                    async (data) => {
+                      await api('admin/reports/' + r.id + '/actions', 'POST', {
+                        action: data.get('action'),
+                        reason: data.get('reason'),
+                        expectedActions: r.expectedActions,
+                        commentVersion: r.commentVersion
+                      });
+                      await review();
+                      await refresh();
+                      await client.invalidateQueries();
+                      return 'Action recorded.';
+                    },
+                    <>
+                      <label>
+                        Action
+                        <select name="action" required defaultValue="">
+                          <option value="">Choose a content decision</option>
+                          <option>
+                            {r.body
+                              ? r.hidden
+                                ? 'restore'
+                                : 'hide'
+                              : r.locked
+                                ? 'unlock'
+                                : 'lock'}
+                          </option>
+                          {!r.resolved && <option>dismiss</option>}
+                        </select>
+                      </label>
+                      <label>
+                        Decision reason
+                        <textarea name="reason" required maxLength={2000} />
+                      </label>
+                    </>
+                  )}
+                </article>
+              ))}
+            </details>
+          )}
       </fieldset>
     </>
   );

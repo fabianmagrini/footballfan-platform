@@ -51,6 +51,7 @@ test('an editor reviews, approves, corrects, withdraws and checks history', asyn
     await expect(detail).toHaveURL(slug);
     await expect(detail.getByRole('heading', { level: 1 })).toContainText('Matildas');
     expect((await request.get(story)).status()).toBe(200);
+    await page.getByRole('combobox', { name: 'Decision' }).selectOption('correct');
     await page.getByLabel('Headline').fill('New headline');
     await page.getByLabel('Public correction note').fill('Updated location');
     // Miss a version change on an independent client until it reconnects.
@@ -59,6 +60,7 @@ test('an editor reviews, approves, corrects, withdraws and checks history', asyn
       interrupted = true;
       return route.abort();
     });
+    await expect(page.getByText(/New headline · .*Updated location/)).toBeVisible();
     await decide('correct');
     await expect(detail).toHaveTitle(/New headline/);
     await expect.poll(() => interrupted).toBe(true);

@@ -4,7 +4,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launch, origin } from '../../api/scripts/local/demo.mjs';
 import { localApi, privateAccess } from './sidecar.mjs';
-import server from '../dist/server/server.js';
+import { buildGuard } from './build-guard.mjs';
+const guard = buildGuard(new URL('../dist/', import.meta.url));
+const { default: server } = await import('../dist/server/server.js');
+const tls = origin.startsWith('https:')
+  ? { cert: process.env.FF_DEMO_CERT, key: process.env.FF_DEMO_KEY }
+  : undefined;
 const html = readFileSync(new URL('./local-demo.html', import.meta.url));
 const { app, action } = await launch();
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
@@ -14,7 +19,10 @@ const listener = serve({
   hostname: '127.0.0.1',
   port: 3000,
   gracefulShutdown: false,
+  node: { http2: false },
+  tls,
   middleware: [
+    guard,
     (req, next) =>
       /^\/assets\/[\w.-]+\.(js|css)$/.test(new URL(req.url).pathname) ? files(req, next) : next()
   ],

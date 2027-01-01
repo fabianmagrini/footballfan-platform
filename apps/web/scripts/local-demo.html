@@ -25,6 +25,9 @@
     strong {
       color: #006046;
     }
+    [hidden] {
+      display: none !important;
+    }
     button,
     input,
     select {
@@ -85,6 +88,9 @@
         code for each staff sign-in.
       </p>
       <code id="key"></code>
+      <p id="remaining" role="timer"></p>
+      <p role="status" id="expiry"></p>
+      <button type="button" id="restart" hidden>Restart staff setup</button>
       <label
         >Authenticator code<input id="code" inputmode="numeric" pattern="[0-9]{6}" required
       /></label>
@@ -101,7 +107,7 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body)
       });
-      if (!response.ok) throw Error('Denied');
+      if (!response.ok) throw Error(String(response.status));
       return response.json();
     }
     async function run(task) {
@@ -110,12 +116,52 @@
       buttons.forEach((b) => (b.disabled = true));
       try {
         await task();
-      } catch {
-        el('status').textContent = 'Access denied. Check your invitation or use a fresh code.';
+      } catch (error) {
+        const factor = !el('factor').hidden;
+        if (factor && error.message === '410') expire();
+        el('status').textContent =
+          error.message === '429'
+            ? 'Too many attempts. Wait five minutes.'
+            : error.message === '401'
+              ? 'Session missing. Use local HTTPS if your browser blocks Secure cookies.'
+              : error.message === '410'
+                ? 'Setup expired. Restart with a new key.'
+                : error.message === '403'
+                  ? factor
+                    ? 'Incorrect or reused code. Wait for the next code.'
+                    : 'Check your invitation and try again.'
+                  : 'Outcome unknown. Check your session before retrying.';
       } finally {
         buttons.forEach((b) => (b.disabled = false));
       }
     }
+    let deadline = 0,
+      clock;
+    function expire() {
+      clearInterval(clock);
+      el('key').textContent = '';
+      el('remaining').textContent = '';
+      el('expiry').textContent = 'Setup expired. Discard the old key.';
+      el('code').value = '';
+      el('code').disabled = true;
+      el('factor').querySelector('button:last-child').hidden = true;
+      el('restart').hidden = false;
+    }
+    function tick() {
+      if (el('factor').hidden) return;
+      const seconds = Math.ceil((deadline - Date.now()) / 1000);
+      if (seconds <= 0) return expire();
+      el('remaining').textContent = seconds + ' seconds remaining';
+      if (seconds <= 60 && !el('expiry').textContent)
+        el('expiry').textContent = 'Less than one minute remaining.';
+    }
+    document.addEventListener('visibilitychange', tick);
+    el('restart').onclick = () => {
+      location.hash = el('role').value;
+      location.reload();
+    };
+    if (['editor', 'administrator', 'moderator'].includes(location.hash.slice(1)))
+      el('role').value = location.hash.slice(1);
     el('role').onchange = () => {
       el('token').value = '';
       el('status').textContent = '';
@@ -138,16 +184,21 @@
         el('token').value = '';
         await post('/api/v1/auth/reader', {});
         if (!ticket) return location.replace('/');
-        const { uri } = await post('/api/v1/identity/enroll', { ticket });
+        const { uri, expiresAt } = await post('/api/v1/identity/enroll', { ticket });
         el('login').hidden = true;
         el('factor').hidden = false;
         el('key').textContent = new URL(uri).searchParams.get('secret');
+        deadline = Date.parse(expiresAt);
+        clock = setInterval(tick, 1000);
+        tick();
       });
     };
     el('factor').onsubmit = (e) => {
       e.preventDefault();
       run(async () => {
-        await post('/api/v1/identity/confirm', { code: el('code').value });
+        const code = el('code').value;
+        el('code').value = '';
+        await post('/api/v1/identity/confirm', { code });
         await post('/api/v1/auth/reader', {});
         location.replace('/');
       });

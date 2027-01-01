@@ -8,6 +8,7 @@ export function getRouter() {
   });
   const router = createRouter({
     routeTree,
+    scrollRestoration: true,
     context: { queryClient },
     defaultPreloadStaleTime: 0,
     defaultErrorComponent: () => <p role="alert">Unable to load football news. Please reload.</p>

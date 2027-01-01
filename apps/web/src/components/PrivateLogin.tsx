@@ -57,6 +57,9 @@ export function PrivateLogin() {
 }
 const pendingSecurity = 'ff.security.pending';
 export function AccountControls() {
+  const [deadline, setDeadline] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [feedback, setFeedback] = useState('');
   const [seed, setSeed] = useState('');
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState('');
@@ -71,11 +74,30 @@ export function AccountControls() {
       setWarning('Tab storage unavailable. Contact the operator for recovery.');
     }
   }, []);
+  useEffect(() => {
+    if (!seed) return;
+    function tick() {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) {
+        setSeed('');
+        setFeedback('Setup expired. Discard the key.');
+      }
+    }
+    tick();
+    const clock = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(clock);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [seed, deadline]);
   async function change(kind: 'enroll' | 'confirm' | 'revoke', operation: () => Promise<void>) {
     if (active.current) return;
     active.current = true;
     setBusy(true);
     setStatus('');
+    setFeedback('');
     try {
       try {
         sessionStorage.setItem(pendingSecurity, '1');
@@ -86,7 +108,16 @@ export function AccountControls() {
       await operation();
       const pendingSetup = kind === 'enroll' || (kind === 'revoke' && seed !== '');
       if (!warning && !pendingSetup) sessionStorage.removeItem(pendingSecurity);
-    } catch {
+    } catch (error) {
+      if (kind === 'confirm' && error instanceof Error) {
+        if (error.message === '403')
+          return setFeedback('Incorrect or reused code. Wait for the next code.');
+        if (error.message === '429') return setFeedback('Too many attempts. Wait five minutes.');
+        if (error.message === '410') {
+          setSeed('');
+          return setFeedback('Setup expired. Discard the key.');
+        }
+      }
       setSeed('');
       setWarning(notice);
     } finally {
@@ -117,13 +148,35 @@ export function AccountControls() {
           void change(seed ? 'confirm' : 'enroll', async () => {
             if (seed) await confirm(value);
             else {
-              const key = await setup(value);
+              const { key, expiresAt } = await setup(value);
+              setDeadline(Date.parse(expiresAt));
               if (form.closest('details')?.open) setSeed(key);
               else setWarning(notice);
             }
           });
         }}
       >
+        {feedback && <p role="status">{feedback}</p>}
+        {!seed && deadline > 0 && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setDeadline(0);
+              setFeedback('Request a fresh setup ticket from the operator and sign in again.');
+            }}
+          >
+            Restart setup
+          </button>
+        )}
+        {seed && (
+          <>
+            <span role="timer">{seconds} seconds remaining</span>
+            <span role="status">
+              {seconds > 0 && seconds <= 60 ? 'Less than one minute remaining.' : ''}
+            </span>
+          </>
+        )}
         {seed && (
           <p>
             Enter this key in your authenticator. Keep it private. <code>{seed}</code>
@@ -131,7 +184,14 @@ export function AccountControls() {
         )}
         <label>
           {seed ? 'Authenticator code' : 'Staff setup ticket'}
-          <input type="password" name="code" autoComplete="off" required disabled={busy} />
+          <input
+            key={seed ? 'factor' : 'ticket'}
+            type="password"
+            name="code"
+            autoComplete="off"
+            required
+            disabled={busy}
+          />
         </label>
         <button disabled={busy}>{seed ? 'Confirm setup' : 'Set up authenticator'}</button>
       </form>

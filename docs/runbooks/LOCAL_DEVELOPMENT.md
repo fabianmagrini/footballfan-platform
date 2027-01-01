@@ -57,8 +57,14 @@ The five demo identities have fixed synthetic email addresses and distinct actor
 Run pnpm dev:demo from a clean local shell with the same PostgreSQL prerequisites as LOCAL-02. The command builds a snapshot. Restart to see code changes. Use Chromium and http://localhost:3000/demo on a trusted single-user computer. Do not expose ports 3000, 3001 or 55478. The server allows fictional accounts only. Staff roles are selectable by anyone using the machine. No Google client, email, cloud project or live publisher is needed.
 
 1. Select contributor and request a local invitation. The form fills the single-use code. Sign in offline. Returning accounts can leave the field empty.
-2. Open a story, choose Participate and sign in there to obtain a community proof. Try voting, then open Following to save preferences. Reader can browse but cannot participate.
+2. Open a story, choose Start participating to obtain a community proof. Try voting, then open Following to save preferences. Reader can browse but cannot participate.
 3. Use Leave private site before changing roles. Select editor and request an invitation. On first login add the displayed test key to an authenticator app, confirm setup and keep the test entry for future logins. Use a fresh code after the 30-second rollover to sign in at /editorial. Review the Valley Athletic item. Administrator uses the same editorial surface. Moderator uses the community surface.
 4. Use Account security to sign out all devices. A new session requires a fresh sign-in. Keep the demo key and data private. Stopping the server preserves them.
 
 With the app stopped, run pnpm local:stop if the cluster is running. Install the Chromium test browser with pnpm --filter @footballfan/web exec playwright install chromium --only-shell if needed. Run pnpm test:local. It uses a temporary home and a separate cluster on the same port, tests the watch server, persistence and role matrix, then drives Chromium through invitations, denied requests, staff enrollment, replay, fresh codes, editorial access, logout and revocation. Allow up to three code rollovers. Regular pnpm check does not start a database.
+
+## LOCAL-06 and LOCAL-07
+
+When the demo detects a replaced build it returns 503. Stop the demo and run pnpm dev:demo again. A server started before the guard was added also needs a restart.
+
+WebKit may reject Secure cookies on localhost HTTP. For local HTTPS set FF_DEMO_CERT and FF_DEMO_KEY to the absolute paths of a locally trusted localhost certificate and key outside this checkout. Start the demo as usual, then open https://localhost:3000/demo. Do not change cookie attributes, trust unknown certificates or mix origins. For pnpm test:local set FF_DEMO_BROWSER to chromium, firefox or webkit. For HTTPS the Node readiness check also needs the local issuing CA in NODE_EXTRA_CA_CERTS. See the [reader verification notes](../product/FAN-EXPERIENCE.md).

@@ -16,7 +16,9 @@ it('uses same-origin receipts without a provider bearer', async () => {
   const proof = 'a'.repeat(43);
   const send = vi
     .fn()
-    .mockResolvedValueOnce(Response.json({ moderator: false, enrolled: false }))
+    .mockResolvedValueOnce(
+      Response.json({ moderator: false, participate: true, editorial: true, enrolled: false })
+    )
     .mockResolvedValueOnce(Response.json({ proof }));
   vi.stubGlobal('fetch', send);
   expect(await exchange('community')).toBe('session:' + proof);

@@ -421,6 +421,44 @@ See [local setup and verification](runbooks/LOCAL_DEVELOPMENT.md).
 - [x] LOCAL-03 Rich fictional stories and review queue
 - [x] LOCAL-04 Five local role identities
 - [x] LOCAL-05 Offline Better Auth invitation, sign-in, MFA and logout
+- [x] LOCAL-06 Detect stale demo builds before serving traffic. Rebuild during a running session and verify the server reloads matching assets or gives a restart instruction. Exercise the interactive reader after restart.
+- [x] LOCAL-07 Investigate the local WebKit reader 401 after a successful demo login. Reproduce and trace session establishment, test supported browser journeys and retain origin and cookie protections. Track hosted Safari separately.
+
+## Fan experience and design review
+
+[Compare the four interactive concepts](product/footballfan-concepts.html) locally in a browser. Selected direction D combines A’s editorial lead, C’s evidence and B’s team preferences. See the [implementation log](product/FAN-EXPERIENCE.md). The concepts use fictional stories and temporary preferences. They do not implement these backlog items.
+
+### Access and feedback
+
+- [x] **UX-01 · High** Distinguish read-only access, expired sessions, outages and uncertain writes. Preserve drafts and verify retry cannot duplicate a contribution.
+- [x] **UX-02 · High** Show the remaining staff enrolment window using the server expiry. Test background tabs and accessible expiry warnings without per-second announcements.
+- [x] **UX-03 · High** Distinguish expired setup from incorrect, reused or rate-limited codes when safe. Give a useful next action without exposing secrets.
+- [x] **UX-04 · High** Offer an explicit restart after setup expiry. Invalidate superseded setup material and verify fresh enrolment and replay denial.
+- [x] **UX-05 · Medium** Show navigation and tools by verified capability. Test all five roles, including direct access denials for non-moderators.
+- [x] **UX-06 · Medium** Simplify participation for eligible signed-in fans. Preserve scoped proofs, fresh staff verification and return to the intended action.
+- [x] **UX-07 · Medium** Provide a discoverable editorial workspace entry for authorised users and a route back to the reader.
+
+### Reading and discovery
+
+- [x] **UX-08 · High** Repair mobile wrapping, metadata alignment and singular counts. Check Search, small targets and long labels at 320, 360, 390 and 430px.
+- [x] **UX-09 · High** Align Search and Following for covered participants. Verify both cup finalists receive the change, including mute precedence and Major only. Keep incidental mentions distinct.
+- [x] **UX-10 · High** Distinguish clubs, national teams, competitions, people and topics. Verify aliases, mixed coverage and interests outside the current feed.
+- [x] **UX-11 · High** Refine typography, spacing, colours and accessible evidence labels in the design system. Document responsive states and rights-safe team identifiers in Storybook.
+- [x] **UX-12 · High** Introduce a clear editorial lead, sourced context and compact supporting stories. Demonstrate meaningful Top, Latest and Discussed ordering with varied data.
+- [x] **UX-13 · High** Compare mobile navigation options. Preserve focus, selected view and scroll position when returning from a story.
+- [x] **UX-14 · High** Put followed news ahead of settings. Support contextual follows, visible save scope and deliberate reconciliation of browser and account preferences.
+- [x] **UX-15 · High** Lead with what changed, why it matters and what remains uncertain. Check source independence, corrections, AI disclosure, accessible citations and time zones.
+- [x] **UX-16 · Medium** Improve team search and empty states. Test typo suggestions, editable queries and recovery from zero results without silently changing intent.
+
+### Community, staff and qualification
+
+- [x] **UX-17 · High** Link comment counts to discussions, preserve reply context and expose voting and reporting alongside content. Verify locked, hidden and restored states.
+- [x] **UX-18 · Medium** Group settings and destructive controls under Account. Distinguish participation sign-out, site exit, session revocation and account closure.
+- [x] **UX-19 · Medium** Separate moderation of content from member restrictions. Compare reported and current text, require an explicit decision and preserve reversal history.
+- [x] **UX-20 · Medium** Separate pending and live queues, show decision-specific fields and preview public changes. Verify withdrawal consequences and searchable audit history.
+- [x] **UX-21 · High** Show material developments since the last visit. Handle first visits, read state, corrections and withdrawals without leaking removed content.
+- [ ] **UX-22 · High** Automated browser, delay and enlarged search checks implemented. Physical devices and assistive technology remain open. Qualify physical iOS and Android devices, keyboard and screen-reader journeys, enlarged text and slow connections. Record browser, device and remaining gaps.
+- [ ] **UX-23 · High** Layout and interaction regressions implemented. The participant session remains open. Run the five-minute fan test and add visual and interaction regression coverage. Measure confidence comprehension, missed team updates, wrong turns and task completion.
 
 ## Personal GCP rollout
 

@@ -3,7 +3,9 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { searchText } from '@footballfan/contracts';
 import { useState } from 'react';
 import { StoryCard } from '../StoryCard';
-import { searchQuery } from '../api';
+import { Link } from '@tanstack/react-router';
+import { suggestion, teamLabels } from '../lib/discovery';
+import { feedQuery, searchQuery } from '../api';
 import { Button } from '../components/ui/button';
 
 export const Route = createFileRoute('/search')({
@@ -76,9 +78,34 @@ function Results({ q }: { q: string }) {
           : 'No stories'}{' '}
         for “{q}”
       </p>
+      {!stories.length && <Recovery q={q} />}
       {stories.map((s) => (
         <StoryCard key={s.id} story={s} />
       ))}
     </>
+  );
+}
+
+function Recovery({ q }: { q: string }) {
+  const { data } = useSuspenseQuery(feedQuery('latest'));
+  const labels = teamLabels(data.stories);
+  const match = suggestion(q, labels);
+  return (
+    <p>
+      {match ? (
+        <Link to="/search" search={{ q: match }}>
+          Did you mean {match}?
+        </Link>
+      ) : (
+        <>
+          Try fewer words or choose a team.{' '}
+          {labels.slice(0, 4).map((label) => (
+            <Link className="shortcut" key={label} to="/search" search={{ q: label }}>
+              {label}
+            </Link>
+          ))}
+        </>
+      )}
+    </p>
   );
 }

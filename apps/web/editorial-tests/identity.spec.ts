@@ -11,7 +11,9 @@ for (const view of ['following', 'editorial', 'story', 'sign-in'])
         r.fulfill({ json: { mode: 'better-auth' } })
       );
       await context.route('**/api/v1/identity/status', (r) =>
-        r.fulfill({ json: { moderator: false, enrolled: true } })
+        r.fulfill({
+          json: { moderator: false, participate: true, editorial: true, enrolled: true }
+        })
       );
       if (view === 'sign-in') {
         let attempts = 0;
@@ -82,11 +84,11 @@ for (const view of ['following', 'editorial', 'story', 'sign-in'])
       await page.goto(
         view === 'story' ? '/stories/matildas-announce-sydney-window-squad' : '/' + view
       );
-      if (view === 'story') await page.getByText('Participate', { exact: true }).click();
+      if (view === 'story') await page.getByText('Participate', { exact: true }).waitFor();
       const login = page.getByRole('button', {
         name:
           view === 'story'
-            ? 'Sign in'
+            ? 'Start participating'
             : view === 'editorial'
               ? 'Sign in to editorial review'
               : 'Sign in for account preferences',
@@ -119,9 +121,17 @@ test('uncertain account changes survive reload without replay or stored secrets'
   await context.route('**/api/v1/identity/*', (r) => {
     const action = r.request().url().split('/').pop()!;
     calls.push(action);
-    if (action === 'status') return r.fulfill({ json: { moderator: false, enrolled: true } });
-    if (action === 'enroll' && calls.length > 1)
-      return r.fulfill({ json: { uri: 'otpauth://totp/FootballFan?secret=SYNTHETICKEY' } });
+    if (action === 'status')
+      return r.fulfill({
+        json: { moderator: false, participate: true, editorial: true, enrolled: true }
+      });
+    if (action === 'enroll' && calls.filter((c) => c === 'enroll').length > 1)
+      return r.fulfill({
+        json: {
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+          uri: 'otpauth://totp/FootballFan?secret=SYNTHETICKEY'
+        }
+      });
     return r.fulfill({ status: 503 });
   });
   await page.goto('/');
@@ -133,7 +143,7 @@ test('uncertain account changes survive reload without replay or stored secrets'
   await page.reload();
   await open.click();
   await page.getByRole('button', { name: 'Dismiss after operator review' }).click();
-  expect(calls).toEqual(['enroll']);
+  expect(calls.filter((c) => c !== 'status')).toEqual(['enroll']);
   await page.getByLabel('Staff setup ticket').fill('replacement-ticket');
   await page.getByRole('button', { name: 'Set up authenticator' }).click();
   await page.getByLabel('Authenticator code').fill('987654');
@@ -151,5 +161,45 @@ test('uncertain account changes survive reload without replay or stored secrets'
   await expect(page.getByRole('button', { name: 'Sign out all devices' })).toBeEnabled();
   await page.reload();
   await expect(open).toContainText('Review needed');
-  expect(calls).toEqual(['enroll', 'enroll', 'confirm', 'status', 'revoke']);
+  expect(calls.filter((c) => c !== 'status')).toEqual(['enroll', 'enroll', 'confirm', 'revoke']);
+});
+
+test('a read-only visitor cannot see editorial or participation controls', async ({ page }) => {
+  await page.route('**/api/v1/auth/config', (r) => r.fulfill({ json: { mode: 'better-auth' } }));
+  await page.route('**/api/v1/identity/status', (r) =>
+    r.fulfill({ json: { moderator: false, enrolled: false, participate: false, editorial: false } })
+  );
+  await page.goto('/stories/matildas-announce-sydney-window-squad');
+  await expect(page.getByText(/Read-only access/)).toBeVisible();
+  await expect(page.getByText('Participate')).toHaveCount(0);
+  await expect(page.getByText('Editorial workspace')).toHaveCount(0);
+  await page.goto('/editorial');
+  await expect(page.getByText(/Read-only access/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in to editorial review' })).toHaveCount(0);
+});
+
+test('copy a browser choice only after selecting it explicitly', async ({ page }) => {
+  const proof = 'c'.repeat(43);
+  await page.route('**/api/v1/auth/config', (r) => r.fulfill({ json: { mode: 'better-auth' } }));
+  await page.route('**/api/v1/identity/status', (r) =>
+    r.fulfill({ json: { moderator: false, participate: true, editorial: false, enrolled: false } })
+  );
+  await page.route('**/api/v1/auth/community', (r) => r.fulfill({ json: { proof } }));
+  await page.route('**/api/v1/me/follows', (r) => r.fulfill({ json: [] }));
+  let updates = 0;
+  await page.route('**/api/v1/me/follows/australia-women', (r) => {
+    expect(r.request().headers()['x-ff-session']).toBe(proof);
+    expect(r.request().postDataJSON()).toEqual({ frequency: 'major' });
+    updates++;
+    return r.fulfill({ json: [{ interest: 'australia-women', frequency: 'major' }] });
+  });
+  await page.goto('/following');
+  const team = page.getByLabel('Australia · national team');
+  await team.selectOption('major');
+  await page.getByRole('button', { name: 'Sign in for account preferences' }).click();
+  await expect(team).toHaveValue('');
+  expect(updates).toBe(0);
+  await page.getByRole('button', { name: /Copy Australia/ }).click();
+  await expect(team).toHaveValue('major');
+  expect(updates).toBe(1);
 });

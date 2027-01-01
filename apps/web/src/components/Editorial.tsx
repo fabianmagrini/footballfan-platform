@@ -1,5 +1,5 @@
 import { Mutations } from '../mutations';
-import { useIdentity, signIn, signOut, headersFor } from '../identity';
+import { useAccess, useIdentity, signIn, signOut, headersFor } from '../identity';
 import { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProposalReview } from './ProposalReview';
@@ -19,11 +19,15 @@ const messages: Record<number, string> = {
 
 export function Editorial() {
   const config = useIdentity();
+  const access = useAccess(config.mode);
   const client = useQueryClient();
   const token = useRef('');
   const writes = useRef(new Mutations());
   const [queue, setQueue] = useState<Queue>();
   const [audit, setAudit] = useState<ReturnType<typeof historySchema.parse>>([]);
+  const [decision, choose] = useState('');
+  const [filter, search] = useState('');
+  const [preview, show] = useState('');
   const [selected, setSelected] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,6 +81,9 @@ export function Editorial() {
   async function history(id: string) {
     setAudit([]);
     setSelected(id);
+    choose('');
+    show('');
+    search('');
     setAudit(historySchema.parse(await call('stories/' + encodeURIComponent(id) + '/history')));
   }
   async function refresh() {
@@ -119,10 +126,13 @@ export function Editorial() {
   }
   return (
     <section className="desk">
+      <a href="/">← Return to reader</a>
       <h1>Editorial review</h1>
       <p role="status">{busy ? 'Working…' : message}</p>
       {!queue ? (
-        config.mode === 'disabled' ? (
+        config.mode === 'better-auth' && (typeof access !== 'object' || !access.editorial) ? (
+          <p>Editorial access requires an authorised staff account.</p>
+        ) : config.mode === 'disabled' ? (
           <p>Sign-in unavailable.</p>
         ) : config.mode === 'better-auth' ? (
           <Button
@@ -183,16 +193,26 @@ export function Editorial() {
             <section>
               <h2>Review queue and live stories</h2>
               {!queue.length && <p>No eligible stories.</p>}
-              {queue.map(({ story }) => (
-                <p key={story.id}>
-                  <Button
-                    disabled={busy}
-                    variant="outline"
-                    onClick={() => void run(() => history(story.id))}
-                  >
-                    {story.state} · {story.headline} · v{story.version}
-                  </Button>
-                </p>
+              {['Pending', 'Live'].map((group) => (
+                <div key={group}>
+                  <h3>{group}</h3>
+                  {queue
+                    .filter(
+                      ({ story }) =>
+                        ['READY', 'REVIEW_REQUIRED'].includes(story.state) === (group === 'Pending')
+                    )
+                    .map(({ story }) => (
+                      <p key={story.id}>
+                        <Button
+                          disabled={busy}
+                          variant="outline"
+                          onClick={() => void run(() => history(story.id))}
+                        >
+                          {story.state} · {story.headline} · v{story.version}
+                        </Button>
+                      </p>
+                    ))}
+                </div>
               ))}
               {item && (
                 <>
@@ -237,7 +257,15 @@ export function Editorial() {
                       {!item.eligible && <p>Evidence incomplete. Publication blocked.</p>}
                       <label>
                         Decision
-                        <select name="action" required defaultValue="">
+                        <select
+                          name="action"
+                          required
+                          value={decision}
+                          onChange={(e) => {
+                            choose(e.target.value);
+                            show('');
+                          }}
+                        >
                           <option value="">Choose an action</option>
                           {['READY', 'REVIEW_REQUIRED'].includes(item.story.state) ? (
                             <>
@@ -262,71 +290,103 @@ export function Editorial() {
                         Private reason
                         <textarea required name="reason" maxLength={1000} />
                       </label>
-                      <label>
-                        Canonical story for merge
-                        <select name="target" defaultValue="">
-                          <option value="">Choose a live story</option>
-                          {queue
-                            .filter(
-                              (row) =>
-                                row.eligible &&
-                                row.story.id !== selected &&
-                                ['PUBLISHED', 'DEVELOPING'].includes(row.story.state)
-                            )
-                            .map(({ story }) => (
-                              <option key={story.id} value={story.id}>
-                                {story.headline} · {story.slug} · v{story.version}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      <label>
-                        Additional source role
-                        <select name="attribution">
-                          <option value="">Already linked</option>
-                          <option value="derivative">Repeats earlier reporting</option>
-                          <option value="context">Background</option>
-                          <option value="denial">Denies the lead report</option>
-                        </select>
-                      </label>
-                      <p>
-                        Check both reports cover the same event. Merging permanently transfers votes
-                        and comments. A denial marks the story disputed.
-                      </p>
-                      {['PUBLISHED', 'DEVELOPING'].includes(item.story.state) && (
+                      {decision === 'merge' && (
                         <>
-                          <h3>Public correction fields</h3>
                           <label>
-                            Headline
-                            <input
-                              name="headline"
-                              maxLength={250}
-                              defaultValue={item.story.headline}
-                            />
-                          </label>
-                          <label>
-                            Replacement brief (optional)
-                            <textarea name="brief" maxLength={1000} />
-                          </label>
-                          <label>
-                            Public correction note
-                            <textarea name="note" maxLength={1000} />
-                          </label>
-                          <label>
-                            Supporting evidence
-                            <select name="edge">
-                              {item.evidence.map((edge, i) => (
-                                <option key={i} value={i}>
-                                  {edge.claimId} · {edge.sourceId} · {edge.locator}
-                                </option>
-                              ))}
+                            Canonical story for merge
+                            <select name="target" defaultValue="">
+                              <option value="">Choose a live story</option>
+                              {queue
+                                .filter(
+                                  (row) =>
+                                    row.eligible &&
+                                    row.story.id !== selected &&
+                                    ['PUBLISHED', 'DEVELOPING'].includes(row.story.state)
+                                )
+                                .map(({ story }) => (
+                                  <option key={story.id} value={story.id}>
+                                    {story.headline} · {story.slug} · v{story.version}
+                                  </option>
+                                ))}
                             </select>
                           </label>
+                          <label>
+                            Additional source role
+                            <select name="attribution">
+                              <option value="">Already linked</option>
+                              <option value="derivative">Repeats earlier reporting</option>
+                              <option value="context">Background</option>
+                              <option value="denial">Denies the lead report</option>
+                            </select>
+                          </label>
+                          <p>
+                            Check both reports cover the same event. Merging permanently transfers
+                            votes and comments. A denial marks the story disputed.
+                          </p>
+                        </>
+                      )}
+                      {decision === 'withdraw' && (
+                        <p role="alert">
+                          Withdrawal removes this story from the reader, search and following. The
+                          private audit remains.
+                        </p>
+                      )}
+                      {decision === 'approve' && <p>Approval publishes the story shown above.</p>}
+                      {decision === 'correct' && (
+                        <>
+                          <h3>Public correction fields</h3>
+                          <div
+                            onInput={(e) => {
+                              const form = e.currentTarget.closest('form');
+                              if (form) {
+                                const data = new FormData(form);
+                                show(
+                                  [
+                                    data.get('headline'),
+                                    data.get('brief') ||
+                                      item.story.summary.map((s) => s.text).join(' '),
+                                    data.get('note')
+                                  ]
+                                    .filter((v): v is string => typeof v === 'string')
+                                    .join(' · ')
+                                );
+                              }
+                            }}
+                          >
+                            <label>
+                              Headline
+                              <input
+                                name="headline"
+                                maxLength={250}
+                                defaultValue={item.story.headline}
+                              />
+                            </label>
+                            <label>
+                              Replacement brief (optional)
+                              <textarea name="brief" maxLength={1000} />
+                            </label>
+                            <label>
+                              Public correction note
+                              <textarea name="note" maxLength={1000} />
+                            </label>
+                            <label>
+                              Supporting evidence
+                              <select name="edge">
+                                {item.evidence.map((edge, i) => (
+                                  <option key={i} value={i}>
+                                    {edge.claimId} · {edge.sourceId} · {edge.locator}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+                          <h3>Public preview</h3>
+                          <p>{preview || item.story.headline}</p>
                         </>
                       )}
                       <label>
-                        <input type="checkbox" required /> I reviewed the sources and confirm this
-                        decision.
+                        <input key={decision} type="checkbox" required /> I reviewed the sources and
+                        confirm this decision.
                       </label>
                       <Button type="submit">Record decision</Button>
                     </fieldset>
@@ -353,17 +413,28 @@ export function Editorial() {
                 </Button>
               </form>
               {selected && <p>{selected}</p>}
-              {audit.map((entry) => (
-                <p key={entry.version + ':' + entry.decided_at}>
-                  <strong>
-                    v{entry.version} · {entry.action}
-                  </strong>
-                  <br />
-                  {entry.actor} · {entry.decided_at}
-                  <br />
-                  {entry.reason}
-                </p>
-              ))}
+              <label>
+                Filter audit history
+                <input type="search" value={filter} onChange={(e) => search(e.target.value)} />
+              </label>
+              {audit
+                .filter((entry) =>
+                  [entry.actor, entry.reason, entry.action, entry.decided_at, entry.version]
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(filter.toLowerCase())
+                )
+                .map((entry) => (
+                  <p key={entry.version + ':' + entry.decided_at}>
+                    <strong>
+                      v{entry.version} · {entry.action}
+                    </strong>
+                    <br />
+                    {entry.actor} · {entry.decided_at}
+                    <br />
+                    {entry.reason}
+                  </p>
+                ))}
             </section>
           </div>
         </>

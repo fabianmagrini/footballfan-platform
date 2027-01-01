@@ -43,7 +43,7 @@ export const fixtureStory: Story = {
       role: 'origin'
     }
   ],
-  entities: [{ id: 'australia-women', type: 'club', name: 'Australia' }],
+  entities: [{ id: 'australia-women', type: 'national team', name: 'Australia' }],
   engagement: { upvotes: 42, commentCount: 8 },
   aiAssisted: true
 };

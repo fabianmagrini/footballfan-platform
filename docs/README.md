@@ -15,7 +15,7 @@ Start with [current status](STATUS.md) and the [product specification](../footba
 
 ## Reference library
 
-- Product guides include [glossary](product/GLOSSARY.md), [story lifecycle](product/STORY-LIFECYCLE.md), [traceability](product/TRACEABILITY.md).
+- Product guides include [fan experience and verification](product/FAN-EXPERIENCE.md), [glossary](product/GLOSSARY.md), [story lifecycle](product/STORY-LIFECYCLE.md), [traceability](product/TRACEABILITY.md).
 - Engineering guides include [stack](architecture/TECHNOLOGY-STACK.md), [identity](architecture/AUTHENTICATION.md), [database](architecture/DATABASE.md), [API](architecture/API.md), [native clients](architecture/NATIVE.md).
 - Development guides include [onboarding](development/GETTING-STARTED.md), [settings](development/CONFIGURATION.md), [testing](development/TESTING.md), [troubleshooting](development/TROUBLESHOOTING.md).
 - Operations guides include [Personal deployment](deployment/PERSONAL-GCP.md), [accounts](operations/ACCOUNT-OWNERSHIP.md), [data lifecycle](operations/DATA-LIFECYCLE.md).

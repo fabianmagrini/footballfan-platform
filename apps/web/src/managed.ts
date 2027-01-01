@@ -10,7 +10,7 @@ async function call(path: string, body?: unknown) {
     signal: AbortSignal.timeout(12000),
     ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})
   });
-  if (!response.ok) throw Error('Access denied');
+  if (!response.ok) throw Error(String(response.status));
   return response.json() as Promise<unknown>;
 }
 export async function google(invitation: string) {
@@ -19,14 +19,17 @@ export async function google(invitation: string) {
   );
   location.assign(target.url);
 }
+export async function capabilities() {
+  return accountStatus.parse(await call('identity/status'));
+}
 export async function checkEnrollment() {
   return accountStatus.parse(await call('identity/status')).enrolled;
 }
 export async function setup(ticket: string) {
-  const { uri } = enrolledSeed.parse(await call('identity/enroll', { ticket }));
+  const { uri, expiresAt } = enrolledSeed.parse(await call('identity/enroll', { ticket }));
   const key = new URL(uri).searchParams.get('secret');
   if (!key) throw Error();
-  return key;
+  return { key, expiresAt };
 }
 export async function confirm(code: string) {
   await call('identity/confirm', { code });

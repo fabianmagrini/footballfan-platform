@@ -10,8 +10,10 @@ test('search and follow interests across reloads without changing Top', async ({
   await box.press('Enter');
   await expect(page.getByText(/No stories for/)).toBeVisible();
   await page.getByRole('link', { name: 'Following' }).click();
-  const team = page.getByLabel('Australia · club');
+  await page.getByLabel('Find a club, competition or topic').fill('Matildas');
+  const team = page.getByLabel('Australia · national team');
   await team.selectOption('all');
+  await page.getByLabel('Find a club, competition or topic').clear();
   await expect(page.getByRole('article')).toBeVisible();
   await page.reload();
   await expect(team).toHaveValue('all');

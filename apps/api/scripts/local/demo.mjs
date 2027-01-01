@@ -12,7 +12,9 @@ import { createIdentity } from '../../dist/auth/managed.js';
 import { parent } from '../../dist/auth/factors.js';
 import { ticketFor } from '../../dist/auth/recovery.js';
 
-export const origin = 'http://localhost:3000';
+if (Boolean(process.env.FF_DEMO_CERT) !== Boolean(process.env.FF_DEMO_KEY))
+  throw Error('Provide both demo PEM files');
+export const origin = process.env.FF_DEMO_CERT ? 'https://localhost:3000' : 'http://localhost:3000';
 export async function launch() {
   const url = await prepare();
   Object.assign(process.env, {

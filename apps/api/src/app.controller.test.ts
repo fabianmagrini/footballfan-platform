@@ -2,6 +2,7 @@ import { followsStory } from '@footballfan/contracts';
 import { Test } from '@nestjs/testing';
 import { expect, it } from 'vitest';
 import { AppModule } from './app.module.js';
+import { orderFeed } from './feed-order.js';
 import { AppController } from './app.controller.js';
 import { fixtureStory, fixtureReview } from './fixture.js';
 import { StoryRepository, type Revision } from './story.repository.js';
@@ -100,4 +101,19 @@ it('combines teams and lets explicit mutes win over overlapping interests', () =
   expect(
     followsStory(club('juve'), [...choices, { interest: 'topic:competition', frequency: 'mute' }])
   ).toBe(false);
+});
+
+it('separates a recent official fixture from a newer rumour and discussion order', () => {
+  const latest = {
+    ...fixtureStory,
+    id: 'newer',
+    lastMaterialUpdateAt: '2026-12-23T07:00:00Z',
+    category: 'transfer' as const,
+    evidenceStatus: 'speculative' as const
+  };
+  const discussion = { ...latest, id: 'popular', lastMaterialUpdateAt: '2026-12-22T06:00:00Z' };
+  const input = [discussion, latest, fixtureStory];
+  expect(orderFeed(input, 'top')[0]).toBe(fixtureStory);
+  expect(orderFeed(input, 'latest')[0]).toBe(latest);
+  expect(orderFeed(input, 'discussed')[0]).toBe(discussion);
 });

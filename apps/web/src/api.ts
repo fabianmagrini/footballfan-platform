@@ -14,6 +14,7 @@ async function read(path: string, signal: AbortSignal) {
   if (
     !import.meta.env.SSR &&
     response.headers.has('x-ff-private') &&
+    [401, 403].includes(response.status) &&
     location.pathname !== '/sign-in'
   )
     location.replace('/sign-in');

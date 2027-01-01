@@ -18,6 +18,7 @@ function Stamp({ at }: { at: string }) {
   return <time dateTime={at}>{timeFormat.format(new Date(at))} UTC</time>;
 }
 export function StoryDetail({ story }: { story: Story }) {
+  const independent = story.sources.filter((s) => s.role === 'independent').length;
   const events = story.timeline ?? [];
   const correction = events.findLastIndex((e) => e.kind === 'correction');
   function cited(sentence: Story['summary'][number]) {
@@ -65,12 +66,40 @@ export function StoryDetail({ story }: { story: Story }) {
           <a href={'#event-' + correction}>Read the latest correction</a>
         </p>
       )}
-      <h2>{story.aiAssisted && story.summary.length ? 'AI-assisted brief' : 'Story brief'}</h2>
+      <h2>What changed</h2>
+      {story.aiAssisted && story.summary.length > 0 && <p>AI-assisted brief</p>}
       {story.summary.length ? (
         story.summary.map((sentence, i) => <p key={i}>{cited(sentence)}</p>)
       ) : (
         <p>A brief is unavailable. Read the original sources below.</p>
       )}
+      <h2>Why it matters</h2>
+      <p>
+        {story.evidenceStatus === 'disputed'
+          ? 'The accounts conflict. Compare the sources before sharing.'
+          : story.evidenceStatus === 'speculative'
+            ? 'This is speculation. No agreement can be assumed.'
+            : story.category === 'competition'
+              ? 'Check the latest announcement before making matchday plans.'
+              : story.category === 'transfer'
+                ? 'Check the source for the terms and when the player can feature.'
+                : 'Check the original reporting for who is affected.'}
+      </p>
+      <p>
+        {independent} additional independent {independent === 1 ? 'report' : 'reports'} · Repeated
+        coverage does not count as confirmation.
+      </p>
+      {!story.uncertainty?.length &&
+        ['reported', 'speculative', 'disputed'].includes(story.evidenceStatus) && (
+          <section>
+            <h2>What remains uncertain</h2>
+            <p>
+              {story.evidenceStatus === 'disputed'
+                ? 'Sources disagree on the central claim.'
+                : 'The claim lacks confirmation. Check the timeline for updates.'}
+            </p>
+          </section>
+        )}
       {!!story.uncertainty?.length && (
         <section>
           <h2>What remains uncertain</h2>

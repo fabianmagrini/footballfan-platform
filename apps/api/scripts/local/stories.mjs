@@ -66,8 +66,12 @@ export async function stories(db) {
         source = id + '-source',
         claim = id + '-claim',
         pending = slug === 'valley-coach';
-      const first = new Date(Date.UTC(2026, 11, 24 + index, 1)).toISOString(),
-        last = new Date(Date.UTC(2026, 11, 24 + index, 3)).toISOString();
+      const first = new Date(
+          Date.UTC(2026, 11, 24 + (slug === 'cup-night' ? 4 : index), slug === 'cup-night' ? 0 : 1)
+        ).toISOString(),
+        last = new Date(
+          Date.UTC(2026, 11, 24 + (slug === 'cup-night' ? 4 : index), slug === 'cup-night' ? 2 : 3)
+        ).toISOString();
       const sentence = (text) => ({ text, sourceIds: [source], claimIds: [claim] });
       const body = {
         headline,
@@ -84,7 +88,17 @@ export async function stories(db) {
             type: category === 'governance' ? 'competition' : 'club',
             id: name.toLowerCase().replaceAll(' ', '-'),
             name
-          }
+          },
+          ...(slug === 'cup-night'
+            ? [
+                { id: 'coast-united', name: 'Coast United', type: 'club' },
+                { id: 'southern-cup', name: 'Southern Cup', type: 'competition' }
+              ]
+            : []),
+          ...(slug === 'coast-loan' ? [{ id: 'leo-park', name: 'Leo Park', type: 'person' }] : []),
+          ...(slug === 'harbour-signing'
+            ? [{ id: 'ana-vale', name: 'Ana Vale', type: 'person' }]
+            : [])
         ],
         aiAssisted: false
       };
@@ -107,7 +121,18 @@ export async function stories(db) {
       });
       const inserted =
         await tx`insert into stories(id,slug,state) values(${id},${slug},${state}) on conflict(id) do nothing returning id`;
-      if (!inserted.length) continue;
+      if (!inserted.length) {
+        // Add a revision only for untouched legacy demo rows. Never replace editorial work.
+        const [legacy] =
+          await tx`select r.body from stories s join story_revisions r on r.story_id=s.id and r.version=s.current_version where s.id=${id} and s.current_version=1 and s.state=${state} and r.approved_by='fixture' and r.body->>'headline'=${headline} for update of s`;
+        if (legacy && legacy.body.entities.length === 1 && body.entities.length > 1) {
+          await tx`insert into story_revisions(story_id,version,material_at,body,support,approved_by,approved_at)
+ select story_id,2,material_at,jsonb_set(body,'{entities}',${tx.json(body.entities)}::jsonb),support,'fixture',now() from story_revisions where story_id=${id} and version=1`;
+          await tx`insert into revision_sources values(${id},2,0,${source},'origin')`;
+          await tx`update stories set current_version=2 where id=${id}`;
+        }
+        continue;
+      }
       await tx`insert into sources(id,publisher,domain,origin_group,locale,owner_name,method,parser_version,coverage,enabled,review_state,terms_ref,reviewed_by,reviewed_at,allow_links,allow_summary)
  values(${id},${publisher},'example.org',${id},'en-AU','development','fixture','1',array['demo'],true,'approved','synthetic-only','fixture',now(),true,true)`;
       await tx`insert into source_items values(${id},${id},${url})`;

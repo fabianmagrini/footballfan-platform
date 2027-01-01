@@ -1,3 +1,4 @@
+import { orderFeed } from './feed-order.js';
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import {
@@ -62,7 +63,7 @@ export class AppController {
     await this.stamp(res);
     if (!['top', 'latest', 'discussed'].includes(view))
       throw new NotFoundException('Unknown feed view');
-    const stories = await this.stories.published(undefined, view === 'discussed');
+    const stories = orderFeed(await this.stories.published(undefined, view === 'discussed'), view);
     return feedResponseSchema.parse({
       snapshotId: createHash('sha256')
         .update(JSON.stringify([view, stories]))

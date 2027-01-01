@@ -48,11 +48,15 @@ try {
   await run([
     '--test',
     '--test-concurrency=1',
+    'apps/web/scripts/build-guard.test.mjs',
     ...['database', 'persistence', 'stories', 'roles'].map((n) => local + n + '.check.mjs')
   ]);
   const demo = child(['apps/web/scripts/local-demo.mjs']);
   try {
-    await ready(demo, 'http://localhost:3000/demo');
+    await ready(
+      demo,
+      process.env.FF_DEMO_CERT ? 'https://localhost:3000/demo' : 'http://localhost:3000/demo'
+    );
     await run(['apps/web/scripts/local-journey.mjs'], {
       PLAYWRIGHT_BROWSERS_PATH:
         process.env.PLAYWRIGHT_BROWSERS_PATH ||

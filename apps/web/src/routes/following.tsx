@@ -1,5 +1,6 @@
+import { storageKey } from '../lib/discovery';
 import { Mutations, UncertainWrite } from '../mutations';
-import { useIdentity, signIn, signOut, headersFor } from '../identity';
+import { useAccess, useIdentity, signIn, signOut, headersFor } from '../identity';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState, useEffect, useRef } from 'react';
@@ -19,7 +20,7 @@ export const Route = createFileRoute('/following')({
   head: () => ({ meta: [{ title: 'Following | Football Fan' }] }),
   component: Following
 });
-const storageKey = 'footballfan.interests.v1';
+
 function Following() {
   const writes = useRef(new Mutations());
   async function account(token: string, interest?: string, frequency?: string) {
@@ -46,6 +47,7 @@ function Following() {
     return preferences.parse(await response.json());
   }
   const config = useIdentity();
+  const access = useAccess(config.mode);
   const {
     data: { stories }
   } = useSuspenseQuery(feedQuery('latest'));
@@ -82,6 +84,7 @@ function Following() {
         preferences.parse(updated);
         localStorage.setItem(storageKey, JSON.stringify(updated));
         setLocal(updated);
+        window.dispatchEvent(new Event('ff-interests'));
       }
     } catch (error) {
       if (error instanceof UncertainWrite) return setMessage(error.message);
@@ -114,6 +117,35 @@ function Following() {
           <h1>Following</h1>
           <span>{choices.length} selected</span>
         </div>
+        <p role="status">
+          {message ||
+            (!choices.length
+              ? 'Choose interests to build your feed.'
+              : selected.length
+                ? selected.length + ' matching ' + (selected.length === 1 ? 'story' : 'stories')
+                : 'No matching stories yet.')}
+        </p>
+        {selected.map((s) => (
+          <StoryCard key={s.id} story={s} />
+        ))}
+        <h2 id="manage" tabIndex={-1}>
+          Manage interests
+        </h2>
+        <p>{member ? 'Saving to your account' : 'Saving on this browser'}</p>
+        {member &&
+          local
+            .filter(
+              (p) => !choices.some((x) => x.interest === p.interest && x.frequency === p.frequency)
+            )
+            .map((p) => (
+              <Button
+                key={p.interest}
+                disabled={busy}
+                onClick={() => void save(p.interest, p.frequency)}
+              >
+                Copy {available.get(p.interest)?.label ?? p.interest} · {p.frequency} to account
+              </Button>
+            ))}
         <div className="discover">
           <label htmlFor="interest">Find a club, competition or topic</label>
           <input
@@ -125,7 +157,9 @@ function Following() {
           />
           {Array.from(available.values())
             .filter((x) =>
-              (x.label + ' ' + x.kind).toLowerCase().includes(filter.trim().toLowerCase())
+              (x.label + ' ' + x.kind + (x.id === 'australia-women' ? ' Matildas' : ''))
+                .toLowerCase()
+                .includes(filter.trim().toLowerCase())
             )
             .map((x) => (
               <label className="interest" key={x.id}>
@@ -148,21 +182,10 @@ function Following() {
             .filter((p) => !available.has(p.interest))
             .map((p, i) => (
               <Button key={p.interest} disabled={busy} onClick={() => void save(p.interest, '')}>
-                Remove unavailable interest {i + 1}
+                Remove unavailable interest {i + 1} · {p.interest}
               </Button>
             ))}
         </div>
-        <p role="status">
-          {message ||
-            (!choices.length
-              ? 'Choose interests to build your feed.'
-              : selected.length
-                ? selected.length + ' matching ' + (selected.length === 1 ? 'story' : 'stories')
-                : 'No matching stories yet.')}
-        </p>
-        {selected.map((s) => (
-          <StoryCard key={s.id} story={s} />
-        ))}
       </section>
       <aside>
         <h2>Your feed</h2>
@@ -171,7 +194,7 @@ function Following() {
             ? 'Using account preferences for this visit.'
             : 'Preferences are saved in this browser. Your account has a separate list.'}
         </p>
-        {config.mode === 'better-auth' && (
+        {config.mode === 'better-auth' && typeof access === 'object' && access.participate && (
           <Button disabled={busy} onClick={() => void login()}>
             {member ? 'Sign out' : 'Sign in for account preferences'}
           </Button>

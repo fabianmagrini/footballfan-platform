@@ -252,7 +252,11 @@ export const preferences = z.array(followInput.extend({ interest: interestId }))
 export type Preferences = z.infer<typeof preferences>;
 export function interests(story: Story) {
   return [
-    ...story.entities.map((e) => ({ id: e.id, label: e.name, kind: e.type })),
+    ...story.entities.map((e) => ({
+      id: e.id,
+      label: e.name,
+      kind: e.id === 'australia-women' ? 'national team' : e.type
+    })),
     { id: 'topic:' + story.category, label: story.category, kind: 'topic' }
   ];
 }

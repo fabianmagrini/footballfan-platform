@@ -36,7 +36,7 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
     await open('Participate');
     await region.getByLabel('Community access token').fill(token);
     await click('Connect');
-    await expect(region.getByText('Sign out')).toBeVisible();
+    await expect(region.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   }
   await login(process.env.MEMBER_TOKEN!);
   await click('Read discussion');
@@ -60,6 +60,7 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await region.getByLabel('Your comment').fill('Check the venue');
   await click('Post comment');
   await expect(region.getByText(/result is uncertain/)).toBeVisible();
+  await expect(region.getByLabel('Your comment')).toHaveValue('Check the venue');
   await page.reload();
   await login(process.env.MEMBER_TOKEN!);
   await click('Read discussion');
@@ -94,6 +95,9 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await click('Issue notice');
   await expect(region.getByText('Notice issued.')).toBeVisible();
   await region.getByLabel('Decision reason').fill('Private moderator reason');
+  const decision = region.getByRole('combobox', { name: 'Action', exact: true });
+  await expect(decision).toHaveValue('');
+  await decision.selectOption({ label: 'hide' });
   await click('Record action');
   await expect(region.getByText('Action recorded.')).toBeVisible();
   await click('Sign out');
@@ -114,6 +118,7 @@ test('contributor and moderator complete a report on mobile', async ({ page }) =
   await click('Load appeals');
   await expect(region.getByText(/Please reconsider/)).toBeVisible();
   await region.getByLabel('Response', { exact: true }).fill('Restriction removed');
+  await region.getByRole('combobox', { name: 'Outcome' }).selectOption({ label: 'Lift' });
   await click('Resolve appeal');
   await expect(region.getByText('Appeal resolved.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

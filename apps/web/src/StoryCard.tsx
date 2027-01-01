@@ -1,3 +1,4 @@
+import ground from './ground.svg?inline';
 import { useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
 import type { Story } from '@footballfan/contracts';
@@ -77,7 +78,7 @@ export function StoryCard({ story, lead = false }: { story: Story; lead?: boolea
         )}
         {story.aiAssisted && story.summary.length > 0 && <small>AI-assisted brief</small>}
       </div>
-      {lead && <div className="ground" aria-hidden="true" />}
+      {lead && <img className="ground" src={ground} alt="" />}
     </article>
   );
 }

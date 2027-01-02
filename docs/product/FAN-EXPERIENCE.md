@@ -28,7 +28,9 @@ Moderators compare reported and current text before choosing a content action. A
 
 The first complete feed establishes a browser baseline. Later feeds compare revision and material time, retaining unread changes until opened. Only current results supply titles. Partial feeds never prune the baseline. Browser state is shared on this device. Storage denial disables the summary.
 
-## UX-22 and UX-23 · Qualification
+## UX-22 and UX-23 · Post-launch qualification
+
+The owner deferred physical-device and assistive technology testing and the independent fan session until after launch. Both are low priority. Keep the automated regression checks active before and after launch.
 
 Run pnpm test:e2e for Chromium, Firefox and WebKit. The fan suite attaches desktop and mobile captures, checks lead position, typography and masthead colour, jumps to discussion and checks enlarged search. Verify real iOS Safari with VoiceOver and Android Chrome with TalkBack separately. Record OS, browser version, input method, zoom, network, focus return, announcement quality and failures. Recheck with a delayed or dropped response.
 

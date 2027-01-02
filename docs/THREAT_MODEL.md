@@ -61,3 +61,7 @@ The [offline gate](runbooks/GCP-BOOTSTRAP.md#offline-review-command) checks loca
 ## READY-09 Deployment preflight
 
 Treat rehearsal output as untrusted for deployment. Reject mismatched candidate or backend evidence, drift and unknown required control values. Artifact hashes detect mismatches but cannot authenticate a replacement bundle. Independently verify signatures, plan provenance and the JSON export against the saved plan before approval. See the [preflight runbook](runbooks/PREFLIGHT.md).
+
+### Personal offline evidence
+
+A fabricated snapshot, missing inventory or stale access receipt can misrepresent readiness. The [prerequisite checker](runbooks/FOUNDATION.md#gcp-05d-prerequisite-checks) accepts strict local records, suppresses private values and always holds. The operator must authenticate originals, verify coverage and independently confirm removal. Keep synthetic report inputs private. Even aggregate metrics can identify individuals in small groups. The [incident simulator](runbooks/FOUNDATION.md#gcp-05d-offline-rehearsals) has no delivery, IAM or approval authority. Existing release controls remain mandatory.

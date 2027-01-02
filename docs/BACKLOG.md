@@ -457,8 +457,13 @@ See [local setup and verification](runbooks/LOCAL_DEVELOPMENT.md).
 - [x] **UX-19 · Medium** Separate moderation of content from member restrictions. Compare reported and current text, require an explicit decision and preserve reversal history.
 - [x] **UX-20 · Medium** Separate pending and live queues, show decision-specific fields and preview public changes. Verify withdrawal consequences and searchable audit history.
 - [x] **UX-21 · High** Show material developments since the last visit. Handle first visits, read state, corrections and withdrawals without leaking removed content.
-- [ ] **UX-22 · High** Automated browser, delay and enlarged search checks implemented. Physical devices and assistive technology remain open. Qualify physical iOS and Android devices, keyboard and screen-reader journeys, enlarged text and slow connections. Record browser, device and remaining gaps.
-- [ ] **UX-23 · High** Layout and interaction regressions implemented. The participant session remains open. Run the five-minute fan test and add visual and interaction regression coverage. Measure confidence comprehension, missed team updates, wrong turns and task completion.
+
+### Deferred until after launch
+
+These items are low priority and do not block launch. Existing automated accessibility, layout and interaction checks remain in CI.
+
+- [ ] **UX-22 · Low** After launch, test physical iOS and Android devices with screen readers, keyboard navigation, enlarged text and slow connections. Record device, browser and remaining gaps.
+- [ ] **UX-23 · Low** After launch, run the five-minute usability test with an independent football fan. Record confidence comprehension, missed team updates, wrong turns and task completion.
 
 ## Personal GCP rollout
 
@@ -837,7 +842,55 @@ Follow the [Personal deployment handbook](deployment/PERSONAL-GCP.md). Record co
     - [x] GCP-05a.5f Review directory, IAM and billing recovery separately. Document rehearsal, monitoring and evidence requirements. Live recovery remains a separate gate.
     - [x] GCP-05a.6 [Foundation review handoff](runbooks/FOUNDATION.md#gcp-05a6-foundation-review-handoff). Retain the existing Personal project names and protected suffix. Global availability remains unverified.
       - [x] Recorded historical findings, recovery gaps and fresh evidence requirements. Offline report returned HOLD for 34 resources.
-  - [ ] [READY-10b separate decision](runbooks/FOUNDATION.md#ready-10b-separate-decision) before any seed. Obtain separate provider access approval, refresh private evidence and review the exact request. Provisioning, migration and hosting remain on hold.
+  - [ ] GCP-05b [Emergency administrator setup](runbooks/FOUNDATION.md#gcp-05b-emergency-administrator-setup). Start read-only. Keep directory changes separate from infrastructure approval.
+    - [x] GCP-05b.1 Owner confirmed Cloud Identity Free is active with capacity for another user.
+    - [x] GCP-05b.2 Check automatic licensing, identity separation, group membership and effective directory policy.
+      - [x] GCP-05b.2a Owner confirmed Cloud Identity Free is the only subscription. No paid service or trial was listed.
+      - [x] GCP-05b.2b Check identity availability, group membership and inherited access.
+        - [x] GCP-05b.2b.1 Owner selected an address privately and found no visible user, group or alias conflicts. Availability remains unreserved.
+        - [x] GCP-05b.2b.2 Review automatic group membership and inherited access before creation.
+          - [x] GCP-05b.2b.2a Owner confirmed the unfiltered directory group list was empty.
+          - [x] GCP-05b.2b.2b Owner reported no domain-wide principal visible in organisation IAM.
+          - [x] GCP-05b.2b.2c Review project and billing account scope separately for broad access.
+            - [x] GCP-05b.2b.2c.1 Owner reported no domain-wide principal visible on My First Project.
+            - [x] GCP-05b.2b.2c.2 Owner reported no domain-wide principal visible on the existing billing account.
+      - [x] GCP-05b.2c Confirm effective sign-in and recovery policies before creation.
+        - [x] GCP-05b.2c.1 Owner confirmed the intended unit permits two-step verification enrolment. Actual enrolment remains pending.
+        - [x] GCP-05b.2c.2 Review recovery options before and after elevation and reconcile any policy changes.
+          - [x] GCP-05b.2c.2a Owner confirmed user self-recovery is off. Retain administrator-assisted password reset during initial setup.
+          - [x] GCP-05b.2c.2b Owner confirmed Super Admin self-recovery remains enabled with no configuration group overrides.
+    - [ ] GCP-05b.3 After explicit approval, create and verify an unprivileged emergency identity.
+      - [x] GCP-05b.3a Inspected the new user form. Submission is a separate owner action.
+        - [x] GCP-05b.3a.1 Owner confirmed the standard name, primary email and optional secondary email fields.
+        - [x] GCP-05b.3a.2 Owner reported no additional settings on the form. Password defaults remain unknown.
+        - [x] GCP-05b.3a.3 Owner confirmed the button reads Add New User.
+      - [x] GCP-05b.3b Owner confirmed account creation and secure initial credential storage.
+        - [x] GCP-05b.3b.1 Owner reported successful submission. Verify effective access separately.
+        - [x] GCP-05b.3b.2 Owner saved the generated password privately.
+      - [x] GCP-05b.3c Verified licensing, memberships and directory administrator role status.
+        - [x] GCP-05b.3c.1 Owner confirmed the intended address, active status, top-level unit, Cloud Identity Free and no paid licences.
+        - [x] GCP-05b.3c.2 Owner confirmed no group memberships or directory administrator roles before first sign-in.
+    - [ ] GCP-05b.4 Secure the account and verify independent sign-in and fallback before elevation.
+      - [ ] GCP-05b.4a First sign-in blocked by Google. Pause setup and elevation until sign-in succeeds.
+        - [x] GCP-05b.4a.1 Owner found no matching User log event on initial inspection. Cause unknown.
+        - [x] GCP-05b.4a.2 Owner found no corresponding notification in the external mailbox. Alert generation and delivery remain unconfirmed.
+        - [x] GCP-05b.4a.3 Owner reported an in-browser warning immediately after entering the initial password. Cause unresolved.
+        - [x] GCP-05b.4a.4 Owner reported no matching events on the second search. Cause remains unresolved.
+        - [x] GCP-05b.4a.5 Owner reported Active and no recorded sign-in. Reporting delay leaves the outcome uncertain.
+        - [x] GCP-05b.4a.6 Owner confirmed a repeated protective sign-in block. The trigger and duration are unknown.
+        - [ ] GCP-05b.4a.7 First sign-in remains on hold.
+          - [x] GCP-05b.4a.7a Owner selected a precautionary 24-hour pause before switching devices.
+          - [ ] GCP-05b.4a.7b After the pause, make one manual attempt in an isolated profile on the alternate trusted computer. Stop if blocked again.
+      - [ ] GCP-05b.4b Replace the initial password and verify the correct account.
+      - [ ] GCP-05b.4c Verify independent recovery email access.
+      - [ ] GCP-05b.4d Enrol the passkey and verify two-step verification status.
+      - [ ] GCP-05b.4e Secure and test an independent fallback and fresh sign-in before elevation.
+    - [ ] GCP-05b.5 After separate confirmation, assign and verify the directory role and review effective access.
+  - [ ] GCP-05c Rehearse emergency access and verify monitoring. Record sign-in, fallback, role events, alert coverage and independent delivery evidence.
+  - [ ] GCP-05d Refresh foundation prerequisites in the review window. Separately authorise provider access and any temporary grants. Verify scope, expiry and removal.
+  - [ ] GCP-05e Prepare and independently review the protected GCP-05/06 seed plan. Bind the clean commit, exact scope and fresh private evidence. Stop on drift.
+  - [ ] GCP-05f Obtain the [READY-10b separate decision](runbooks/FOUNDATION.md#ready-10b-separate-decision) for the exact request. Remain on hold without valid approval.
+  - [ ] GCP-05g Only after approval, apply the reviewed seed once, verify both projects and controls, close temporary access and stop before GCP-06 migration or hosting.
 - [ ] GCP-06 Protected Terraform state — verify separate encrypted backends, locking, version recovery and least-privilege access. Review alongside GCP-05 before applying the shared bootstrap root.
 - [ ] GCP-07 GitHub federation and IAM — verify approved claims, rejected claims, scoped runtime identities and secret access.
 - [ ] GCP-08 Networking and private connectivity — confirm how invited devices reach the service and prove unauthorized network paths fail.

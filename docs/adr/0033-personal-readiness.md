@@ -63,3 +63,7 @@ Keep the [foundation decision](../runbooks/FOUNDATION.md) separate from hosting 
 The owner selected Sydney as the organisation default for future inheriting projects. Keep the two direct child projects. The previous global fallback would leave system log buckets outside the selected region. A folder override would change the reviewed parent and privilege model. Existing resources remain outside this decision.
 
 [Foundation review](../runbooks/FOUNDATION.md#gcp-05a5b3d-logging-placement) now requires a fresh organisation location observation. The shared hosting root targets the Sydney `_Default` bucket only. Verify both system buckets in both projects after authorised creation. No setting is changed by this decision.
+
+## GCP-05d offline assessment boundary
+
+Keep [Personal incident rehearsals and prerequisite checks](../runbooks/FOUNDATION.md#gcp-05d-offline-rehearsals) separate from operational release evidence. Early automated containment can be rehearsed without weakening the accepted manual evidence contract. No simulator output satisfies live recovery, staffing, consent, IAM or provisioning gates. Consider any hosted adoption and its retention and delivery costs separately.

@@ -842,7 +842,7 @@ Follow the [Personal deployment handbook](deployment/PERSONAL-GCP.md). Record co
     - [x] GCP-05a.5f Review directory, IAM and billing recovery separately. Document rehearsal, monitoring and evidence requirements. Live recovery remains a separate gate.
     - [x] GCP-05a.6 [Foundation review handoff](runbooks/FOUNDATION.md#gcp-05a6-foundation-review-handoff). Retain the existing Personal project names and protected suffix. Global availability remains unverified.
       - [x] Recorded historical findings, recovery gaps and fresh evidence requirements. Offline report returned HOLD for 34 resources.
-  - [ ] GCP-05b [Emergency administrator setup](runbooks/FOUNDATION.md#gcp-05b-emergency-administrator-setup). Start read-only. Keep directory changes separate from infrastructure approval.
+  - [ ] GCP-05b [Emergency administrator setup](runbooks/FOUNDATION.md#gcp-05b-emergency-administrator-setup). Deferred until after launch. Resume at 3c.20b.2. Keep the dependent GCP-05c emergency rehearsal pending and review the recovery gap before any foundation approval.
     - [x] GCP-05b.1 Owner confirmed Cloud Identity Free is active with capacity for another user.
     - [x] GCP-05b.2 Check automatic licensing, identity separation, group membership and effective directory policy.
       - [x] GCP-05b.2a Owner confirmed Cloud Identity Free is the only subscription. No paid service or trial was listed.
@@ -880,14 +880,174 @@ Follow the [Personal deployment handbook](deployment/PERSONAL-GCP.md). Record co
         - [x] GCP-05b.4a.6 Owner confirmed a repeated protective sign-in block. The trigger and duration are unknown.
         - [ ] GCP-05b.4a.7 First sign-in remains on hold.
           - [x] GCP-05b.4a.7a Owner selected a precautionary 24-hour pause before switching devices.
-          - [ ] GCP-05b.4a.7b After the pause, make one manual attempt in an isolated profile on the alternate trusted computer. Stop if blocked again.
+          - [ ] GCP-05b.4a.7b [Controlled first sign-in retry](runbooks/FOUNDATION.md#gcp-05b4a7b-controlled-first-sign-in-retry). Keep sign-in on hold pending the checks below.
+            - [x] GCP-05b.4a.7b.1 Owner confirmed at least 24 hours since the recovery Mac block, no further attempts during the pause, no unfamiliar security alerts and continued primary administrator access.
+            - [x] GCP-05b.4a.7b.2 Owner confirmed the primary Mac, existing administrator session still open, separate Chrome profile, signed out with sync off, and a blank tab.
+            - [ ] GCP-05b.4a.7b.3 Make one manual attempt in the prepared profile.
+              - [x] GCP-05b.4a.7b.3a Owner confirmed the Google logo, Sign in heading, Email or phone field and exact HTTPS host accounts.google.com.
+              - [x] GCP-05b.4a.7b.3b Owner confirmed the emergency address, footballfan.com.au domain, password prompt, HTTPS on accounts.google.com and no warning or additional challenge.
+              - [x] GCP-05b.4a.7b.3c Controlled attempt reached additional verification. Sign-in remains unconfirmed.
+                - [x] GCP-05b.4a.7b.3c.1 Initial password submitted.
+                - [x] GCP-05b.4a.7b.3c.2 Owner reported an identity verification challenge.
+                - [x] GCP-05b.4a.7b.3c.3 Owner reported a phone number entry prompt. Sign-in remains unconfirmed.
+                - [x] GCP-05b.4a.7b.3c.4 Owner confirmed the stated purpose is anti-abuse verification.
+                - [x] GCP-05b.4a.7b.3c.5 Owner reported recurring phone verification failure. Pause SMS attempts.
+                - [x] GCP-05b.4a.7b.3c.6 Owner reported “Something went wrong” and a restart after selecting “Try another way”.
+                - [x] GCP-05b.4a.7b.3c.7 Owner confirmed return to email entry. Sign-in remains unconfirmed.
+                - [x] GCP-05b.4a.7b.3c.8 Owner confirmed User log events opened with a populated table.
+                - [x] GCP-05b.4a.7b.3c.9 Owner saw earlier attempts only in the filtered results.
+                - [x] GCP-05b.4a.7b.3c.9a Reviewed an earlier failed login with password and phone challenges. Cause unknown.
+                - [x] GCP-05b.4a.7b.3c.10 Owner reported a successful login associated with the primary environment.
+                - [x] GCP-05b.4a.7b.3c.11 Owner confirmed the successful login belonged to the primary administrator. Emergency access remains unconfirmed.
+                - [x] GCP-05b.4a.7b.3c.12 Owner confirmed only earlier emergency account events were visible. Latest attempt remains unresolved.
+                - [x] GCP-05b.4a.7b.3c.13 Owner confirmed the per-user 10-minute control is available.
+                - [x] GCP-05b.4a.7b.3c.14 Owner confirmed all six safeguards for the emergency account.
+                - [x] GCP-05b.4a.7b.3c.15 Owner approved one monitored 10-minute exception for the emergency account and one sign-in attempt.
+                - [x] GCP-05b.4a.7b.3c.16 Owner confirmed the console reported login challenges temporarily disabled.
+                - [x] GCP-05b.4a.7b.3c.17 Recorded the supervised attempt. Emergency access remains blocked.
+                  - [x] 3c.17a Owner confirmed active status at the time of observation.
+                  - [x] 3c.17b Owner used the single approved attempt.
+                  - [x] 3c.17c Phone verification still required. No verified session.
+                - [x] GCP-05b.4a.7b.3c.18 Exception expired and activity review closed. Emergency sign-in remains blocked.
+                  - [x] 3c.18a Owner confirmed the temporary control is available again after expiry.
+                  - [x] 3c.18b Reviewed emergency account events for the exception window.
+                    - [x] 3c.18b.1 Owner confirmed the password-only failure predates activation.
+                    - [x] 3c.18b.2 Owner located a later failed login for comparison with the window.
+                    - [x] 3c.18b.3 Owner confirmed a failed login with `Password, IDV any phone` during the exception. Cause unresolved.
+                    - [x] 3c.18b.4 Completed the activity review.
+                      - [x] 3c.18b.4a Owner observed only the expected failed login during the exception.
+                      - [x] 3c.18b.4b Owner reported no unexpected account or security changes in either User or Affected user results.
+                      - [x] 3c.18b.4c Closed the single-use exception with no unexplained activity reported. Phone verification remains unresolved. No repeat authorised.
+                - [x] GCP-05b.4a.7b.3c.19 Assessed recovery options. Emergency access remains blocked.
+                  - [x] 3c.19a Owner closed the emergency window and retained the primary administrator session. Reviewed support for the recorded Cloud Identity Free edition.
+                  - [x] 3c.19b Owner received the SMS and entered the code before the protective warning appeared. Code acceptance is unknown.
+                  - [x] 3c.19c Compared troubleshooting and support routes. Selection pending.
+                    - [x] 3c.19c.1 Reviewed phone guidance. No exact match for the reported warning.
+                    - [x] 3c.19c.2 Owner confirmed Directory status Active. Emergency access remains unverified.
+                    - [x] 3c.19c.3 Compared the observed assistant with documented Free support.
+                      - [x] 3c.19c.3a Reviewed the active account and Free support options. Prepared a redacted draft privately.
+                      - [x] 3c.19c.3b Owner observed automated help. Human support remains unconfirmed.
+                      - [x] 3c.19c.3c Recommend a generic support availability enquiry before considering community guidance.
+                  - [x] 3c.19d Assessed the human support route in the Admin console.
+                    - [x] 3c.19d.1 Owner selected the generic human support request only.
+                    - [x] 3c.19d.2 Owner requested human support through the assistant.
+                    - [x] 3c.19d.3 Owner reported an upgrade requirement. No upgrade authorised.
+                  - [x] 3c.19e Reviewed automated guidance for managed accounts.
+                    - [x] 3c.19e.1 Owner selected a no-cost, anonymised enquiry.
+                    - [x] 3c.19e.2 Owner received automated troubleshooting guidance.
+                    - [x] 3c.19e.3 Reviewed Google documentation. Cause, fixed cooldown and timer reset claims remain unverified.
+                - [ ] GCP-05b.4a.7b.3c.20 Check two-step verification before choosing a recovery action.
+                  - [x] 3c.20a Owner confirmed 2SV is off and not enforced.
+                  - [ ] 3c.20b Assess recovery options and record the next decision.
+                    - [x] 3c.20b.1 Exclude 2SV backup codes for the current configuration.
+                    - [ ] 3c.20b.2 Inspect existing recovery methods without editing or testing them.
+                    - [ ] 3c.20b.3 Compare available methods and agree on a separate recovery action.
       - [ ] GCP-05b.4b Replace the initial password and verify the correct account.
       - [ ] GCP-05b.4c Verify independent recovery email access.
       - [ ] GCP-05b.4d Enrol the passkey and verify two-step verification status.
       - [ ] GCP-05b.4e Secure and test an independent fallback and fresh sign-in before elevation.
     - [ ] GCP-05b.5 After separate confirmation, assign and verify the directory role and review effective access.
   - [ ] GCP-05c Rehearse emergency access and verify monitoring. Record sign-in, fallback, role events, alert coverage and independent delivery evidence.
-  - [ ] GCP-05d Refresh foundation prerequisites in the review window. Separately authorise provider access and any temporary grants. Verify scope, expiry and removal.
+  - [ ] GCP-05d [Refresh foundation prerequisites](runbooks/FOUNDATION.md#gcp-05d-foundation-prerequisite-refresh). HOLD pending evidence. No provider access or temporary grants authorised.
+    - [x] GCP-05d.1 Offline scope review returned HOLD for 34 creates. GCP-05b/c remain deferred.
+    - [x] GCP-05d.2 Recovery gap assessed. Separate access unverified. Provisioning remains on HOLD.
+      - [x] GCP-05d.2a Owner reports reliance on the primary administrator and one device.
+      - [x] GCP-05d.2b No verified independent fallback for device loss, account lockout or operator unavailability. No waiver.
+    - [x] GCP-05d.3 Prepare offline without starting the review window.
+      - [x] GCP-05d.3a Local checkout has outstanding documentation changes. Clean revision required before plan review.
+      - [x] GCP-05d.3b Node 22.23.2, pnpm 10.12.1 and Terraform 1.17.2 meet declared requirements. Both unchanged bootstrap and GCP locks select Google 7.46.2. No provider initialisation.
+      - [x] GCP-05d.3c Prepare private evidence storage and review timing offline.
+        - [x] GCP-05d.3c.1 Owner confirmed FileVault is on for the primary Mac.
+        - [x] GCP-05d.3c.2 Owner selected local, unsynchronised `~/.footballfan/foundation/` outside Git.
+        - [x] GCP-05d.3c.3 Prepared and verified private local directories without collecting evidence.
+          - [x] 3c.3a Checked existing ancestors, ownership, links and access controls. Target absent.
+          - [x] 3c.3b Created foundation, a unique review directory and three empty subdirectories with umask 077.
+          - [x] 3c.3c Verified owner, mode 0700, no extended ACLs or symlinks and empty seed, review and decision directories.
+        - [x] GCP-05d.3c.4 [Evidence separation and handling](runbooks/FOUNDATION.md#gcp-05d3c4-evidence-separation). Offline walkthrough only.
+          - [x] 3c.4a Documented the exact 12-file seed inventory against the CLI.
+          - [x] 3c.4b Checked the single-file review bundle and private evidence boundaries.
+          - [x] 3c.4c Distinguished the authenticated decision from the comparison input.
+          - [x] 3c.4d Owner adopted all ten evidence handling rules.
+        - [x] GCP-05d.3c.5 [Review timing and stop conditions](runbooks/FOUNDATION.md#gcp-05d3c5-review-timing-and-stop-conditions). Window unopened.
+          - [x] 3c.5a Checked prerequisites. HOLD for separate recovery evidence, a clean revision, workspace verification and provider read approval.
+          - [x] 3c.5b Verified the UTC sequence, one-hour maximum and exclusive expiry against the offline validators.
+          - [x] 3c.5c Documented stop, access removal and fresh review procedures.
+          - [x] 3c.5d Owner adopted all five timing and execution safeguards. No window, access or provisioning approval.
+    - [ ] GCP-05d.4 [Identity, organisation and project verification](runbooks/FOUNDATION.md#gcp-05d4-identity-organisation-and-project-verification). Offline preparation only until prerequisites and separate permission are in place.
+      - [x] GCP-05d.4a Checked the Personal naming templates, direct organisation parent and Sydney evidence rules offline.
+      - [x] GCP-05d.4b Owner confirmed access, format, original selection and reuse for both project names. Value kept private.
+      - [ ] GCP-05d.4c [Readiness and permission boundary](runbooks/FOUNDATION.md#gcp-05d4c-readiness-and-permission-boundary). HOLD. No provider access requested.
+        - [x] 4c.1 Rechecked offline HOLD, recovery evidence gap, checkout and local workspace indicators.
+        - [x] 4c.2 [Personal recovery review](runbooks/FOUNDATION.md#personal-recovery-review). Design assessment only. HOLD remains.
+          - [x] 4c.2a Compared current bootstrap requirements with the single-account and single-device baseline.
+          - [x] 4c.2b Assessed device loss, account lockout, operator absence, IAM, payments and billing.
+          - [x] 4c.2c Separated pre-seed access from later state, database and service recovery drills.
+          - [x] 4c.2d Compared Personal options and documented evidence and transition requirements.
+          - [x] 4c.2e [Personal incident recovery decisions](runbooks/FOUNDATION.md#personal-incident-recovery-decisions). Existing targets remain in force.
+            - [x] 4c.2e.1 Owner selected incident-specific expectations for operator absence.
+            - [x] 4c.2e.2 Owner proposed 24 hours from loss to verified restoration for Personal availability-only incidents. Existing four-hour requirement remains in force pending approval.
+            - [x] 4c.2e.3 [Security, privacy and safety response](runbooks/FOUNDATION.md#security-privacy-and-safety-response).
+              - [x] 2e.3a Reviewed escalation rules and identified unverified backup coverage.
+              - [x] 2e.3b Owner selected owner-only response with automated containment for Personal design review. Existing coverage gates remain.
+              - [x] 2e.3c [Acknowledgement and missed alerts](runbooks/FOUNDATION.md#acknowledgement-and-missed-alerts).
+                - [x] 3c.1 Reviewed alert routes and distinguished delivery, acknowledgement and containment.
+                - [x] 3c.2 Owner selected daily Sydney-local coverage including weekends. Exact hours kept private. Overnight response is best effort and unplanned absence remains a gap.
+                - [x] 3c.3 Define elapsed acknowledgement targets for urgent incidents.
+                  - [x] 3c.3a Defined the clock and explicit human acknowledgement.
+                  - [x] 3c.3b Owner proposed two elapsed hours from detection for in-hours human acknowledgement. Immediate safety paging remains unchanged.
+                  - [x] 3c.3c Owner selected a deadline one hour after the next Sydney opening for overnight detections. Missed responses remain open.
+                  - [x] 3c.3d Review boundary and daylight saving cases before missed-alert design.
+                    - [x] 3d.1 Modelled opening, closing and overnight deadlines offline.
+                    - [x] 3d.2 Owner selected an evening transition with best-effort acknowledgement by closing and a next-morning fallback.
+                    - [x] 3d.3 Reviewed daylight saving and repeated-hour handling.
+                      - [x] 3d.3a Modelled normal, shorter and longer nights including evening carryover.
+                      - [x] 3d.3b Checked repeated and skipped local times using UTC elapsed minutes.
+                      - [x] 3d.3c Owner selected fixed Sydney local deadlines year-round, with UTC elapsed measurements.
+                    - [x] 3d.4 Confirm late and missing acknowledgements before escalation design.
+                      - [x] 3d.4a Compared the proposed deadline model with existing rehearsal evidence. Six illustrative boundary cases checked offline.
+                      - [x] 3d.4b Owner selected a strict deadline with no grace period. Acceptance exactly at the deadline is on time.
+                      - [x] 3d.4c Selected missed acknowledgement recording and reporting design.
+                        - [x] 4c.1 Reviewed existing exercise fields and modelled five deadline and ownership cases offline.
+                        - [x] 4c.2 Owner selected full acknowledgement history with elapsed time, fixed lateness at first acceptance and one recorded miss per incident.
+                        - [x] 4c.3 Owner selected severity-based follow-up for Personal. Mandatory human review for security, privacy and safety. Low-risk automatic closure remains a proposal subject to verification and gate review.
+                        - [x] 4c.4 Selected private evidence and single-count reporting.
+                          - [x] 4c.4a Owner selected all 14 structured fields and mandatory reviews for critical incidents. Routine notes remain optional.
+                          - [x] 4c.4b Owner selected all ten metrics, private dashboard, automated monthly summary and trend comparisons.
+                            - [ ] Follow-up before implementation: review aggregate retention, privacy, delivery schedule and cost. No activation authorised.
+                      - [x] 3d.4d Documented closure evidence and proposed rehearsal ordering.
+                        - [x] 4d.1 Owner selected separate operational recovery and administrative closure with independent acknowledgement tracking.
+                        - [x] 4d.2 Selected severity-based verification and evidence-based reopening.
+                          - [x] 4d.2a Owner selected independent automated verification with mandatory human confirmation for critical incidents.
+                          - [x] 4d.2b Reopen unresolved failures with history intact. Link new failures after verified recovery and investigate uncertain cases separately.
+                        - [x] 4d.3 Design recommendation B: version evidence for independent automation and human acknowledgement. Offline simulator tested. Release integration pending.
+                - [x] 3c.4 Modelled failed-channel and missed-response actions offline without assuming another responder.
+                - [x] Implemented synthetic aggregate reports and a private local HTML dashboard for rolling windows and two UTC months. No scheduled delivery.
+                - [ ] Verify real channel delivery, durable reminder deduplication, operator availability and restricted dashboard integration before launch.
+                - [x] 3c.5 Rehearsal evidence defined. Missing human coverage recorded as a launch blocker.
+              - [x] 2e.3d Proposed immediate scoped access and visibility restrictions. Authority and effective timing remain unverified.
+              - [x] 2e.3e Immediate safety paging and moderator action required. Backup gap recorded.
+              - [x] 2e.3f Tested verification, recurrence, missed deadlines and uncovered responses offline.
+            - [x] 4c.2e.4 Preserved 24-hour data loss and four-hour verified data recovery targets.
+            - [x] 4c.2e.5 Immediate surge review and owner-approved containment. No automatic shutdown or spending cap.
+            - [x] 4c.2e.6 Assessed overlapping privacy and spend incidents during absence. No independent response demonstrated.
+            - [x] 4c.2e.7 Recorded the remaining gaps without weakening readiness checks.
+          - [x] 4c.2f Offline design handoff complete. Live coverage, recovery and implementation approval remain open.
+          - [x] Offline review summary documented. Personal remains on HOLD. Outstanding items above require implementation, coverage evidence or a separate decision.
+          - [x] Tested isolated Personal v2 rehearsal cases for both event orders, failed actions and missed deadlines. Existing v1 release checks remain separate.
+        - [x] [Offline prerequisite checks](runbooks/FOUNDATION.md#gcp-05d-prerequisite-checks) cover revision, identity, recovery, inventory and parent-bound logging denial paths.
+        - [ ] 4c.3 Verify recovery evidence, clean revision, provider lock and encrypted default workspace before live review.
+        - [ ] 4c.4 Confirm the proposed read scope, exclusions and evidence handling.
+        - [ ] 4c.5 Obtain separate time-bound permission before any provider read. Stop if prerequisites change.
+      - [ ] GCP-05d.4d Verify CLI and Application Default Credentials identities privately.
+      - [ ] GCP-05d.4e Check organisation, project inventory, naming conflicts and existing project exclusion.
+      - [ ] GCP-05d.4f Verify the Sydney logging default for the same parent within the review window.
+      - [ ] GCP-05d.4g Record evidence coverage and outstanding gaps before the billing review.
+    - [ ] GCP-05d.5 Refresh billing, budget, effective permissions and service prerequisites.
+      - [x] Offline billing, authority, target, duplicate budget and exact service inventory checks tested.
+    - [ ] GCP-05d.6 Review temporary access scope, separate approval, expiry and removal checks.
+      - [x] Offline temporary grant scope, timing and post-removal checks tested. No grant issued.
+    - [ ] GCP-05d.7 Reconcile evidence and record HOLD or handoff to GCP-05e. No apply.
+      - [x] Offline status returned HOLD. Tested redacted reports and invalid inputs. Live reconciliation remains pending.
   - [ ] GCP-05e Prepare and independently review the protected GCP-05/06 seed plan. Bind the clean commit, exact scope and fresh private evidence. Stop on drift.
   - [ ] GCP-05f Obtain the [READY-10b separate decision](runbooks/FOUNDATION.md#ready-10b-separate-decision) for the exact request. Remain on hold without valid approval.
   - [ ] GCP-05g Only after approval, apply the reviewed seed once, verify both projects and controls, close temporary access and stop before GCP-06 migration or hosting.

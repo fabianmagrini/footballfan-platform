@@ -90,7 +90,9 @@
     "local:stop": "node apps/api/scripts/local/database.mjs stop",
     "dev:db": "pnpm --filter @footballfan/api... build && node apps/api/scripts/local/dev-db.mjs",
     "dev:demo": "pnpm build && node apps/web/scripts/local-demo.mjs",
-    "test:local": "pnpm build && node apps/api/scripts/local/verify.mjs"
+    "test:local": "pnpm build && node apps/api/scripts/local/verify.mjs",
+    "personal:report": "node infra/hosting/personal-report-cli.mjs",
+    "foundation:prerequisites": "node infra/hosting/prerequisites-cli.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",
